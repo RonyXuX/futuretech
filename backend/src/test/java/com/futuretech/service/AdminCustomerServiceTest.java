@@ -18,6 +18,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -50,16 +51,15 @@ class AdminCustomerServiceTest {
     private AdminCustomerService service;
 
     @Test
-    @SuppressWarnings("unchecked")
     void searchCustomers_newestFirst() {
-        when(userRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(userRepository.findAll(ArgumentMatchers.<Specification<User>>any(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(user(5L, Role.CUSTOMER, 120))));
 
         PageResponse<AdminCustomerSummaryDto> result = service.searchCustomers("lina", 0, 20);
 
         assertThat(result.content().getFirst().email()).isEqualTo("lina.haddad@example.com");
         ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
-        verify(userRepository).findAll(any(Specification.class), pageable.capture());
+        verify(userRepository).findAll(ArgumentMatchers.<Specification<User>>any(), pageable.capture());
         assertThat(pageable.getValue().getSort().getOrderFor("createdAt").getDirection())
                 .isEqualTo(Sort.Direction.DESC);
     }

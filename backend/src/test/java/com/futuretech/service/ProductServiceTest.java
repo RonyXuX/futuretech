@@ -13,6 +13,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -81,13 +82,13 @@ class ProductServiceTest {
 
     @Test
     void searchProducts_correctsBadPagingValues() {
-        when(productRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(productRepository.findAll(ArgumentMatchers.<Specification<Product>>any(), any(Pageable.class)))
                 .thenAnswer(inv -> new PageImpl<>(List.of(cpu(1L)), inv.getArgument(1), 1));
 
         PageResponse<ProductSummaryDto> result = productService.searchProducts(NO_FILTER, ProductSort.PRICE_ASC, -3, 500);
 
         ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
-        verify(productRepository).findAll(any(Specification.class), pageable.capture());
+        verify(productRepository).findAll(ArgumentMatchers.<Specification<Product>>any(), pageable.capture());
         assertThat(pageable.getValue().getPageNumber()).isZero();                       // -3 -> 0
         assertThat(pageable.getValue().getPageSize()).isEqualTo(Paging.MAX_PAGE_SIZE); // 500 -> 100
         assertThat(pageable.getValue().getSort().getOrderFor("price").isAscending()).isTrue();

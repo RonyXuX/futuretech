@@ -51,13 +51,6 @@ public class SavedBuild {
         item.setBuild(this);
     }
 
-    /** At today's prices; not stored, so it never goes stale. */
-    public BigDecimal getCurrentTotal() {
-        return items.stream()
-                .map(i -> i.getProduct().getPrice().multiply(BigDecimal.valueOf(i.getQuantity())))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-    }
-
     @PrePersist
     void onCreate() {
         createdAt = LocalDateTime.now();
