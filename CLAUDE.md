@@ -171,4 +171,11 @@ Its main feature is **ForgeAI**, a PC-building engine.
     GPU is only required when the CPU has no integrated graphics. Max 1 CPU/board/GPU/PSU/case/cooler;
     RAM and storage can be several (quantity 1-8). Bad structure = 400, incompatibility = report.
   - `CompatibilityService.check(items)` is what B6 (saved builds) and B7 (validate AI builds) will call.
-- Next: B6 saved builds, B7 AI recommendations, B8 budget optimizer.
+- 2026-11-24: B6 done: saved builds (`/api/builds`, logged-in users, own builds only; others give 404).
+  `POST` (201), `GET` list, `GET /{id}` (parts + fresh compatibility report), `PUT /{id}` (replaces
+  name and parts), `DELETE /{id}` (204). Items are checked by `CompatibilityService.check` (same 400s
+  as the builder). Decided: incompatible builds can be saved (drafts); API saves are always MANUAL
+  (AI builds come from B7); max 20 builds per user (409); a product hidden later stays in the build
+  as `available: false` and is left out of the report and totals. Update flushes the deleted rows
+  first because of UNIQUE (build_id, product_id).
+- Next: B7 AI recommendations, B8 budget optimizer.

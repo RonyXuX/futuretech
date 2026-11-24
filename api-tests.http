@@ -76,6 +76,52 @@ Content-Type: application/json
 { "items": [] }
 
 
+########## Saved builds (logged-in customer; uses the customer login above) ##########
+
+### Save a build (incompatible drafts are allowed; the report says what's wrong)
+# @name savedBuild
+POST {{baseUrl}}/builds
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "name": "My first build",
+  "useCase": "gaming",
+  "budget": 1500,
+  "items": [
+    { "productId": 1,  "quantity": 1 },
+    { "productId": 69, "quantity": 1 },
+    { "productId": 77, "quantity": 1 }
+  ]
+}
+
+### My builds, newest first (total at today's prices)
+GET {{baseUrl}}/builds
+Authorization: Bearer {{customerToken}}
+
+### One build with its parts and a fresh compatibility report
+GET {{baseUrl}}/builds/{{savedBuild.response.body.id}}
+Authorization: Bearer {{customerToken}}
+
+### Update: replaces the name and every part
+PUT {{baseUrl}}/builds/{{savedBuild.response.body.id}}
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "name": "My first build, more RAM",
+  "items": [
+    { "productId": 1,  "quantity": 1 },
+    { "productId": 69, "quantity": 1 },
+    { "productId": 77, "quantity": 2 }
+  ]
+}
+
+### Delete it (204)
+DELETE {{baseUrl}}/builds/{{savedBuild.response.body.id}}
+Authorization: Bearer {{customerToken}}
+
+
 ########## Admin products ##########
 
 ### List all products, hidden ones too (same filters as the store)

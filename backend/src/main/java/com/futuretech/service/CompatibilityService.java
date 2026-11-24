@@ -72,8 +72,8 @@ public class CompatibilityService {
                 PsuWattageRule.estimatedDraw(build), totalPrice(products, quantities));
     }
 
-    /** The same product twice in the list counts as one line with the quantities added up. */
-    private static Map<Long, Integer> mergeQuantities(List<BuildCheckRequest.Item> items) {
+    /** The same product twice in the list counts as one line with the quantities added up. Also used by SavedBuildService. */
+    static Map<Long, Integer> mergeQuantities(List<BuildCheckRequest.Item> items) {
         Map<Long, Integer> quantities = new LinkedHashMap<>();
         for (BuildCheckRequest.Item item : items) {
             quantities.merge(item.productId(), item.quantity(), Integer::sum);
@@ -133,7 +133,8 @@ public class CompatibilityService {
             }
         }
         // only decidable once the CPU is known: with integrated graphics the PC runs without a card
-        if (build.cpu() != null && build.gpu() == null && !build.cpu().spec().getIntegratedGraphics()) {
+        if (build.cpu() != null && build.gpu() == null
+                && !Boolean.TRUE.equals(build.cpu().spec().getIntegratedGraphics())) {
             missing.add(ProductType.GPU);
         }
         return missing;
