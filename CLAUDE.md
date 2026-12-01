@@ -203,6 +203,12 @@ Its main feature is **ForgeAI**, a PC-building engine.
   - `RecommendationService`: up to 3 builds; each checked (catalog ids only, stock, B5 rules,
     complete, within budget); problems sent back ONCE; only passing builds returned. Errors:
     `ForgeAiException` 503 (AI unavailable, cause only logged), 422 (no valid build), 429.
+  - Decided 2026-12-01 (user): always 3 builds, tagged `tier`: CHEAPEST and BALANCED within the budget,
+    PERFORMANCE up to 10% over (`PERFORMANCE_STRETCH_PERCENT`). Tiers are assigned by price in Java
+    (`pickTiers`: balanced = closest to halfway); the AI is told not to name builds by tier. Fewer than 3
+    valid builds -> one retry, then filled up with the next-cheapest working builds (even above +10%).
+    Live: $1500 gaming, $800 office, $1000 programming and $600 office all gave 3 working builds.
+    Decided: no cheapest-build finder (user).
   - Decided 2026-12-01 (user): NO minimum budget (only > 0). If no compatible build fits, the response
     has `withinBudget: false`, the closest builds that are fine except for the price (cheapest first, max 3)
     and a `message` ("... costs $X ($Y more)"). 422 only when every AI build is broken. The cheapest

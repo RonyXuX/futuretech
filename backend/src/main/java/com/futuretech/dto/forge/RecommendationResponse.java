@@ -16,8 +16,18 @@ import com.futuretech.entity.enums.ProductType;
 public record RecommendationResponse(List<RecommendedBuild> builds, boolean retried, boolean withinBudget,
                                      String message) {
 
+    /** CHEAPEST and BALANCED stay within the budget (when possible); PERFORMANCE may cost a bit more. */
+    public enum Tier {
+        CHEAPEST, BALANCED, PERFORMANCE
+    }
+
     /** report is the same CompatibilityReport the manual builder shows (compatible and complete here). */
-    public record RecommendedBuild(String name, String summary, List<Line> items, CompatibilityReport report) {
+    public record RecommendedBuild(Tier tier, String name, String summary, List<Line> items,
+                                   CompatibilityReport report) {
+
+        public RecommendedBuild withTier(Tier newTier) {
+            return new RecommendedBuild(newTier, name, summary, items, report);
+        }
     }
 
     public record Line(Long productId, String sku, String name, ProductType productType, int quantity,

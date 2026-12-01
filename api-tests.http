@@ -123,7 +123,7 @@ Content-Type: application/json
 ########## ForgeAI recommendations (logged-in; needs GEMINI_API_KEY in .env, free tier) ##########
 # Without a key: 503 with a clear message. Limit: 10 per user per hour (429 after that).
 
-### Ask ForgeAI for up to 3 builds
+### Ask ForgeAI for 3 builds: CHEAPEST, BALANCED, PERFORMANCE (the last may be up to 10% over budget)
 # @name recommendation
 POST {{baseUrl}}/forge/recommend
 Authorization: Bearer {{customerToken}}

@@ -166,7 +166,7 @@ class ForgeRecommendControllerTest {
     private static RecommendationResponse response() {
         CompatibilityReport report = new CompatibilityReport(true, true, List.of(), List.of(), List.of(), 470,
                 new BigDecimal("1390.00"));
-        return new RecommendationResponse(List.of(new RecommendationResponse.RecommendedBuild(
+        return new RecommendationResponse(List.of(new RecommendationResponse.RecommendedBuild(RecommendationResponse.Tier.CHEAPEST,
                 "Balanced 1440p gaming PC", "Strong GPU for 1440p.",
                 List.of(new RecommendationResponse.Line(1L, "FT-CPU-001", "AMD Ryzen 5 9600X", ProductType.CPU, 1,
                         new BigDecimal("204.99"), new BigDecimal("204.99"))),

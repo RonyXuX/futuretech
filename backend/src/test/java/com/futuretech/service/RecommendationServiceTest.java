@@ -28,6 +28,7 @@ import com.futuretech.dto.forge.BuildCheckRequest.Item;
 import com.futuretech.dto.forge.CompatibilityReport;
 import com.futuretech.dto.forge.RecommendRequest;
 import com.futuretech.dto.forge.RecommendationResponse;
+import com.futuretech.dto.forge.RecommendationResponse.Tier;
 import com.futuretech.entity.Product;
 import com.futuretech.entity.enums.ProductType;
 import com.futuretech.exception.ForgeAiException;
@@ -89,34 +90,85 @@ class RecommendationServiceTest {
 
     // ---------- happy path ----------
 
+    // A $1390, B $890 (no GPU: the fake CPU has integrated graphics), C $970 (two drives), D $990 (two RAM kits)
+    private static final AiBuild A = build("A", GOOD);
+    private static final AiBuild B = build("B", 1, 2, 3, 4, 5, 6, 7);
+    private static final AiBuild C = new AiBuild("C", "", List.of(new AiPart(1, 1), new AiPart(2, 1),
+            new AiPart(3, 1), new AiPart(4, 2), new AiPart(5, 1), new AiPart(6, 1), new AiPart(7, 1)));
+    private static final AiBuild D = new AiBuild("D", "", List.of(new AiPart(1, 1), new AiPart(2, 1),
+            new AiPart(3, 2), new AiPart(4, 1), new AiPart(5, 1), new AiPart(6, 1), new AiPart(7, 1)));
+
     @Test
-    void validFirstAnswer_isReturnedWithoutARetry() {
-        answers.add(answer(build("Balanced", GOOD)));
+    void threeValidBuilds_noRetry_tieredCheapestBalancedPerformance() {
+        answers.add(answer(A, B, C));
 
         RecommendationResponse result = service.recommend(USER_ID, request());
 
         assertThat(result.retried()).isFalse();
-        assertThat(result.builds()).singleElement().satisfies(b -> {
-            assertThat(b.name()).isEqualTo("Balanced");
-            assertThat(b.items()).hasSize(8);
-            assertThat(b.report().compatible()).isTrue();
-            assertThat(b.report().totalPrice()).isEqualByComparingTo("1390.00");
-        });
         assertThat(feedbacks).isEmpty();
+        assertThat(result.withinBudget()).isTrue();
+        assertThat(result.builds()).extracting(b -> b.tier() + " " + b.name())
+                .containsExactly("CHEAPEST B", "BALANCED C", "PERFORMANCE A");
+        assertThat(result.builds().get(2).report().totalPrice()).isEqualByComparingTo("1390.00");
     }
 
     @Test
-    void atMostThreeBuilds_areShown() {
-        AiBuild withGpu = build("A", GOOD);
-        AiBuild withoutGpu = build("B", 1, 2, 3, 4, 5, 6, 7);
-        AiBuild twoDrives = new AiBuild("C", "", List.of(new AiPart(1, 1), new AiPart(2, 1), new AiPart(3, 1),
-                new AiPart(4, 2), new AiPart(5, 1), new AiPart(6, 1), new AiPart(7, 1)));
-        AiBuild twoRamKits = new AiBuild("D", "", List.of(new AiPart(1, 1), new AiPart(2, 1), new AiPart(3, 2),
-                new AiPart(4, 1), new AiPart(5, 1), new AiPart(6, 1), new AiPart(7, 1)));
-        answers.add(answer(withGpu, withoutGpu, twoDrives, twoRamKits));
+    void atMostThreeBuilds_areChecked_extraOnesAreIgnored() {
+        answers.add(answer(A, B, C, D));
 
         assertThat(service.recommend(USER_ID, request()).builds())
-                .extracting(RecommendationResponse.RecommendedBuild::name).containsExactly("A", "B", "C");
+                .extracting(RecommendationResponse.RecommendedBuild::name).containsExactly("B", "C", "A");
+    }
+
+    @Test
+    void fewerThanThreeBuilds_getsTheRetry_toCompleteTheSet() {
+        answers.add(answer(A));
+        answers.add(answer(A, B, C));
+
+        RecommendationResponse result = service.recommend(USER_ID, request());
+
+        assertThat(result.retried()).isTrue();
+        assertThat(result.builds()).extracting(RecommendationResponse.RecommendedBuild::tier)
+                .containsExactly(Tier.CHEAPEST, Tier.BALANCED, Tier.PERFORMANCE);
+    }
+
+    @Test
+    void thePerformanceBuild_mayGoUpTo10PercentOverTheBudget() {
+        answers.add(answer(A, B, C));   // A costs $1390
+
+        RecommendationResponse result = service.recommend(USER_ID, request("1300"));   // limit $1430
+
+        assertThat(result.withinBudget()).isTrue();
+        assertThat(result.builds()).extracting(b -> b.tier() + " " + b.name())
+                .containsExactly("CHEAPEST B", "BALANCED C", "PERFORMANCE A");
+    }
+
+    @Test
+    void fewerThanThreeWithinTheLimit_isFilledUpWithTheNextCheapestWorkingBuild() {
+        answers.add(answer(A, B, D));   // budget $950: B $890 fits, D $990 uses the stretch, A $1390 is over it
+        answers.add(answer(A, B, D));
+
+        RecommendationResponse result = service.recommend(USER_ID, request("950"));   // limit $1045
+
+        // the customer still gets 3 builds; tiers follow the price, the real prices are in the reports
+        assertThat(result.withinBudget()).isTrue();
+        assertThat(result.builds()).extracting(b -> b.tier() + " " + b.name())
+                .containsExactly("CHEAPEST B", "BALANCED D", "PERFORMANCE A");
+    }
+
+    @Test
+    void theAiOnlyEverGivingOneWorkingBuild_showsThatOne() {
+        answers.add(answer(B, build("Made up", 999)));
+        answers.add(answer(build("Still made up", 998)));
+
+        assertThat(service.recommend(USER_ID, request()).builds())
+                .extracting(b -> b.tier() + " " + b.name()).containsExactly("CHEAPEST B");
+    }
+
+    @Test
+    void stretchLimit_isTheBudgetPlus10Percent_inCents() {
+        assertThat(RecommendationService.stretchLimit(new BigDecimal("1500"))).isEqualByComparingTo("1650.00");
+        assertThat(RecommendationService.stretchLimit(new BigDecimal("999.99"))).isEqualByComparingTo("1099.99");
     }
 
     // ---------- the one retry ----------
@@ -150,7 +202,7 @@ class RecommendationServiceTest {
 
         service.recommend(USER_ID, request());
 
-        assertThat(feedbacks).singleElement().asString().contains("$790.00 over the budget of $1500");
+        assertThat(feedbacks).singleElement().asString().contains("$640.00 over the most any build may cost ($1650.00)");
     }
 
     // ---------- nothing fits the budget: the closest builds above it ----------
@@ -170,15 +222,16 @@ class RecommendationServiceTest {
     }
 
     @Test
-    void aBuildWithinTheBudget_alwaysWinsOverTheFallbacks() {
-        answers.add(answer(build("Too expensive", 1, 2, 3, 4, 5, 6, 7, 10)));   // $2290, over $1500
+    void aBuildWithinTheBudget_comesFirst_andAnOverBudgetOneOnlyFillsUp() {
+        answers.add(answer(build("Too expensive", 1, 2, 3, 4, 5, 6, 7, 10)));   // $2290, over $1500 + 10%
         answers.add(answer(build("Fits", GOOD)));                               // $1390
 
         RecommendationResponse result = service.recommend(USER_ID, request());
 
         assertThat(result.withinBudget()).isTrue();
         assertThat(result.message()).isNull();
-        assertThat(result.builds()).extracting(RecommendationResponse.RecommendedBuild::name).containsExactly("Fits");
+        assertThat(result.builds()).extracting(b -> b.tier() + " " + b.name())
+                .containsExactly("CHEAPEST Fits", "PERFORMANCE Too expensive");
     }
 
     @Test
@@ -291,7 +344,7 @@ class RecommendationServiceTest {
         RecommendationResponse result = service.recommend(USER_ID, request());
 
         assertThat(result.builds()).extracting(RecommendationResponse.RecommendedBuild::name)
-                .containsExactly("Good one", "Now fixed");
+                .containsExactly("Now fixed", "Good one");   // cheapest first
     }
 
     @Test
@@ -332,6 +385,7 @@ class RecommendationServiceTest {
                 new RecommendRequest(BUDGET, UseCase.EDITING, "  quiet, white case "));
 
         assertThat(text).contains("$1500", "EDITING", UseCase.EDITING.guidance(), "\"\"\"quiet, white case\"\"\"");
+        assertThat(text).contains("CHEAPEST", "BALANCED", "PERFORMANCE", "Total at most $1650.00 (up to 10% over the budget)");
         assertThat(RecommendationService.describe(new RecommendRequest(BUDGET, UseCase.OFFICE, null)))
                 .contains("preferences (wishes only): none");
     }
