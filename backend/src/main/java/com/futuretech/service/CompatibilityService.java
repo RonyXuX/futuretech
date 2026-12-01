@@ -59,7 +59,16 @@ public class CompatibilityService {
     @Transactional(readOnly = true)
     public CompatibilityReport check(List<BuildCheckRequest.Item> items) {
         Map<Long, Integer> quantities = mergeQuantities(items);
-        List<Product> products = loadProducts(quantities);
+        return checkLoaded(loadProducts(quantities), quantities);
+    }
+
+    /**
+     * The same check for products already loaded and known to be sold. The budget optimizer calls it
+     * for every swap it tries, so it must not query the products again. Needs a transaction.
+     * Public on purpose: this class is a @Transactional proxy, and a package-private method called
+     * through a proxy can run on the empty proxy object instead of the real service.
+     */
+    public CompatibilityReport checkLoaded(List<Product> products, Map<Long, Integer> quantities) {
         checkStructure(products, quantities);
         BuildParts build = buildPartsLoader.load(products, quantities);
 

@@ -76,6 +76,50 @@ Content-Type: application/json
 { "items": [] }
 
 
+########## ForgeAI budget optimizer (open to guests, no token; plain Java, no AI) ##########
+
+### A $1674.92 gaming build: cheaper swaps (SAME_PERFORMANCE / SMALL_CUT) + one combined optimized build
+POST {{baseUrl}}/forge/optimize
+Content-Type: application/json
+
+{
+  "items": [
+    { "productId": 25,  "quantity": 1 },
+    { "productId": 56,  "quantity": 1 },
+    { "productId": 78,  "quantity": 1 },
+    { "productId": 33,  "quantity": 1 },
+    { "productId": 89,  "quantity": 1 },
+    { "productId": 106, "quantity": 1 },
+    { "productId": 127, "quantity": 1 },
+    { "productId": 134, "quantity": 1 }
+  ]
+}
+
+### Same build for GAMING: the GPU is never downgraded (only a cheaper equal one is allowed)
+POST {{baseUrl}}/forge/optimize
+Content-Type: application/json
+
+{
+  "items": [
+    { "productId": 25,  "quantity": 1 },
+    { "productId": 56,  "quantity": 1 },
+    { "productId": 78,  "quantity": 1 },
+    { "productId": 33,  "quantity": 1 },
+    { "productId": 89,  "quantity": 1 },
+    { "productId": 106, "quantity": 1 },
+    { "productId": 127, "quantity": 1 },
+    { "productId": 134, "quantity": 1 }
+  ],
+  "useCase": "GAMING"
+}
+
+### A broken build -> 422 "Fix the compatibility errors first" with the errors in "problems"
+POST {{baseUrl}}/forge/optimize
+Content-Type: application/json
+
+{ "items": [ { "productId": 15, "quantity": 1 }, { "productId": 72, "quantity": 1 } ] }
+
+
 ########## ForgeAI recommendations (logged-in; needs GEMINI_API_KEY in .env, free tier) ##########
 # Without a key: 503 with a clear message. Limit: 10 per user per hour (429 after that).
 

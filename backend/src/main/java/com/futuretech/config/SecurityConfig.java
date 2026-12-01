@@ -51,7 +51,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/health", "/api/categories/**", "/api/products/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/**").permitAll()
                 // guests can try the manual builder; the check only calculates, nothing is saved
-                .requestMatchers(HttpMethod.POST, "/api/forge/check").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/forge/check", "/api/forge/optimize").permitAll()
                 .requestMatchers("/error").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated())

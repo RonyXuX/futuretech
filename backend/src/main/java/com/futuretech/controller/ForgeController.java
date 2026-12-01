@@ -9,8 +9,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.futuretech.dto.forge.BuildCheckRequest;
 import com.futuretech.dto.forge.CompatibilityReport;
+import com.futuretech.dto.forge.OptimizeRequest;
+import com.futuretech.dto.forge.OptimizeResponse;
 import com.futuretech.dto.forge.RecommendRequest;
 import com.futuretech.dto.forge.RecommendationResponse;
+import com.futuretech.service.BudgetOptimizerService;
 import com.futuretech.service.CompatibilityService;
 import com.futuretech.service.RecommendationService;
 
@@ -22,16 +25,25 @@ public class ForgeController {
 
     private final CompatibilityService compatibilityService;
     private final RecommendationService recommendationService;
+    private final BudgetOptimizerService budgetOptimizerService;
 
-    public ForgeController(CompatibilityService compatibilityService, RecommendationService recommendationService) {
+    public ForgeController(CompatibilityService compatibilityService, RecommendationService recommendationService,
+                           BudgetOptimizerService budgetOptimizerService) {
         this.compatibilityService = compatibilityService;
         this.recommendationService = recommendationService;
+        this.budgetOptimizerService = budgetOptimizerService;
     }
 
     /** Open to guests (see SecurityConfig): it only calculates, nothing is saved. */
     @PostMapping("/check")
     public CompatibilityReport check(@Valid @RequestBody BuildCheckRequest request) {
         return compatibilityService.check(request.items());
+    }
+
+    /** Open to guests like /check: plain Java on our own catalog, no AI cost. */
+    @PostMapping("/optimize")
+    public OptimizeResponse optimize(@Valid @RequestBody OptimizeRequest request) {
+        return budgetOptimizerService.optimize(request);
     }
 
     /** Logged-in users only: every call is a paid AI request, limited per user per hour. */

@@ -47,6 +47,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return body;
     }
 
+    @ExceptionHandler(UnprocessableException.class)
+    public ProblemDetail handleUnprocessable(UnprocessableException ex) {
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage());
+        body.setProperty("problems", ex.getProblems());
+        return body;
+    }
+
     @ExceptionHandler(AuthException.class)
     public ResponseEntity<ProblemDetail> handleAuth(AuthException ex) {
         ResponseEntity.BodyBuilder response = ResponseEntity.status(ex.getStatus());

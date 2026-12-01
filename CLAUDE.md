@@ -203,4 +203,15 @@ Its main feature is **ForgeAI**, a PC-building engine.
     `ForgeAiException` 503 (AI unavailable, cause only logged), 422 (no valid build), 429.
   - Decided: min budget $400; `UseCase` enum (GAMING, EDITING, STREAMING, PROGRAMMING, OFFICE,
     GENERAL); saved builds accept optional `source: "AI"` (default MANUAL).
-- Next: B8 budget optimizer.
+- 2026-12-01: B8 done: budget optimizer. `POST /api/forge/optimize {items, useCase?}` (open to guests,
+  plain Java, no AI). For each part it tries cheaper in-stock products of the same type and keeps a swap
+  only if the build stays compatible, nothing new is missing and there are no more warnings.
+  - `SAME_PERFORMANCE`: same or higher score. `SMALL_CUT`: at most 10 points lower for at least $40,
+    ranked by $ saved per point lost. Decided: never a SMALL_CUT on the use case's key parts
+    (`UseCase.keyParts()`: GAMING GPU; EDITING CPU+RAM; STREAMING CPU+GPU; PROGRAMMING CPU).
+  - At most one suggestion of each kind per part; `optimized` combines the best swaps one by one,
+    re-checked together (two swaps can clash), or null if nothing can be saved.
+  - A build with compatibility errors gives 422 (`UnprocessableException`, errors in `problems`).
+  - Speed: `BuildPartsLoader.preload` loads all spec rows once; swaps use `CompatibilityService.checkLoaded`
+    (no product query). ~0.1 s per call live. Live: $1674.92 gaming build -> $290 saved, still compatible.
+- Backend B1-B8 complete. Next: Angular frontend (store pages, cart, login, ForgeAI pages).

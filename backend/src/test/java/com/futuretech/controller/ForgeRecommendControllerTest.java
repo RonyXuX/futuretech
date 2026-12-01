@@ -33,6 +33,7 @@ import com.futuretech.dto.forge.CompatibilityReport;
 import com.futuretech.dto.forge.RecommendationResponse;
 import com.futuretech.entity.enums.ProductType;
 import com.futuretech.exception.ForgeAiException;
+import com.futuretech.service.BudgetOptimizerService;
 import com.futuretech.service.CompatibilityService;
 import com.futuretech.service.RecommendationService;
 import com.futuretech.support.TestSecurity;
@@ -50,6 +51,9 @@ class ForgeRecommendControllerTest {
 
     @MockitoBean
     private RecommendationService recommendationService;
+
+    @MockitoBean
+    private BudgetOptimizerService budgetOptimizerService;
 
     @MockitoBean
     private CompatibilityService compatibilityService;

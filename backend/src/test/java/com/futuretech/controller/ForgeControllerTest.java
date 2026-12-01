@@ -27,8 +27,16 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.futuretech.config.SecurityConfig;
 import com.futuretech.dto.forge.BuildCheckRequest;
 import com.futuretech.dto.forge.CompatibilityReport;
+import com.futuretech.dto.forge.OptimizeRequest;
+import com.futuretech.dto.forge.OptimizeResponse;
+import com.futuretech.dto.forge.OptimizeResponse.Kind;
+import com.futuretech.dto.forge.OptimizeResponse.PartInfo;
+import com.futuretech.dto.forge.OptimizeResponse.Suggestion;
 import com.futuretech.entity.enums.ProductType;
+import com.futuretech.exception.UnprocessableException;
 import com.futuretech.forge.Issue;
+import com.futuretech.forge.ai.UseCase;
+import com.futuretech.service.BudgetOptimizerService;
 import com.futuretech.service.CompatibilityService;
 import com.futuretech.service.RecommendationService;
 import com.futuretech.support.TestSecurity;
@@ -46,6 +54,9 @@ class ForgeControllerTest {
 
     @MockitoBean   // the controller needs it; the /recommend tests are in ForgeRecommendControllerTest
     private RecommendationService recommendationService;
+
+    @MockitoBean
+    private BudgetOptimizerService budgetOptimizerService;
 
     @Test
     void guestsCanCheck_withoutAToken() throws Exception {
@@ -104,9 +115,56 @@ class ForgeControllerTest {
         verifyNoInteractions(compatibilityService);
     }
 
+    // ---------- /optimize (B8) ----------
+
+    @Test
+    void guestsCanOptimize_withoutAToken() throws Exception {
+        when(budgetOptimizerService.optimize(any())).thenReturn(new OptimizeResponse(new BigDecimal("1390.00"),
+                List.of(new Suggestion(Kind.SAME_PERFORMANCE,
+                        new PartInfo(1L, "Old CPU", ProductType.CPU, new BigDecimal("300.00"), 70),
+                        new PartInfo(11L, "New CPU", ProductType.CPU, new BigDecimal("250.00"), 70),
+                        1, new BigDecimal("50.00"), 0, "The same performance score for $50.00 less.")),
+                null));
+
+        mockMvc.perform(post("/api/forge/optimize").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"items\": [{\"productId\": 1, \"quantity\": 1}], \"useCase\": \"GAMING\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.currentTotal").value(1390.00))
+                .andExpect(jsonPath("$.suggestions[0].kind").value("SAME_PERFORMANCE"))
+                .andExpect(jsonPath("$.suggestions[0].with.productId").value(11))
+                .andExpect(jsonPath("$.suggestions[0].saving").value(50.00));
+
+        ArgumentCaptor<OptimizeRequest> request = ArgumentCaptor.forClass(OptimizeRequest.class);
+        verify(budgetOptimizerService).optimize(request.capture());
+        assertThat(request.getValue().useCase()).isEqualTo(UseCase.GAMING);
+    }
+
+    @Test
+    void optimizingABrokenBuild_returns422_withTheProblems() throws Exception {
+        when(budgetOptimizerService.optimize(any())).thenThrow(new UnprocessableException(
+                "Fix the compatibility errors first, then optimize the build.", List.of("CPU needs AM5.")));
+
+        mockMvc.perform(post("/api/forge/optimize").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"items\": [{\"productId\": 1, \"quantity\": 1}]}"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.detail").value("Fix the compatibility errors first, then optimize the build."))
+                .andExpect(jsonPath("$.problems[0]").value("CPU needs AM5."));
+    }
+
+    @Test
+    void optimize_unknownUseCase_or_missingItems_returns400() throws Exception {
+        mockMvc.perform(post("/api/forge/optimize").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"items\": [], \"useCase\": \"MINING\"}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/forge/optimize").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.items").exists());
+        verifyNoInteractions(budgetOptimizerService);
+    }
+
     @Test
     void otherForgeUrls_stillNeedALogin() throws Exception {
-        // only POST /check is public; nothing else under /api/forge is
+        // only POST /check and /optimize are public; nothing else under /api/forge is
         mockMvc.perform(post("/api/forge/other").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUnauthorized());
     }

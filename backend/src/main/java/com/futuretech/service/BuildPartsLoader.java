@@ -1,13 +1,16 @@
 package com.futuretech.service;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Component;
 
 import com.futuretech.entity.Product;
+import com.futuretech.entity.enums.ProductType;
 import com.futuretech.entity.spec.CaseSpec;
 import com.futuretech.entity.spec.CoolerSpec;
 import com.futuretech.entity.spec.CpuSpec;
@@ -44,6 +47,29 @@ class BuildPartsLoader {
         this.psuSpecs = psuSpecs;
         this.caseSpecs = caseSpecs;
         this.coolerSpecs = coolerSpecs;
+    }
+
+    /**
+     * Loads the spec rows of many products with one query per type. Later load() calls in the same
+     * transaction then find them in JPA's first-level cache instead of one query per product
+     * (the budget optimizer checks hundreds of swaps).
+     */
+    void preload(Collection<Product> products) {
+        Map<ProductType, List<Long>> idsByType = products.stream().collect(
+                Collectors.groupingBy(Product::getProductType, Collectors.mapping(Product::getId, Collectors.toList())));
+        idsByType.forEach((type, ids) -> {
+            switch (type) {
+                case CPU -> cpuSpecs.findAllById(ids);
+                case MOTHERBOARD -> motherboardSpecs.findAllById(ids);
+                case GPU -> gpuSpecs.findAllById(ids);
+                case PSU -> psuSpecs.findAllById(ids);
+                case CASE -> caseSpecs.findAllById(ids);
+                case COOLER -> coolerSpecs.findAllById(ids);
+                case RAM -> ramSpecs.findAllById(ids);
+                case STORAGE -> storageSpecs.findAllById(ids);
+                default -> { } // not a PC part: no spec row the rules need
+            }
+        });
     }
 
     /** Products must already be checked (PC parts only, at most one of each single part). Needs a transaction. */
