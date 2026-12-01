@@ -197,13 +197,17 @@ Its main feature is **ForgeAI**, a PC-building engine.
     text in `AdvisorPrompt`. Tests use a fake advisor (no API calls).
   - Live 2026-12-01: `gemini-3.8-flash` answered 503 "high demand" on the free tier;
     `gemini-3.5-flash-lite` worked (200 in 5 s, retry fixed the first answer, 2 valid builds for
-    $1500 gaming). $600 office gave 422: cheapest parts already total ~$542.
+    $1500 gaming). $600 office gave 422: the cheapest compatible complete PC is $574.93.
     Decided: default model is now `gemini-3.5-flash-lite`.
   - `CatalogPrompt`: active, in-stock PC parts, one line each with the specs the rules check.
   - `RecommendationService`: up to 3 builds; each checked (catalog ids only, stock, B5 rules,
     complete, within budget); problems sent back ONCE; only passing builds returned. Errors:
     `ForgeAiException` 503 (AI unavailable, cause only logged), 422 (no valid build), 429.
-  - Decided: min budget $400; `UseCase` enum (GAMING, EDITING, STREAMING, PROGRAMMING, OFFICE,
+  - Decided 2026-12-01 (user): NO minimum budget (only > 0). If no compatible build fits, the response
+    has `withinBudget: false`, the closest builds that are fine except for the price (cheapest first, max 3)
+    and a `message` ("... costs $X ($Y more)"). 422 only when every AI build is broken. The cheapest
+    compatible complete PC in the catalog is $574.93. Live: $300 gaming -> $896.92 closest.
+  - `UseCase` enum (GAMING, EDITING, STREAMING, PROGRAMMING, OFFICE,
     GENERAL); saved builds accept optional `source: "AI"` (default MANUAL).
 - 2026-12-01: B8 done: budget optimizer. `POST /api/forge/optimize {items, useCase?}` (open to guests,
   plain Java, no AI). For each part it tries cheaper in-stock products of the same type and keeps a swap

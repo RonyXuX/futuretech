@@ -66,6 +66,18 @@ class ForgeRecommendControllerTest {
     }
 
     @Test
+    void aVeryLowBudget_isNotRefused_theServiceAnswersWithTheClosestBuild() throws Exception {
+        when(recommendationService.recommend(eq(5L), any())).thenReturn(new RecommendationResponse(
+                response().builds(), true, false, "No compatible PC fits your budget of $300.00."));
+
+        mockMvc.perform(post("/api/forge/recommend").with(customer()).contentType(MediaType.APPLICATION_JSON)
+                        .content(REQUEST.replace("1500", "300")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.withinBudget").value(false))
+                .andExpect(jsonPath("$.message").value("No compatible PC fits your budget of $300.00."));
+    }
+
+    @Test
     void loggedIn_getsTheBuilds_forTheUserInTheToken() throws Exception {
         when(recommendationService.recommend(eq(5L), any())).thenReturn(response());
 
@@ -81,9 +93,9 @@ class ForgeRecommendControllerTest {
     }
 
     @Test
-    void budgetBelow400_returns400_withoutCallingTheAi() throws Exception {
+    void zeroOrNegativeBudget_returns400_withoutCallingTheAi() throws Exception {
         mockMvc.perform(post("/api/forge/recommend").with(customer()).contentType(MediaType.APPLICATION_JSON)
-                        .content(REQUEST.replace("1500", "399")))
+                        .content(REQUEST.replace("1500", "0")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.budget").exists());
         verifyNoInteractions(recommendationService);
@@ -158,6 +170,6 @@ class ForgeRecommendControllerTest {
                 "Balanced 1440p gaming PC", "Strong GPU for 1440p.",
                 List.of(new RecommendationResponse.Line(1L, "FT-CPU-001", "AMD Ryzen 5 9600X", ProductType.CPU, 1,
                         new BigDecimal("204.99"), new BigDecimal("204.99"))),
-                report)), false);
+                report)), false, true, null);
     }
 }

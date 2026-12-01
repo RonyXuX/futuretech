@@ -1,7 +1,9 @@
 package com.futuretech.service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,7 +38,9 @@ import com.futuretech.service.CatalogPrompt.Catalog;
  * 1. Ask the AI for up to 3 builds from the catalog.
  * 2. Check every build: only catalog products, in stock, the compatibility rules (B5), complete, within budget.
  * 3. If any build has problems, send the problems back to the AI ONCE and check its new answer.
- * 4. Return only builds that passed. If none did, the customer gets a clear message instead.
+ * 4. Return only builds that passed.
+ * 5. If none fits the budget (e.g. "a gaming PC for $300"), return the closest builds that are fine
+ *    except for the price, cheapest first, with a message. Only if every build is broken: a 422.
  */
 @Service
 public class RecommendationService {
@@ -57,10 +61,18 @@ public class RecommendationService {
         this.limiter = limiter;
     }
 
-    /** A checked AI build: either problems, or the finished build to show (never both). */
+    /**
+     * A checked AI build. build is set when the build is compatible, complete and in stock; problems
+     * then can only be the budget. Without a build, problems says what is broken.
+     */
     record Checked(AiBuild ai, List<String> problems, RecommendedBuild build) {
         boolean passed() {
             return problems.isEmpty();
+        }
+
+        /** Fine in every way except that it costs more than the budget: a fallback to show. */
+        boolean onlyOverBudget() {
+            return build != null && !problems.isEmpty();
         }
     }
 
@@ -72,6 +84,7 @@ public class RecommendationService {
 
         List<Checked> first = check(advisor.suggest(catalog.text(), ask, null), catalog, request.budget());
         List<Checked> passed = new ArrayList<>(first.stream().filter(Checked::passed).toList());
+        List<Checked> overBudget = new ArrayList<>(first.stream().filter(Checked::onlyOverBudget).toList());
         boolean retried = false;
 
         if (passed.size() < first.size() || first.isEmpty()) {
@@ -83,6 +96,7 @@ public class RecommendationService {
                 List<Checked> second = check(advisor.suggest(catalog.text(), ask, feedback),
                         catalog, request.budget());
                 second.stream().filter(Checked::passed).forEach(passed::add);
+                second.stream().filter(Checked::onlyOverBudget).forEach(overBudget::add);
                 second.stream().filter(c -> !c.passed())
                         .forEach(c -> log.info("ForgeAI fix still failed: \"{}\": {}", c.ai().name(), c.problems()));
             } catch (ForgeAiException e) {
@@ -95,10 +109,27 @@ public class RecommendationService {
                 .map(Checked::build)
                 .limit(MAX_BUILDS)
                 .toList();
-        if (builds.isEmpty()) {
+        if (!builds.isEmpty()) {
+            return new RecommendationResponse(builds, retried, true, null);
+        }
+
+        // nothing fits the budget: the closest working builds are more useful than a refusal
+        List<RecommendedBuild> closest = withoutDuplicates(overBudget).stream()
+                .map(Checked::build)
+                .sorted(Comparator.comparing((RecommendedBuild b) -> b.report().totalPrice()))
+                .limit(MAX_BUILDS)
+                .toList();
+        if (closest.isEmpty()) {
             throw ForgeAiException.noValidBuild(request.budget());
         }
-        return new RecommendationResponse(builds, retried);
+        return new RecommendationResponse(closest, retried, false,
+                overBudgetMessage(request.budget(), closest.get(0).report().totalPrice()));
+    }
+
+    static String overBudgetMessage(BigDecimal budget, BigDecimal cheapest) {
+        return "No compatible PC fits your budget of $" + budget.setScale(2, RoundingMode.HALF_UP).toPlainString()
+                + ". The closest ForgeAI could build costs $" + cheapest.toPlainString()
+                + " ($" + cheapest.subtract(budget).setScale(2, RoundingMode.HALF_UP).toPlainString() + " more).";
     }
 
     static String describe(RecommendRequest request) {
@@ -162,17 +193,19 @@ public class RecommendationService {
                 problems.add("The CPU has no integrated graphics: add a GPU, or pick a CPU with integrated graphics.");
             }
         }
-        if (report.totalPrice().compareTo(budget) > 0) {
-            // an exact amount to cut: live tests showed the AI's fix otherwise stays a few dollars over
-            problems.add("The total is $" + report.totalPrice().toPlainString() + ", $"
-                    + report.totalPrice().subtract(budget).toPlainString() + " over the budget of $"
-                    + budget.toPlainString() + ". Swap parts for cheaper ones to save at least that much.");
-        }
         if (!problems.isEmpty()) {
             return new Checked(ai, problems, null);
         }
-        return new Checked(ai, List.of(), new RecommendedBuild(ai.name(), ai.summary(),
-                lines(parts, catalog.products()), report));
+
+        // the build works; the price is checked last, so an over-budget build can still be a fallback
+        RecommendedBuild build = new RecommendedBuild(ai.name(), ai.summary(), lines(parts, catalog.products()), report);
+        if (report.totalPrice().compareTo(budget) > 0) {
+            // an exact amount to cut: live tests showed the AI's fix otherwise stays a few dollars over
+            return new Checked(ai, List.of("The total is $" + report.totalPrice().toPlainString() + ", $"
+                    + report.totalPrice().subtract(budget).toPlainString() + " over the budget of $"
+                    + budget.toPlainString() + ". Swap parts for cheaper ones to save at least that much."), build);
+        }
+        return new Checked(ai, List.of(), build);
     }
 
     /** Tells the AI exactly what was wrong, build by build, so it can fix only that. */

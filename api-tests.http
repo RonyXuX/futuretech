@@ -152,12 +152,12 @@ Content-Type: application/json
   ]
 }
 
-### Budget too small for a complete PC (expect 400, no AI call)
+### Impossible budget: 200 with withinBudget=false, the closest builds above it and a message
 POST {{baseUrl}}/forge/recommend
 Authorization: Bearer {{customerToken}}
 Content-Type: application/json
 
-{ "budget": 300, "useCase": "OFFICE" }
+{ "budget": 300, "useCase": "GAMING" }
 
 
 ########## Saved builds (logged-in customer; uses the customer login above) ##########

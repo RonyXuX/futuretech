@@ -153,6 +153,58 @@ class RecommendationServiceTest {
         assertThat(feedbacks).singleElement().asString().contains("$790.00 over the budget of $1500");
     }
 
+    // ---------- nothing fits the budget: the closest builds above it ----------
+
+    @Test
+    void stillOverBudgetAfterTheRetry_showsTheClosestBuilds_cheapestFirst_withAMessage() {
+        answers.add(answer(build("Too expensive", 1, 2, 3, 4, 5, 6, 7, 10)));   // $2290
+        answers.add(answer(build("Cheaper but still over", GOOD)));            // $1390
+
+        RecommendationResponse result = service.recommend(USER_ID, request("1000"));
+
+        assertThat(result.withinBudget()).isFalse();
+        assertThat(result.builds()).extracting(RecommendationResponse.RecommendedBuild::name)
+                .containsExactly("Cheaper but still over", "Too expensive");
+        assertThat(result.message()).isEqualTo(
+                "No compatible PC fits your budget of $1000.00. The closest ForgeAI could build costs $1390.00 ($390.00 more).");
+    }
+
+    @Test
+    void aBuildWithinTheBudget_alwaysWinsOverTheFallbacks() {
+        answers.add(answer(build("Too expensive", 1, 2, 3, 4, 5, 6, 7, 10)));   // $2290, over $1500
+        answers.add(answer(build("Fits", GOOD)));                               // $1390
+
+        RecommendationResponse result = service.recommend(USER_ID, request());
+
+        assertThat(result.withinBudget()).isTrue();
+        assertThat(result.message()).isNull();
+        assertThat(result.builds()).extracting(RecommendationResponse.RecommendedBuild::name).containsExactly("Fits");
+    }
+
+    @Test
+    void anImpossibleBudget_isNotRefused_theCustomerSeesWhatItReallyCosts() {
+        answers.add(answer(build("Cheapest gaming PC", GOOD)));
+        answers.add(answer(build("Cheapest gaming PC", GOOD)));   // the AI can't do better: shown once
+
+        RecommendationResponse result = service.recommend(USER_ID, request("300"));
+
+        assertThat(result.withinBudget()).isFalse();
+        assertThat(result.builds()).singleElement().satisfies(b ->
+                assertThat(b.report().totalPrice()).isEqualByComparingTo("1390.00"));
+        assertThat(result.message()).contains("$300.00").contains("$1090.00 more");
+    }
+
+    @Test
+    void brokenBuildsAreNeverAFallback_onlyOverBudgetOnes() {
+        answers.add(answer(build("Wrong socket", 1, 9, 3, 4, 5, 6, 7, 8)));     // incompatible
+        answers.add(answer(build("Made up", 999)));
+
+        RecommendRequest lowBudget = request("1000");
+        assertThatThrownBy(() -> service.recommend(USER_ID, lowBudget))
+                .isInstanceOfSatisfying(ForgeAiException.class,
+                        e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT));
+    }
+
     @Test
     void missingGpu_feedbackExplainsWhy() {
         answers.add(answer(build("No graphics", 1, 2, 3, 4, 5, 6, 7)));
@@ -310,6 +362,10 @@ class RecommendationServiceTest {
 
     private static RecommendRequest request() {
         return new RecommendRequest(BUDGET, UseCase.GAMING, "quiet");
+    }
+
+    private static RecommendRequest request(String budget) {
+        return new RecommendRequest(new BigDecimal(budget), UseCase.GAMING, "quiet");
     }
 
     private static AiRecommendation answer(AiBuild... builds) {
