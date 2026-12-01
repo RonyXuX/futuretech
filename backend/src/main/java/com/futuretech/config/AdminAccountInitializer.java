@@ -42,7 +42,13 @@ public class AdminAccountInitializer implements ApplicationRunner {
             log.info("ADMIN_EMAIL / ADMIN_PASSWORD not set: no admin account created.");
             return;
         }
-        if (userRepository.existsByEmail(adminEmail)) {
+        User existing = userRepository.findByEmail(adminEmail).orElse(null);
+        if (existing != null) {
+            // someone registered this email as a customer first: say so, instead of silently having no admin
+            if (existing.getRole() != Role.ADMIN) {
+                log.warn("ADMIN_EMAIL {} belongs to a customer account, so no admin was created. "
+                        + "Use another ADMIN_EMAIL.", adminEmail);
+            }
             return;
         }
         User admin = new User();
