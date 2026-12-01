@@ -76,6 +76,46 @@ Content-Type: application/json
 { "items": [] }
 
 
+########## ForgeAI recommendations (logged-in; needs ANTHROPIC_API_KEY in .env, each call costs a few cents) ##########
+# Without a key: 503 with a clear message. Limit: 10 per user per hour (429 after that).
+
+### Ask ForgeAI for up to 3 builds
+# @name recommendation
+POST {{baseUrl}}/forge/recommend
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "budget": 1500,
+  "useCase": "GAMING",
+  "preferences": "quiet, 1440p"
+}
+
+### Save a suggestion as an AI build
+# REST Client can't copy a whole list: this copies only the first part as an example.
+# For a complete build, paste every {productId, quantity} from "items" in the answer above.
+POST {{baseUrl}}/builds
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "name": "{{recommendation.response.body.builds[0].name}}",
+  "useCase": "gaming",
+  "budget": 1500,
+  "source": "AI",
+  "items": [
+    { "productId": {{recommendation.response.body.builds[0].items[0].productId}}, "quantity": 1 }
+  ]
+}
+
+### Budget too small for a complete PC (expect 400, no AI call)
+POST {{baseUrl}}/forge/recommend
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{ "budget": 300, "useCase": "OFFICE" }
+
+
 ########## Saved builds (logged-in customer; uses the customer login above) ##########
 
 ### Save a build (incompatible drafts are allowed; the report says what's wrong)

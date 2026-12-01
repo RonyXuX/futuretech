@@ -5,6 +5,7 @@ import java.util.List;
 
 // imported by its own name: Java doesn't allow annotations in front of "BuildCheckRequest.Item"
 import com.futuretech.dto.forge.BuildCheckRequest.Item;
+import com.futuretech.entity.enums.BuildSource;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
@@ -26,5 +27,8 @@ public record SaveBuildRequest(
         @DecimalMin("0.00") @Digits(integer = 8, fraction = 2)
         BigDecimal budget,
         @NotEmpty @Size(max = 30, message = "can have at most 30 different products")
-        List<@Valid @NotNull Item> items) {
+        List<@Valid @NotNull Item> items,
+        // AI when the customer saves a ForgeAI suggestion; missing means MANUAL. Only a label, so trusting
+        // the client is fine: the parts are checked the same way either way. Ignored on update.
+        BuildSource source) {
 }

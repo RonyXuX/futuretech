@@ -91,6 +91,21 @@ class SavedBuildServiceTest {
     }
 
     @Test
+    void save_aForgeAiSuggestion_keepsTheAiLabel() {
+        when(buildRepository.countByUserId(USER_ID)).thenReturn(0L);
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));
+        givenProducts(cpu);
+        when(compatibilityService.check(any())).thenReturn(report());
+
+        service.saveBuild(USER_ID, new SaveBuildRequest("ForgeAI pick", "gaming", null,
+                List.of(new Item(1L, 1)), BuildSource.AI));
+
+        ArgumentCaptor<SavedBuild> saved = ArgumentCaptor.forClass(SavedBuild.class);
+        verify(buildRepository).save(saved.capture());
+        assertThat(saved.getValue().getSource()).isEqualTo(BuildSource.AI);
+    }
+
+    @Test
     void save_atTheLimit_isRefusedBeforeAnyCheck() {
         when(buildRepository.countByUserId(USER_ID)).thenReturn((long) SavedBuildService.MAX_BUILDS_PER_USER);
         SaveBuildRequest request = request("One more", null, new Item(1L, 1));
@@ -211,7 +226,7 @@ class SavedBuildServiceTest {
     }
 
     private static SaveBuildRequest request(String name, String useCase, Item... items) {
-        return new SaveBuildRequest(name, useCase, null, new ArrayList<>(List.of(items)));
+        return new SaveBuildRequest(name, useCase, null, new ArrayList<>(List.of(items)), null);
     }
 
     private static CompatibilityReport report() {

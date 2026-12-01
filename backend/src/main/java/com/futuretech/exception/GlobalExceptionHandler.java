@@ -56,6 +56,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return response.body(ProblemDetail.forStatusAndDetail(ex.getStatus(), ex.getMessage()));
     }
 
+    /** The cause (e.g. an API error from Anthropic) is logged, never sent: it can contain internal details. */
+    @ExceptionHandler(ForgeAiException.class)
+    public ResponseEntity<ProblemDetail> handleForgeAi(ForgeAiException ex) {
+        if (ex.getCause() != null) {
+            log.warn("ForgeAI failed: {}", ex.getCause().toString());
+        }
+        ResponseEntity.BodyBuilder response = ResponseEntity.status(ex.getStatus());
+        if (ex.getRetryAfter() != null) {
+            response.header(HttpHeaders.RETRY_AFTER, String.valueOf(Math.max(1, ex.getRetryAfter().toSeconds())));
+        }
+        return response.body(ProblemDetail.forStatusAndDetail(ex.getStatus(), ex.getMessage()));
+    }
+
     /**
      * Safety net for races the services don't catch themselves: the database refused a duplicate or
      * a broken reference, so the request conflicts with existing data. That is a 409, not a server error.

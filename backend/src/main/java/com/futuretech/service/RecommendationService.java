@@ -1,0 +1,208 @@
+package com.futuretech.service;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Service;
+
+import com.futuretech.dto.forge.BuildCheckRequest;
+import com.futuretech.dto.forge.CompatibilityReport;
+import com.futuretech.dto.forge.RecommendRequest;
+import com.futuretech.dto.forge.RecommendationResponse;
+import com.futuretech.dto.forge.RecommendationResponse.Line;
+import com.futuretech.dto.forge.RecommendationResponse.RecommendedBuild;
+import com.futuretech.entity.Product;
+import com.futuretech.exception.ForgeAiException;
+import com.futuretech.exception.InvalidInputException;
+import com.futuretech.forge.Issue;
+import com.futuretech.forge.ai.AiRecommendation;
+import com.futuretech.forge.ai.AiRecommendation.AiBuild;
+import com.futuretech.forge.ai.AiRecommendation.AiPart;
+import com.futuretech.forge.ai.BuildAdvisor;
+import com.futuretech.service.CatalogPrompt.Catalog;
+
+/**
+ * ForgeAI recommendations: the AI suggests, plain Java decides.
+ *
+ * 1. Ask the AI for up to 3 builds from the catalog.
+ * 2. Check every build: only catalog products, in stock, the compatibility rules (B5), complete, within budget.
+ * 3. If any build has problems, send the problems back to the AI ONCE and check its new answer.
+ * 4. Return only builds that passed. If none did, the customer gets a clear message instead.
+ */
+@Service
+public class RecommendationService {
+
+    static final int MAX_BUILDS = 3;
+
+    private final BuildAdvisor advisor;
+    private final CatalogPrompt catalogPrompt;
+    private final CompatibilityService compatibilityService;
+    private final RecommendationLimiter limiter;
+
+    public RecommendationService(BuildAdvisor advisor, CatalogPrompt catalogPrompt,
+                                 CompatibilityService compatibilityService, RecommendationLimiter limiter) {
+        this.advisor = advisor;
+        this.catalogPrompt = catalogPrompt;
+        this.compatibilityService = compatibilityService;
+        this.limiter = limiter;
+    }
+
+    /** A checked AI build: either problems, or the finished build to show (never both). */
+    record Checked(AiBuild ai, List<String> problems, RecommendedBuild build) {
+        boolean passed() {
+            return problems.isEmpty();
+        }
+    }
+
+    // Deliberately not @Transactional: the AI call can take many seconds and must not hold a DB connection
+    public RecommendationResponse recommend(Long userId, RecommendRequest request) {
+        limiter.checkAllowed(userId);
+        Catalog catalog = catalogPrompt.build();
+        String ask = describe(request);
+
+        List<Checked> first = check(advisor.suggest(catalog.text(), ask, null), catalog, request.budget());
+        List<Checked> passed = new ArrayList<>(first.stream().filter(Checked::passed).toList());
+        boolean retried = false;
+
+        if (passed.size() < first.size() || first.isEmpty()) {
+            retried = true;
+            try {
+                List<Checked> second = check(advisor.suggest(catalog.text(), ask, feedback(first)),
+                        catalog, request.budget());
+                second.stream().filter(Checked::passed).forEach(passed::add);
+            } catch (ForgeAiException e) {
+                // the fix attempt failed (timeout, API error): what passed the first time is still good
+            }
+        }
+
+        List<RecommendedBuild> builds = withoutDuplicates(passed).stream()
+                .map(Checked::build)
+                .limit(MAX_BUILDS)
+                .toList();
+        if (builds.isEmpty()) {
+            throw ForgeAiException.noValidBuild(request.budget());
+        }
+        return new RecommendationResponse(builds, retried);
+    }
+
+    static String describe(RecommendRequest request) {
+        String preferences = request.preferences() == null || request.preferences().isBlank()
+                ? "none"
+                : "\"\"\"" + request.preferences().strip() + "\"\"\"";
+        return "Budget: $" + request.budget().toPlainString() + " (the total price must not be more than this)\n"
+                + "Use case: " + request.useCase() + ". " + request.useCase().guidance() + "\n"
+                + "Customer preferences (wishes only): " + preferences + "\n"
+                + "Give up to " + MAX_BUILDS + " builds.";
+    }
+
+    /** Checks the AI's answer. An empty or missing list simply gives no builds. */
+    private List<Checked> check(AiRecommendation answer, Catalog catalog, BigDecimal budget) {
+        if (answer == null || answer.builds() == null) {
+            return List.of();
+        }
+        return answer.builds().stream()
+                .limit(MAX_BUILDS)
+                .map(ai -> checkOne(ai, catalog, budget))
+                .toList();
+    }
+
+    private Checked checkOne(AiBuild ai, Catalog catalog, BigDecimal budget) {
+        List<String> problems = new ArrayList<>();
+        List<AiPart> parts = merged(ai.parts());
+        if (parts.isEmpty()) {
+            problems.add("The build has no parts.");
+        }
+        // The prompt says "only catalog ids"; this is where that rule is actually enforced
+        for (AiPart part : parts) {
+            Product product = catalog.products().get(part.productId());
+            if (product == null) {
+                problems.add("Product " + part.productId() + " is not in the catalog.");
+            } else if (part.quantity() < 1 || part.quantity() > 8) {
+                problems.add(product.getName() + ": quantity must be between 1 and 8.");
+            } else if (part.quantity() > product.getStockQuantity()) {
+                problems.add(product.getName() + ": only " + product.getStockQuantity() + " in stock.");
+            }
+        }
+        if (!problems.isEmpty()) {
+            return new Checked(ai, problems, null);
+        }
+
+        List<BuildCheckRequest.Item> items = parts.stream()
+                .map(p -> new BuildCheckRequest.Item(p.productId(), p.quantity()))
+                .toList();
+        CompatibilityReport report;
+        try {
+            report = compatibilityService.check(items);
+        } catch (InvalidInputException e) {
+            // a wrong build shape, e.g. two CPUs
+            return new Checked(ai, List.of(e.getMessage()), null);
+        }
+        report.errors().stream().map(Issue::message).forEach(problems::add);
+        if (!report.complete()) {
+            problems.add("Missing parts: " + report.missingParts().stream().map(Enum::name)
+                    .collect(Collectors.joining(", ")) + ".");
+        }
+        if (report.totalPrice().compareTo(budget) > 0) {
+            problems.add("The total is $" + report.totalPrice().toPlainString() + ", over the budget of $"
+                    + budget.toPlainString() + ".");
+        }
+        if (!problems.isEmpty()) {
+            return new Checked(ai, problems, null);
+        }
+        return new Checked(ai, List.of(), new RecommendedBuild(ai.name(), ai.summary(),
+                lines(parts, catalog.products()), report));
+    }
+
+    /** Tells the AI exactly what was wrong, build by build, so it can fix only that. */
+    static String feedback(List<Checked> checked) {
+        StringBuilder text = new StringBuilder("""
+                Your previous answer had problems. Answer again with the complete list of builds, \
+                every problem fixed. Builds without problems may stay the same.
+                """);
+        if (checked.isEmpty()) {
+            text.append("- The answer contained no builds.\n");
+        }
+        for (Checked c : checked) {
+            String parts = c.ai().parts() == null ? "" : c.ai().parts().stream()
+                    .map(p -> "id " + p.productId() + " x" + p.quantity())
+                    .collect(Collectors.joining(", "));
+            text.append("- \"").append(c.ai().name()).append("\" (").append(parts).append("): ")
+                    .append(c.passed() ? "no problems" : String.join(" ", c.problems()))
+                    .append('\n');
+        }
+        return text.toString().strip();
+    }
+
+    // the retry may repeat a build that already passed the first time; show it once
+    private static List<Checked> withoutDuplicates(List<Checked> builds) {
+        Set<Map<Long, Integer>> seen = new HashSet<>();
+        return builds.stream()
+                .filter(c -> seen.add(c.ai().parts().stream()
+                        .collect(Collectors.toMap(AiPart::productId, AiPart::quantity, Integer::sum))))
+                .toList();
+    }
+
+    /** The same product listed twice becomes one line with the quantities added up, like the manual builder. */
+    private static List<AiPart> merged(List<AiPart> parts) {
+        if (parts == null) {
+            return List.of();
+        }
+        Map<Long, Integer> quantities = new LinkedHashMap<>();
+        parts.forEach(p -> quantities.merge(p.productId(), p.quantity(), Integer::sum));
+        return quantities.entrySet().stream().map(e -> new AiPart(e.getKey(), e.getValue())).toList();
+    }
+
+    private static List<Line> lines(List<AiPart> parts, Map<Long, Product> products) {
+        return parts.stream().map(part -> {
+            Product p = products.get(part.productId());
+            return new Line(p.getId(), p.getSku(), p.getName(), p.getProductType(), part.quantity(),
+                    p.getPrice(), p.getPrice().multiply(BigDecimal.valueOf(part.quantity())));
+        }).toList();
+    }
+}

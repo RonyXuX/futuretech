@@ -53,6 +53,12 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
 		</dependency>
+		<!-- Official Anthropic SDK: ForgeAI calls the Claude API through it (B7) -->
+		<dependency>
+			<groupId>com.anthropic</groupId>
+			<artifactId>anthropic-java</artifactId>
+			<version>3.3.0</version>
+		</dependency>
 		<!-- Generates getters/setters/constructors at compile time -->
 		<dependency>
 			<groupId>org.projectlombok</groupId>

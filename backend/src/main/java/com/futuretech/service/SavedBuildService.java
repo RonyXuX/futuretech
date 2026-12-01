@@ -60,7 +60,7 @@ public class SavedBuildService {
                 .orElseThrow(() -> new ResourceNotFoundException("User " + userId + " not found"));
         SavedBuild build = new SavedBuild();
         build.setUser(user);
-        build.setSource(BuildSource.MANUAL);   // AI builds are saved by ForgeAI itself (B7)
+        build.setSource(request.source() == null ? BuildSource.MANUAL : request.source());
         copyFields(request, build);
         addItems(build, request.items());
         buildRepository.save(build);

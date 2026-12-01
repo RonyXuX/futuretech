@@ -30,6 +30,7 @@ import com.futuretech.dto.forge.CompatibilityReport;
 import com.futuretech.entity.enums.ProductType;
 import com.futuretech.forge.Issue;
 import com.futuretech.service.CompatibilityService;
+import com.futuretech.service.RecommendationService;
 import com.futuretech.support.TestSecurity;
 
 @WebMvcTest(ForgeController.class)
@@ -42,6 +43,9 @@ class ForgeControllerTest {
 
     @MockitoBean
     private CompatibilityService compatibilityService;
+
+    @MockitoBean   // the controller needs it; the /recommend tests are in ForgeRecommendControllerTest
+    private RecommendationService recommendationService;
 
     @Test
     void guestsCanCheck_withoutAToken() throws Exception {

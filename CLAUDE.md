@@ -178,4 +178,17 @@ Its main feature is **ForgeAI**, a PC-building engine.
   (AI builds come from B7); max 20 builds per user (409); a product hidden later stays in the build
   as `available: false` and is left out of the report and totals. Update flushes the deleted rows
   first because of UNIQUE (build_id, product_id).
-- Next: B7 AI recommendations, B8 budget optimizer.
+- 2026-12-01: B7 done: AI recommendations. `POST /api/forge/recommend {budget, useCase, preferences}`
+  (logged-in; 10 per user per hour, 429). Official SDK `com.anthropic:anthropic-java` 3.3.0.
+  - Env vars: `ANTHROPIC_API_KEY` (optional: without it the app runs and `/recommend` gives 503),
+    `FORGE_AI_MODEL` (default `claude-opus-5-5`). Settings in `ForgeAiProperties`.
+  - `forge/ai/BuildAdvisor` interface; `ClaudeBuildAdvisor` is the only class calling the API
+    (beta messages: structured outputs into `AiRecommendation` records, effort medium, server-side
+    refusal fallback, catalog system block cached, 60 s timeout, 1 retry). Tests use a fake advisor.
+  - `CatalogPrompt`: active, in-stock PC parts, one line each with the specs the rules check.
+  - `RecommendationService`: up to 3 builds; each checked (catalog ids only, stock, B5 rules,
+    complete, within budget); problems sent back ONCE; only passing builds returned. Errors:
+    `ForgeAiException` 503 (AI unavailable, cause only logged), 422 (no valid build), 429.
+  - Decided: min budget $400; `UseCase` enum (GAMING, EDITING, STREAMING, PROGRAMMING, OFFICE,
+    GENERAL); saved builds accept optional `source: "AI"` (default MANUAL).
+- Next: B8 budget optimizer.
