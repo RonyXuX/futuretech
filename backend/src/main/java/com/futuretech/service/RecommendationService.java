@@ -9,6 +9,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.futuretech.dto.forge.BuildCheckRequest;
@@ -18,6 +20,7 @@ import com.futuretech.dto.forge.RecommendationResponse;
 import com.futuretech.dto.forge.RecommendationResponse.Line;
 import com.futuretech.dto.forge.RecommendationResponse.RecommendedBuild;
 import com.futuretech.entity.Product;
+import com.futuretech.entity.enums.ProductType;
 import com.futuretech.exception.ForgeAiException;
 import com.futuretech.exception.InvalidInputException;
 import com.futuretech.forge.Issue;
@@ -39,6 +42,7 @@ import com.futuretech.service.CatalogPrompt.Catalog;
 public class RecommendationService {
 
     static final int MAX_BUILDS = 3;
+    private static final Logger log = LoggerFactory.getLogger(RecommendationService.class);
 
     private final BuildAdvisor advisor;
     private final CatalogPrompt catalogPrompt;
@@ -72,12 +76,18 @@ public class RecommendationService {
 
         if (passed.size() < first.size() || first.isEmpty()) {
             retried = true;
+            String feedback = feedback(first);
+            // only product ids, build names and rule messages: no customer data in the log
+            log.info("ForgeAI answer had problems, asking once more:\n{}", feedback);
             try {
-                List<Checked> second = check(advisor.suggest(catalog.text(), ask, feedback(first)),
+                List<Checked> second = check(advisor.suggest(catalog.text(), ask, feedback),
                         catalog, request.budget());
                 second.stream().filter(Checked::passed).forEach(passed::add);
+                second.stream().filter(c -> !c.passed())
+                        .forEach(c -> log.info("ForgeAI fix still failed: \"{}\": {}", c.ai().name(), c.problems()));
             } catch (ForgeAiException e) {
                 // the fix attempt failed (timeout, API error): what passed the first time is still good
+                log.warn("ForgeAI fix attempt failed", e.getCause());
             }
         }
 
@@ -147,10 +157,16 @@ public class RecommendationService {
         if (!report.complete()) {
             problems.add("Missing parts: " + report.missingParts().stream().map(Enum::name)
                     .collect(Collectors.joining(", ")) + ".");
+            // live tests: the AI kept repeating this mistake until it was told the reason
+            if (report.missingParts().contains(ProductType.GPU)) {
+                problems.add("The CPU has no integrated graphics: add a GPU, or pick a CPU with integrated graphics.");
+            }
         }
         if (report.totalPrice().compareTo(budget) > 0) {
-            problems.add("The total is $" + report.totalPrice().toPlainString() + ", over the budget of $"
-                    + budget.toPlainString() + ".");
+            // an exact amount to cut: live tests showed the AI's fix otherwise stays a few dollars over
+            problems.add("The total is $" + report.totalPrice().toPlainString() + ", $"
+                    + report.totalPrice().subtract(budget).toPlainString() + " over the budget of $"
+                    + budget.toPlainString() + ". Swap parts for cheaper ones to save at least that much.");
         }
         if (!problems.isEmpty()) {
             return new Checked(ai, problems, null);

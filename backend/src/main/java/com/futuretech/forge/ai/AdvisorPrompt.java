@@ -13,7 +13,8 @@ public final class AdvisorPrompt {
 
             A complete build has exactly one CPU, one motherboard, one PSU, one case and one CPU cooler,
             at least one RAM kit and at least one storage drive. Add a GPU, unless the use case doesn't
-            need one and the CPU has integrated graphics.
+            need one and the CPU has integrated graphics. A CPU with "integrated graphics no" ALWAYS
+            needs a GPU.
 
             Every build is checked automatically after you answer, and must pass all of these:
             - The CPU socket equals the motherboard socket, and the cooler lists that socket.
@@ -25,6 +26,8 @@ public final class AdvisorPrompt {
             - The PSU fits the case (an SFX PSU fits every case, an ATX PSU needs an ATX case).
             - PSU watts >= 1.3 x (CPU W + GPU W + 100).
             - The total price (price x quantity, all parts) is not more than the customer's budget.
+              Add up the prices of every build before you answer; if a build is over, swap a part
+              for a cheaper one.
 
             Use the performance scores to put the money where it matters most for the use case.
             When you give several builds, make them clearly different (for example budget, balanced,

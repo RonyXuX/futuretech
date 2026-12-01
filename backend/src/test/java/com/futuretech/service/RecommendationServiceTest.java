@@ -3,6 +3,7 @@ package com.futuretech.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 
@@ -149,7 +150,27 @@ class RecommendationServiceTest {
 
         service.recommend(USER_ID, request());
 
-        assertThat(feedbacks).singleElement().asString().contains("over the budget of $1500");
+        assertThat(feedbacks).singleElement().asString().contains("$790.00 over the budget of $1500");
+    }
+
+    @Test
+    void missingGpu_feedbackExplainsWhy() {
+        answers.add(answer(build("No graphics", 1, 2, 3, 4, 5, 6, 7)));
+        answers.add(answer(build("Fixed", GOOD)));
+        // this one call: the CPU has no integrated graphics, so the rule engine reports the GPU as missing
+        doAnswer(call -> {
+            List<Item> items = call.getArgument(0);
+            CompatibilityReport real = fakeRuleEngine(items);
+            boolean hasGpu = items.stream().anyMatch(i -> i.productId() == 8L);
+            return hasGpu ? real : new CompatibilityReport(true, false, List.of(), List.of(),
+                    List.of(ProductType.GPU), real.estimatedWattage(), real.totalPrice());
+        }).when(compatibilityService).check(any());
+
+        service.recommend(USER_ID, request());
+
+        assertThat(feedbacks).singleElement().asString()
+                .contains("Missing parts: GPU.")
+                .contains("no integrated graphics");
     }
 
     @Test
