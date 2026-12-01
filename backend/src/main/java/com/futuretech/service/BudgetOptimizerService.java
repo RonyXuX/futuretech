@@ -168,7 +168,9 @@ public class BudgetOptimizerService {
                 continue;   // a line is swapped once; the other suggestion for it was the second best
             }
             Map<Long, Integer> tried = withSwap(optimized, swap);
-            if (keepsWorking(tried, known, current)) {
+            // two lines (e.g. two RAM kits) can get the same replacement: the merged quantity must be in stock too
+            boolean inStock = tried.get(swap.to().getId()) <= swap.to().getStockQuantity();
+            if (inStock && keepsWorking(tried, known, current)) {
                 optimized = tried;
                 changedLines.add(swap.from().getId());
             }

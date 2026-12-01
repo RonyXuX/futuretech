@@ -167,6 +167,20 @@ class BudgetOptimizerServiceTest {
     }
 
     @Test
+    void twoLinesWithTheSameCheaperReplacement_neverAskForMoreThanTheStock() {
+        add(24, ProductType.RAM, "95.00", 60, 5);   // a second RAM kit in the build
+        add(25, ProductType.RAM, "50.00", 60, 1);   // the best swap for BOTH kits, but only 1 in stock
+
+        OptimizeResponse result = optimizer.optimize(request(null, 1, 2, 3, 24, 4, 5, 6, 7, 8));
+
+        // each kit alone may take it...
+        assertThat(result.suggestions()).filteredOn(s -> s.with().productId() == 25L).hasSize(2);
+        // ...but the combined build only once
+        assertThat(result.optimized().items()).filteredOn(l -> l.productId() == 25L).singleElement()
+                .satisfies(l -> assertThat(l.quantity()).isEqualTo(1));
+    }
+
+    @Test
     void aBrokenBuild_isRefusedWith422_listingTheErrors() {
         assertThatThrownBy(() -> optimizer.optimize(request(null, 1, 15, 3, 4, 5, 6, 7, 8)))
                 .isInstanceOfSatisfying(UnprocessableException.class, e -> {
