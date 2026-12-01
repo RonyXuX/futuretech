@@ -1,6 +1,7 @@
 package com.futuretech.repository;
 
 import java.math.BigDecimal;
+import java.util.Locale;
 
 import org.springframework.data.jpa.domain.Specification;
 
@@ -59,7 +60,7 @@ public final class ProductSpecifications {
     }
 
     public static Specification<Product> nameOrBrandContains(String text) {
-        String pattern = "%" + escapeLike(text.trim().toLowerCase()) + "%";
+        String pattern = "%" + escapeLike(text.trim().toLowerCase(Locale.ROOT)) + "%";
         return (root, query, cb) -> cb.or(
                 cb.like(cb.lower(root.get("name")), pattern, '\\'),
                 cb.like(cb.lower(root.get("brand")), pattern, '\\'));
@@ -74,7 +75,7 @@ public final class ProductSpecifications {
     }
 
     public static Specification<Product> hasBrand(String brand) {
-        return (root, query, cb) -> cb.equal(cb.lower(root.get("brand")), brand.trim().toLowerCase());
+        return (root, query, cb) -> cb.equal(cb.lower(root.get("brand")), brand.trim().toLowerCase(Locale.ROOT));
     }
 
     public static Specification<Product> priceAtLeast(BigDecimal min) {
