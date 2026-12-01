@@ -67,9 +67,9 @@ class GeminiBuildAdvisorTest {
     @Test
     void emptyModelSetting_usesTheDefaultModel() {
         ForgeAiProperties props = new ForgeAiProperties("gemini", " ", "", "", Duration.ofSeconds(60), 1, 10);
-        assertThat(props.modelOr(GeminiBuildAdvisor.DEFAULT_MODEL)).isEqualTo("gemini-3.8-flash");
-        assertThat(new ForgeAiProperties("gemini", "gemini-3.5-flash-lite", "", "", Duration.ofSeconds(60), 1, 10)
-                .modelOr(GeminiBuildAdvisor.DEFAULT_MODEL)).isEqualTo("gemini-3.5-flash-lite");
+        assertThat(props.modelOr(GeminiBuildAdvisor.DEFAULT_MODEL)).isEqualTo("gemini-3.5-flash-lite");
+        assertThat(new ForgeAiProperties("gemini", "gemini-3.8-flash", "", "", Duration.ofSeconds(60), 1, 10)
+                .modelOr(GeminiBuildAdvisor.DEFAULT_MODEL)).isEqualTo("gemini-3.8-flash");
     }
 
     private static void assertSameFields(Schema schema, Class<? extends Record> recordType) {

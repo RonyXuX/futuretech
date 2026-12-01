@@ -32,7 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public class GeminiBuildAdvisor implements BuildAdvisor, AutoCloseable {
 
-    static final String DEFAULT_MODEL = "gemini-3.8-flash";
+    static final String DEFAULT_MODEL = "gemini-3.5-flash-lite";
 
     /** The AiRecommendation records as a Gemini schema. GeminiBuildAdvisorTest checks the two stay the same. */
     static final Schema RESPONSE_SCHEMA = object(Map.of(
