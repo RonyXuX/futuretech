@@ -2,9 +2,11 @@ package com.futuretech.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -25,6 +27,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.futuretech.config.SecurityConfig;
+import com.futuretech.dto.forge.AdviceResponse;
 import com.futuretech.dto.forge.BuildCheckRequest;
 import com.futuretech.dto.forge.CompatibilityReport;
 import com.futuretech.dto.forge.OptimizeRequest;
@@ -32,6 +35,7 @@ import com.futuretech.dto.forge.OptimizeResponse;
 import com.futuretech.dto.forge.OptimizeResponse.Kind;
 import com.futuretech.dto.forge.OptimizeResponse.PartInfo;
 import com.futuretech.dto.forge.OptimizeResponse.Suggestion;
+import com.futuretech.dto.forge.TradeOff;
 import com.futuretech.entity.enums.ProductType;
 import com.futuretech.exception.UnprocessableException;
 import com.futuretech.forge.Issue;
@@ -39,6 +43,7 @@ import com.futuretech.forge.ai.UseCase;
 import com.futuretech.service.BudgetOptimizerService;
 import com.futuretech.service.CompatibilityService;
 import com.futuretech.service.RecommendationService;
+import com.futuretech.service.TradeOffService;
 import com.futuretech.support.TestSecurity;
 
 @WebMvcTest(ForgeController.class)
@@ -57,6 +62,9 @@ class ForgeControllerTest {
 
     @MockitoBean
     private BudgetOptimizerService budgetOptimizerService;
+
+    @MockitoBean
+    private TradeOffService tradeOffService;
 
     @Test
     void guestsCanCheck_withoutAToken() throws Exception {
@@ -160,6 +168,47 @@ class ForgeControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.items").exists());
         verifyNoInteractions(budgetOptimizerService);
+    }
+
+    // ---------- /advise: AI trade-offs for the manual builder ----------
+
+    @Test
+    void advise_needsALogin_becauseItIsAnAiRequest() throws Exception {
+        mockMvc.perform(post("/api/forge/advise").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"items\": [{\"productId\": 1, \"quantity\": 1}]}"))
+                .andExpect(status().isUnauthorized());
+        verifyNoInteractions(tradeOffService);
+    }
+
+    @Test
+    void advise_loggedIn_getsTheTradeOffs_forTheUserInTheToken() throws Exception {
+        when(tradeOffService.advise(eq(5L), any())).thenReturn(new AdviceResponse(new BigDecimal("1390.00"), report(),
+                List.of(new TradeOff(TradeOff.Kind.SAVE,
+                        new PartInfo(2L, "Board", ProductType.MOTHERBOARD, new BigDecimal("200.00"), 60),
+                        new PartInfo(11L, "Cheaper board", ProductType.MOTHERBOARD, new BigDecimal("150.00"), 60),
+                        1, new BigDecimal("-50.00"), 0, "Same performance, $50 less.")),
+                TradeOff.Source.AI));
+
+        mockMvc.perform(post("/api/forge/advise").with(jwt().jwt(j -> j.subject("5")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"items\": [{\"productId\": 2, \"quantity\": 1}], \"useCase\": \"GAMING\", \"budget\": 1500}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tradeOffs[0].kind").value("SAVE"))
+                .andExpect(jsonPath("$.tradeOffs[0].priceChange").value(-50.00))
+                .andExpect(jsonPath("$.source").value("AI"));
+
+        ArgumentCaptor<OptimizeRequest> request = ArgumentCaptor.forClass(OptimizeRequest.class);
+        verify(tradeOffService).advise(eq(5L), request.capture());
+        assertThat(request.getValue().budget()).isEqualByComparingTo("1500");
+    }
+
+    @Test
+    void advise_aNegativeBudget_returns400() throws Exception {
+        mockMvc.perform(post("/api/forge/advise").with(jwt().jwt(j -> j.subject("5")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"items\": [], \"budget\": -5}"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(tradeOffService);
     }
 
     @Test

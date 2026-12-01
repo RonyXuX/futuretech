@@ -203,14 +203,18 @@ Its main feature is **ForgeAI**, a PC-building engine.
   - `RecommendationService`: up to 3 builds; each checked (catalog ids only, stock, B5 rules,
     complete, within budget); problems sent back ONCE; only passing builds returned. Errors:
     `ForgeAiException` 503 (AI unavailable, cause only logged), 422 (no valid build), 429.
-  - Decided 2026-12-01 (user): always 3 builds, tagged `tier`: CHEAPEST and BALANCED within the budget,
-    PERFORMANCE up to 10% over (`PERFORMANCE_STRETCH_PERCENT`). Tiers are assigned by price in Java
-    (`pickTiers`: balanced = closest to halfway); the AI is told not to name builds by tier. Fewer than 3
-    valid builds -> one retry, then filled up with the next-cheapest working builds (even above +10%).
-    Live: $1500 gaming, $800 office, $1000 programming and $600 office all gave 3 working builds.
-    Decided: no cheapest-build finder (user).
+  - Decided 2026-12-02 (user, replaces the 3-tier idea): ONE build for the budget + use case, plus
+    trade-offs for it (`TradeOffService`). The AI proposes SAVE / UPGRADE swaps (`BuildAdvisor.suggestTradeOffs`,
+    `AiTradeOffs`); Java keeps only swaps of a part in the build for a sold, in-stock product of the same
+    type that keep the build working and meet the limits: SAVE = same/higher score, or at most 10 points
+    lower and >= $40 cheaper (not on the use case key parts); UPGRADE = at most 10% of the budget more for
+    >= 8 points more (user: +10%, +8). Max 3 of each. Fewer than 3 -> filled from the plain-Java optimizer
+    (B8, which now also finds `WORTH_UPGRADE`); `tradeOffSource` AI / AI_AND_RULES / RULES.
+    Manual builder: `POST /api/forge/advise {items, useCase?, budget?}` (logged-in, counts as an AI
+    request; broken build 422 before using the quota). `/optimize` stays open to guests (Java only).
+    Live 2026-12-02: the lite model often breaks the price limits, so most trade-offs came from RULES.
   - Decided 2026-12-01 (user): NO minimum budget (only > 0). If no compatible build fits, the response
-    has `withinBudget: false`, the closest builds that are fine except for the price (cheapest first, max 3)
+    has `withinBudget: false`, the cheapest build that is fine except for the price (with its trade-offs)
     and a `message` ("... costs $X ($Y more)"). 422 only when every AI build is broken. The cheapest
     compatible complete PC in the catalog is $574.93. Live: $300 gaming -> $896.92 closest.
   - `UseCase` enum (GAMING, EDITING, STREAMING, PROGRAMMING, OFFICE,

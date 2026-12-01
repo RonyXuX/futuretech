@@ -96,8 +96,9 @@ class BudgetOptimizerServiceTest {
         OptimizeResponse result = optimizer.optimize(request(null, BUILD));
 
         assertThat(result.currentTotal()).isEqualByComparingTo("1390.00");
+        // savings first, then upgrades: case 30 is +40 points for $120 (cap: 10% of $1390 = $139)
         assertThat(result.suggestions()).extracting(s -> s.replace().productId() + "->" + s.with().productId())
-                .containsExactly("1->11", "2->19", "8->13");
+                .containsExactly("1->11", "2->19", "8->13", "6->30");
         Suggestion cpu = result.suggestions().get(0);
         assertThat(cpu.kind()).isEqualTo(Kind.SAME_PERFORMANCE);
         assertThat(cpu.saving()).isEqualByComparingTo("50.00");
@@ -110,11 +111,56 @@ class BudgetOptimizerServiceTest {
     }
 
     @Test
-    void neverSuggests_bigLosses_smallSavings_clashes_newWarnings_outOfStock_orPricierParts() {
+    void neverSuggests_bigLosses_smallSavings_clashes_newWarnings_orOutOfStock() {
         OptimizeResponse result = optimizer.optimize(request(null, BUILD));
 
         assertThat(result.suggestions()).extracting(s -> s.with().productId())
-                .doesNotContain(12L, 14L, 15L, 16L, 20L, 30L);
+                .isNotEmpty().doesNotContain(12L, 14L, 15L, 16L, 20L);
+    }
+
+    // ---------- upgrades ----------
+
+    @Test
+    void worthUpgrade_isOffered_butNeverPutIntoTheOptimizedBuild() {
+        OptimizeResponse result = optimizer.optimize(request(null, BUILD));
+
+        assertThat(result.suggestions()).filteredOn(s -> s.kind() == Kind.WORTH_UPGRADE).singleElement()
+                .satisfies(s -> {
+                    assertThat(s.with().productId()).isEqualTo(30L);
+                    assertThat(s.saving()).isEqualByComparingTo("-120.00");   // negative: it costs more
+                    assertThat(s.scoreChange()).isEqualTo(40);
+                    assertThat(s.reason()).isEqualTo("40 performance points more for only $120.00 more.");
+                });
+        assertThat(result.optimized().items()).extracting(OptimizeResponse.Line::productId).doesNotContain(30L);
+    }
+
+    @Test
+    void anUpgradeOverTenPercentOfTheBudget_isNotOffered() {
+        // budget $1000: the cap is $100, and case 30 costs $120 more
+        OptimizeResponse result = optimizer.optimize(new OptimizeRequest(
+                Arrays.stream(BUILD).mapToObj(id -> new Item(id, 1)).toList(), null, new BigDecimal("1000")));
+
+        assertThat(result.suggestions()).noneMatch(s -> s.kind() == Kind.WORTH_UPGRADE);
+    }
+
+    @Test
+    void anUpgradeGainingFewerThan8Points_isNotOffered() {
+        add(31, ProductType.CASE, "90.00", 57, 5);   // only 7 points more
+
+        OptimizeResponse result = optimizer.optimize(new OptimizeRequest(
+                Arrays.stream(BUILD).mapToObj(id -> new Item(id, 1)).toList(), null, new BigDecimal("1000")));
+
+        assertThat(result.suggestions()).extracting(s -> s.with().productId()).doesNotContain(31L);
+    }
+
+    @Test
+    void anUpgradeThatBreaksTheBuild_isNotOffered() {
+        add(32, ProductType.MOTHERBOARD, "250.00", 90, 5);
+        add(15, ProductType.MOTHERBOARD, "250.00", 95, 5);   // better and in budget, but doesn't fit (fake rule)
+
+        OptimizeResponse result = optimizer.optimize(request(null, BUILD));
+
+        assertThat(result.suggestions()).extracting(s -> s.with().productId()).contains(32L).doesNotContain(15L);
     }
 
     @Test

@@ -38,15 +38,20 @@ import com.futuretech.repository.ProductRepository;
  * - SAME_PERFORMANCE: cheaper, with the same or a higher performance score.
  * - SMALL_CUT: at most MAX_SCORE_LOSS points lower for at least MIN_SMALL_CUT_SAVING dollars, ranked
  *   by dollars saved per point lost. Never for the use case's key parts (e.g. the GPU for gaming).
+ * - WORTH_UPGRADE: at most UPGRADE_MAX_PERCENT of the budget more for at least UPGRADE_MIN_POINTS more,
+ *   ranked by points gained per dollar (decided with the user: +10% budget, +8 points).
  *
- * The best swaps are then combined into one optimized build, checked again as a whole, because two
- * swaps that work alone can clash together (e.g. a new CPU and a new motherboard).
+ * The best saving swaps are then combined into one optimized build, checked again as a whole, because
+ * two swaps that work alone can clash together (e.g. a new CPU and a new motherboard).
+ * This is also the fallback for TradeOffService when the AI can't give trade-offs.
  */
 @Service
 public class BudgetOptimizerService {
 
     static final int MAX_SCORE_LOSS = 10;
     static final BigDecimal MIN_SMALL_CUT_SAVING = new BigDecimal("40");
+    static final int UPGRADE_MIN_POINTS = 8;
+    static final int UPGRADE_MAX_PERCENT = 10;
 
     private final CompatibilityService compatibilityService;
     private final ProductRepository productRepository;
@@ -59,8 +64,9 @@ public class BudgetOptimizerService {
         this.buildPartsLoader = buildPartsLoader;
     }
 
-    /** Replace one line of the build with a cheaper product, keeping the quantity. */
+    /** Replace one line of the build with another product of the same type, keeping the quantity. */
     record Swap(Product from, Product to, int quantity, Kind kind) {
+        /** Negative for an upgrade (it costs more). */
         BigDecimal saving() {
             return from.getPrice().subtract(to.getPrice()).multiply(BigDecimal.valueOf(quantity));
         }
@@ -73,9 +79,18 @@ public class BudgetOptimizerService {
             return saving().divide(BigDecimal.valueOf(Math.max(1, -scoreChange())), 2, RoundingMode.HALF_UP);
         }
 
-        /** What "better" means depends on the kind: more money for same-performance swaps, more money per point for cuts. */
+        /** Points gained per $100 spent, so cheap big jumps come first. */
+        BigDecimal pointsPerHundredDollars() {
+            return BigDecimal.valueOf(scoreChange() * 100L).divide(saving().negate(), 2, RoundingMode.HALF_UP);
+        }
+
+        /** What "better" means depends on the kind: money saved, money saved per point lost, points per dollar. */
         BigDecimal value() {
-            return kind == Kind.SAME_PERFORMANCE ? saving() : savingPerPointLost();
+            return switch (kind) {
+                case SAME_PERFORMANCE -> saving();
+                case SMALL_CUT -> savingPerPointLost();
+                case WORTH_UPGRADE -> pointsPerHundredDollars();
+            };
         }
     }
 
@@ -99,14 +114,23 @@ public class BudgetOptimizerService {
         buildPartsLoader.preload(known.values());
 
         Set<ProductType> keyParts = request.useCase() == null ? Set.of() : request.useCase().keyParts();
+        BigDecimal upgradeCap = upgradeCap(request.budget() != null ? request.budget() : current.totalPrice());
         List<Swap> suggestions = new ArrayList<>();
         build.forEach((id, quantity) -> suggestions.addAll(
-                bestSwapsFor(known.get(id), quantity, build, candidates, keyParts, known, current)));
+                bestSwapsFor(known.get(id), quantity, build, candidates, keyParts, upgradeCap, known, current)));
         suggestions.sort(BEST_FIRST);
 
+        // the optimized build is the cheaper version: upgrades are offered, never applied for the customer
+        List<Swap> savings = suggestions.stream().filter(s -> s.kind() != Kind.WORTH_UPGRADE).toList();
         return new OptimizeResponse(current.totalPrice(),
                 suggestions.stream().map(BudgetOptimizerService::toSuggestion).toList(),
-                combine(suggestions, build, known, current));
+                combine(savings, build, known, current));
+    }
+
+    /** The most an upgrade may add: UPGRADE_MAX_PERCENT of the budget. Also used to check the AI's upgrades. */
+    public static BigDecimal upgradeCap(BigDecimal budget) {
+        return budget.multiply(BigDecimal.valueOf(UPGRADE_MAX_PERCENT)).divide(BigDecimal.valueOf(100), 2,
+                RoundingMode.HALF_UP);
     }
 
     /** Sold, in-stock products with a score, of every type in the build: the only possible replacements. */
@@ -122,15 +146,15 @@ public class BudgetOptimizerService {
     /** At most one swap of each kind for this line: the best one that keeps the build working. */
     private List<Swap> bestSwapsFor(Product from, int quantity, Map<Long, Integer> build,
                                     Map<ProductType, List<Product>> candidates, Set<ProductType> keyParts,
-                                    Map<Long, Product> known, CompatibilityReport current) {
+                                    BigDecimal upgradeCap, Map<Long, Product> known, CompatibilityReport current) {
         if (from.getPerformanceScore() == null) {
             return List.of();   // nothing to compare against
         }
         List<Swap> possible = candidates.get(from.getProductType()).stream()
                 .filter(to -> !build.containsKey(to.getId()))   // e.g. the second RAM kit already in the build
-                .filter(to -> to.getPrice().compareTo(from.getPrice()) < 0)
+                .filter(to -> to.getPrice().compareTo(from.getPrice()) != 0)
                 .filter(to -> to.getStockQuantity() >= quantity)
-                .map(to -> swapOf(from, to, quantity, keyParts))
+                .map(to -> swapOf(from, to, quantity, keyParts, upgradeCap))
                 .filter(swap -> swap != null)
                 .sorted(BEST_FIRST)
                 .toList();
@@ -147,8 +171,18 @@ public class BudgetOptimizerService {
         return best;
     }
 
-    /** null when the swap is neither kind: too big a performance loss, too small a saving, or a key part. */
-    private static Swap swapOf(Product from, Product to, int quantity, Set<ProductType> keyParts) {
+    /**
+     * null when the swap is no kind: too big a performance loss, too small a saving, a key part, or an
+     * upgrade that costs too much or gains too little.
+     */
+    private static Swap swapOf(Product from, Product to, int quantity, Set<ProductType> keyParts,
+                               BigDecimal upgradeCap) {
+        if (to.getPrice().compareTo(from.getPrice()) > 0) {
+            Swap upgrade = new Swap(from, to, quantity, Kind.WORTH_UPGRADE);
+            boolean worthIt = upgrade.scoreChange() >= UPGRADE_MIN_POINTS
+                    && upgrade.saving().negate().compareTo(upgradeCap) <= 0;
+            return worthIt ? upgrade : null;
+        }
         Swap same = new Swap(from, to, quantity, Kind.SAME_PERFORMANCE);
         if (same.scoreChange() >= 0) {
             return same;
@@ -216,7 +250,10 @@ public class BudgetOptimizerService {
     private static Suggestion toSuggestion(Swap swap) {
         String saving = "$" + swap.saving().setScale(2, RoundingMode.HALF_UP).toPlainString();
         String reason;
-        if (swap.kind() == Kind.SMALL_CUT) {
+        if (swap.kind() == Kind.WORTH_UPGRADE) {
+            String extra = "$" + swap.saving().negate().setScale(2, RoundingMode.HALF_UP).toPlainString();
+            reason = points(swap.scoreChange()) + " more for only " + extra + " more.";
+        } else if (swap.kind() == Kind.SMALL_CUT) {
             reason = "Only " + points(-swap.scoreChange()) + " less, for " + saving + " less.";
         } else if (swap.scoreChange() > 0) {
             reason = points(swap.scoreChange()) + " more, and " + saving + " cheaper.";

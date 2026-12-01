@@ -45,8 +45,20 @@ public class GeminiBuildAdvisor implements BuildAdvisor, AutoCloseable {
                             List.of("productId", "quantity")),
                             "Every part of the PC. Only product ids from the catalog.")),
                     List.of("name", "summary", "parts")),
-                    "1 to 3 different builds, for example a budget, a balanced and a performance option")),
+                    "The build(s) asked for in the request")),
             List.of("builds"));
+
+    /** The AiTradeOffs records as a Gemini schema (also checked by GeminiBuildAdvisorTest). */
+    static final Schema TRADE_OFF_SCHEMA = object(Map.of(
+            "tradeOffs", array(object(Map.of(
+                    "kind", oneOf(List.of("SAVE", "UPGRADE"),
+                            "SAVE: cheaper with almost the same performance. UPGRADE: a bit more money for clearly more performance"),
+                    "replaceProductId", whole("The id of the product in the build to replace"),
+                    "withProductId", whole("The id of the catalog product to use instead; must be the same type"),
+                    "reason", text("One sentence for the customer: what changes and why it is worth it")),
+                    List.of("kind", "replaceProductId", "withProductId", "reason")),
+                    "Up to 3 SAVE and up to 3 UPGRADE swaps; fewer is fine, only ones worth it")),
+            List.of("tradeOffs"));
 
     private final String model;
     private final JsonMapper jsonMapper;
@@ -65,6 +77,16 @@ public class GeminiBuildAdvisor implements BuildAdvisor, AutoCloseable {
 
     @Override
     public AiRecommendation suggest(String catalog, String request, String feedback) {
+        return generate(catalog, AdvisorPrompt.userMessage(request, feedback), RESPONSE_SCHEMA, AiRecommendation.class);
+    }
+
+    @Override
+    public AiTradeOffs suggestTradeOffs(String catalog, String request) {
+        return generate(catalog, request, TRADE_OFF_SCHEMA, AiTradeOffs.class);
+    }
+
+    /** One structured-output call: the reply must match the schema and is parsed into the record type. */
+    private <T> T generate(String catalog, String userMessage, Schema schema, Class<T> type) {
         if (client == null) {
             throw ForgeAiException.unavailable(new IllegalStateException("GEMINI_API_KEY is not set"));
         }
@@ -73,13 +95,12 @@ public class GeminiBuildAdvisor implements BuildAdvisor, AutoCloseable {
                         Part.fromText(AdvisorPrompt.INSTRUCTIONS),
                         Part.fromText(AdvisorPrompt.catalogBlock(catalog))))
                 .responseMimeType("application/json")
-                .responseSchema(RESPONSE_SCHEMA)
+                .responseSchema(schema)
                 .maxOutputTokens(16000)
                 .build();
 
         try {
-            GenerateContentResponse response = client.models.generateContent(
-                    model, AdvisorPrompt.userMessage(request, feedback), config);
+            GenerateContentResponse response = client.models.generateContent(model, userMessage, config);
             // anything but STOP (SAFETY, MAX_TOKENS, ...) means there is no complete answer to use
             FinishReason reason = response.finishReason();
             if (reason == null || reason.knownEnum() != FinishReason.Known.STOP) {
@@ -89,7 +110,7 @@ public class GeminiBuildAdvisor implements BuildAdvisor, AutoCloseable {
             if (text == null || text.isBlank()) {
                 throw ForgeAiException.unavailable(new IllegalStateException("Gemini sent no text"));
             }
-            return jsonMapper.readValue(text, AiRecommendation.class);
+            return jsonMapper.readValue(text, type);
         } catch (ApiException | GenAiIOException | JacksonException e) {
             // ApiException covers every HTTP error (quota 429, 4xx, 5xx); GenAiIOException network and timeouts
             throw ForgeAiException.unavailable(e);
@@ -115,6 +136,10 @@ public class GeminiBuildAdvisor implements BuildAdvisor, AutoCloseable {
 
     private static Schema text(String description) {
         return Schema.builder().type(Type.Known.STRING).description(description).build();
+    }
+
+    private static Schema oneOf(List<String> values, String description) {
+        return Schema.builder().type(Type.Known.STRING).format("enum").enum_(values).description(description).build();
     }
 
     private static Schema whole(String description) {

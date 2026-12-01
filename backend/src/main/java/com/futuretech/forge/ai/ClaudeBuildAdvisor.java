@@ -48,15 +48,25 @@ public class ClaudeBuildAdvisor implements BuildAdvisor {
 
     @Override
     public AiRecommendation suggest(String catalog, String request, String feedback) {
+        return generate(catalog, AdvisorPrompt.userMessage(request, feedback), AiRecommendation.class);
+    }
+
+    @Override
+    public AiTradeOffs suggestTradeOffs(String catalog, String request) {
+        return generate(catalog, request, AiTradeOffs.class);
+    }
+
+    /** One structured-output call: the SDK turns the record type into the schema and parses the reply into it. */
+    private <T> T generate(String catalog, String userMessage, Class<T> type) {
         if (client == null) {
             throw ForgeAiException.unavailable(new IllegalStateException("ANTHROPIC_API_KEY is not set"));
         }
-        StructuredMessageCreateParams<AiRecommendation> params = MessageCreateParams.builder()
+        StructuredMessageCreateParams<T> params = MessageCreateParams.builder()
                 .model(model)
                 .maxTokens(16000L)
                 // medium is the default effort on this model; set explicitly so a model switch can't change it silently
-                .outputConfig(StructuredOutputConfig.<AiRecommendation>builder()
-                        .format(AiRecommendation.class)
+                .outputConfig(StructuredOutputConfig.<T>builder()
+                        .format(type)
                         .effort(BetaOutputConfig.Effort.MEDIUM)
                         .build())
                 .addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)
@@ -67,11 +77,11 @@ public class ClaudeBuildAdvisor implements BuildAdvisor {
                                 .text(AdvisorPrompt.catalogBlock(catalog))
                                 .cacheControl(BetaCacheControlEphemeral.builder().build())
                                 .build()))
-                .addUserMessage(AdvisorPrompt.userMessage(request, feedback))
+                .addUserMessage(userMessage)
                 .build();
 
         try {
-            StructuredMessage<AiRecommendation> response = client.beta().messages().create(params);
+            StructuredMessage<T> response = client.beta().messages().create(params);
             BetaStopReason stop = response.stopReason().orElse(null);
             // a refusal or a cut-off answer has no usable JSON; the customer gets the normal fallback
             if (BetaStopReason.REFUSAL.equals(stop) || BetaStopReason.MAX_TOKENS.equals(stop)) {
@@ -79,7 +89,7 @@ public class ClaudeBuildAdvisor implements BuildAdvisor {
             }
             return response.content().stream()
                     .flatMap(block -> block.text().stream())
-                    .map(StructuredTextBlock::text)   // parses the JSON into AiRecommendation
+                    .map(StructuredTextBlock::text)   // parses the JSON into the record type
                     .findFirst()
                     .orElseThrow(() -> ForgeAiException.unavailable(new IllegalStateException("No text in the reply")));
         } catch (AnthropicException e) {

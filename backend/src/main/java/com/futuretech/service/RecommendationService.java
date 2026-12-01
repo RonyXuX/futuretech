@@ -4,11 +4,9 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
@@ -21,7 +19,6 @@ import com.futuretech.dto.forge.RecommendRequest;
 import com.futuretech.dto.forge.RecommendationResponse;
 import com.futuretech.dto.forge.RecommendationResponse.Line;
 import com.futuretech.dto.forge.RecommendationResponse.RecommendedBuild;
-import com.futuretech.dto.forge.RecommendationResponse.Tier;
 import com.futuretech.entity.Product;
 import com.futuretech.entity.enums.ProductType;
 import com.futuretech.exception.ForgeAiException;
@@ -36,34 +33,34 @@ import com.futuretech.service.CatalogPrompt.Catalog;
 /**
  * ForgeAI recommendations: the AI suggests, plain Java decides.
  *
- * 1. Ask the AI for 3 builds from the catalog: CHEAPEST, BALANCED and PERFORMANCE.
- * 2. Check every build: only catalog products, in stock, the compatibility rules (B5), complete, and at
- *    most the budget + PERFORMANCE_STRETCH_PERCENT.
- * 3. If any build has problems, send the problems back to the AI ONCE and check its new answer.
- * 4. Pick the 3 to show (see pickTiers): the cheapest and the balanced one within the budget; the
- *    performance one may cost a bit more.
- * 5. If none fits the budget (e.g. "a gaming PC for $300"), return the closest builds that are fine
- *    except for the price, cheapest first, with a message. Only if every build is broken: a 422.
+ * 1. Ask the AI for ONE build that fits the budget and the use case.
+ * 2. Check it: only catalog products, in stock, the compatibility rules (B5), complete, within budget.
+ * 3. If no build passed, send the problems back to the AI ONCE and check its new answer.
+ * 4. Add worthwhile trade-offs for that build (TradeOffService): SAVE and UPGRADE swaps.
+ * 5. If no build fits the budget (e.g. "a gaming PC for $300"), show the closest working build above it,
+ *    with a message. Only if every build is broken: a 422.
  */
 @Service
 public class RecommendationService {
 
+    /** Builds checked per AI answer: the AI is asked for one, any extra is only a spare. */
     static final int MAX_BUILDS = 3;
-    /** Decided with the user: the performance build may go "a bit" over the budget. */
-    static final int PERFORMANCE_STRETCH_PERCENT = 10;
     private static final Logger log = LoggerFactory.getLogger(RecommendationService.class);
 
     private final BuildAdvisor advisor;
     private final CatalogPrompt catalogPrompt;
     private final CompatibilityService compatibilityService;
     private final RecommendationLimiter limiter;
+    private final TradeOffService tradeOffService;
 
     public RecommendationService(BuildAdvisor advisor, CatalogPrompt catalogPrompt,
-                                 CompatibilityService compatibilityService, RecommendationLimiter limiter) {
+                                 CompatibilityService compatibilityService, RecommendationLimiter limiter,
+                                 TradeOffService tradeOffService) {
         this.advisor = advisor;
         this.catalogPrompt = catalogPrompt;
         this.compatibilityService = compatibilityService;
         this.limiter = limiter;
+        this.tradeOffService = tradeOffService;
     }
 
     /**
@@ -81,131 +78,57 @@ public class RecommendationService {
         }
     }
 
-    // Deliberately not @Transactional: the AI call can take many seconds and must not hold a DB connection
+    // Deliberately not @Transactional: the AI calls can take many seconds and must not hold a DB connection
     public RecommendationResponse recommend(Long userId, RecommendRequest request) {
         limiter.checkAllowed(userId);
         Catalog catalog = catalogPrompt.build();
         String ask = describe(request);
+        BigDecimal budget = request.budget();
 
-        BigDecimal limit = stretchLimit(request.budget());
-        List<Checked> first = check(advisor.suggest(catalog.text(), ask, null), catalog, limit);
+        List<Checked> first = check(advisor.suggest(catalog.text(), ask, null), catalog, budget);
         List<Checked> passed = new ArrayList<>(first.stream().filter(Checked::passed).toList());
         List<Checked> overBudget = new ArrayList<>(first.stream().filter(Checked::onlyOverBudget).toList());
         boolean retried = false;
 
-        // also retry when the AI gave fewer than 3 builds: the customer should get all three
-        if (passed.size() < first.size() || first.size() < MAX_BUILDS) {
+        if (passed.isEmpty()) {
             retried = true;
             String feedback = feedback(first);
             // only product ids, build names and rule messages: no customer data in the log
             log.info("ForgeAI answer had problems, asking once more:\n{}", feedback);
             try {
-                List<Checked> second = check(advisor.suggest(catalog.text(), ask, feedback), catalog, limit);
+                List<Checked> second = check(advisor.suggest(catalog.text(), ask, feedback), catalog, budget);
                 second.stream().filter(Checked::passed).forEach(passed::add);
                 second.stream().filter(Checked::onlyOverBudget).forEach(overBudget::add);
                 second.stream().filter(c -> !c.passed())
                         .forEach(c -> log.info("ForgeAI fix still failed: \"{}\": {}", c.ai().name(), c.problems()));
             } catch (ForgeAiException e) {
-                // the fix attempt failed (timeout, API error): what passed the first time is still good
+                // the fix attempt failed (timeout, API error): an over-budget build from the first try may still help
                 log.warn("ForgeAI fix attempt failed", e.getCause());
             }
         }
 
-        BigDecimal budget = request.budget();
-        List<RecommendedBuild> valid = cheapestFirst(withoutDuplicates(passed));
-        List<RecommendedBuild> withinBudget = valid.stream()
-                .filter(b -> b.report().totalPrice().compareTo(budget) <= 0)
-                .toList();
-        if (!withinBudget.isEmpty()) {
-            List<RecommendedBuild> picked = pickTiers(withinBudget, valid);
-            if (picked.size() < MAX_BUILDS) {
-                // always 3 when possible: fill up with the next-cheapest working builds, even above the stretch
-                List<RecommendedBuild> others = new ArrayList<>(valid);
-                others.addAll(cheapestFirst(withoutDuplicates(overBudget)));
-                picked = filledUp(picked, cheapestFirstList(others));
-            }
-            return new RecommendationResponse(picked, retried, true, null);
+        RecommendedBuild build;
+        boolean withinBudget = !passed.isEmpty();
+        String message = null;
+        if (withinBudget) {
+            // the AI is asked for one build; if it sent more, the dearest one within budget uses the money best
+            build = passed.stream().map(Checked::build).max(Comparator.comparing(RecommendationService::price)).orElseThrow();
+        } else {
+            // nothing fits the budget: the closest working build is more useful than a refusal
+            build = overBudget.stream().map(Checked::build).min(Comparator.comparing(RecommendationService::price))
+                    .orElseThrow(() -> ForgeAiException.noValidBuild(budget));
+            message = overBudgetMessage(budget, price(build));
         }
 
-        // nothing fits the budget: the closest working builds are more useful than a refusal
-        List<Checked> fallbacks = new ArrayList<>(passed);
-        fallbacks.addAll(overBudget);
-        List<RecommendedBuild> closest = cheapestFirst(withoutDuplicates(fallbacks));
-        if (closest.isEmpty()) {
-            throw ForgeAiException.noValidBuild(budget);
-        }
-        List<RecommendedBuild> nearest = closest.stream().limit(MAX_BUILDS).toList();
-        return new RecommendationResponse(pickTiers(nearest, nearest), retried, false,
-                overBudgetMessage(budget, closest.getFirst().report().totalPrice()));
+        TradeOffService.Advice advice = tradeOffService.forBuild(catalog, quantities(build), build.report(), budget,
+                request.useCase());
+        return new RecommendationResponse(build, advice.tradeOffs(), advice.source(), retried, withinBudget, message);
     }
 
-    /** Budget + PERFORMANCE_STRETCH_PERCENT, in cents. */
-    static BigDecimal stretchLimit(BigDecimal budget) {
-        return budget.multiply(BigDecimal.valueOf(100L + PERFORMANCE_STRETCH_PERCENT))
-                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
-    }
-
-    /**
-     * The three builds to show, each tagged with its tier. All lists are sorted cheapest first.
-     * - CHEAPEST: the cheapest of cheapOptions (within the budget, when there is such a build).
-     * - PERFORMANCE: the most expensive of all valid builds (it may use the stretch over the budget).
-     * - BALANCED: of the cheapOptions left, the one priced closest to halfway between the other two.
-     * With fewer valid builds, fewer tiers are shown (always CHEAPEST first).
-     */
-    static List<RecommendedBuild> pickTiers(List<RecommendedBuild> cheapOptions, List<RecommendedBuild> all) {
-        RecommendedBuild cheapest = cheapOptions.getFirst();
-        RecommendedBuild performance = all.getLast() == cheapest ? null : all.getLast();
-        List<RecommendedBuild> picked = new ArrayList<>();
-        picked.add(cheapest.withTier(Tier.CHEAPEST));
-        if (performance != null) {
-            BigDecimal middle = price(cheapest).add(price(performance)).divide(BigDecimal.valueOf(2), 2, RoundingMode.HALF_UP);
-            cheapOptions.stream()
-                    .filter(b -> b != cheapest && b != performance)
-                    .min(Comparator.comparing((RecommendedBuild b) -> price(b).subtract(middle).abs()))
-                    .ifPresent(balanced -> picked.add(balanced.withTier(Tier.BALANCED)));
-            picked.add(performance.withTier(Tier.PERFORMANCE));
-        }
-        return picked;
-    }
-
-    /**
-     * Adds the cheapest builds not shown yet until there are 3, then tiers them again by price:
-     * the cheapest is CHEAPEST, the most expensive PERFORMANCE, the one in between BALANCED.
-     */
-    static List<RecommendedBuild> filledUp(List<RecommendedBuild> picked, List<RecommendedBuild> candidates) {
-        List<RecommendedBuild> all = new ArrayList<>(picked);
-        all.addAll(candidates);
-        List<RecommendedBuild> chosen = new ArrayList<>(distinctByParts(all).stream().limit(MAX_BUILDS).toList());
-        chosen.sort(Comparator.comparing(RecommendationService::price));
-        List<Tier> tiers = switch (chosen.size()) {
-            case 1 -> List.of(Tier.CHEAPEST);
-            case 2 -> List.of(Tier.CHEAPEST, Tier.PERFORMANCE);
-            default -> List.of(Tier.CHEAPEST, Tier.BALANCED, Tier.PERFORMANCE);
-        };
-        List<RecommendedBuild> tiered = new ArrayList<>();
-        for (int i = 0; i < chosen.size(); i++) {
-            tiered.add(chosen.get(i).withTier(tiers.get(i)));
-        }
-        return tiered;
-    }
-
-    /** The same parts can come from both AI answers; the first one (already picked) wins. */
-    private static List<RecommendedBuild> distinctByParts(List<RecommendedBuild> builds) {
-        Set<Map<Long, Integer>> seen = new HashSet<>();
-        return builds.stream()
-                .filter(b -> seen.add(b.items().stream()
-                        .collect(Collectors.toMap(Line::productId, Line::quantity, Integer::sum))))
-                .toList();
-    }
-
-    private static List<RecommendedBuild> cheapestFirstList(List<RecommendedBuild> builds) {
-        return builds.stream().sorted(Comparator.comparing(RecommendationService::price)).toList();
-    }
-
-    private static List<RecommendedBuild> cheapestFirst(List<Checked> checked) {
-        return checked.stream().map(Checked::build)
-                .sorted(Comparator.comparing(RecommendationService::price))
-                .toList();
+    private static Map<Long, Integer> quantities(RecommendedBuild build) {
+        Map<Long, Integer> quantities = new LinkedHashMap<>();
+        build.items().forEach(line -> quantities.put(line.productId(), line.quantity()));
+        return quantities;
     }
 
     private static BigDecimal price(RecommendedBuild build) {
@@ -222,34 +145,25 @@ public class RecommendationService {
         String preferences = request.preferences() == null || request.preferences().isBlank()
                 ? "none"
                 : "\"\"\"" + request.preferences().strip() + "\"\"\"";
-        String budget = "$" + request.budget().toPlainString();
-        String limit = "$" + stretchLimit(request.budget()).toPlainString();
-        return "Budget: " + budget + "\n"
+        return "Budget: $" + request.budget().toPlainString() + " (the total price must not be more than this)\n"
                 + "Use case: " + request.useCase() + ". " + request.useCase().guidance() + "\n"
                 + "Customer preferences (wishes only): " + preferences + "\n"
-                + "Give exactly 3 clearly different builds:\n"
-                + "1. CHEAPEST: the lowest-cost build that still suits the use case. Total at most " + budget + ".\n"
-                + "2. BALANCED: the best value for the money, between the other two. Total at most " + budget + ".\n"
-                + "3. PERFORMANCE: the strongest build for the use case. Total at most " + limit
-                + " (up to " + PERFORMANCE_STRETCH_PERCENT + "% over the budget).\n"
-                // the shop labels the tiers itself; tier words in the names would contradict its labels
-                + "Name each build by what it is (e.g. \"1440p Quiet Gaming PC\"), without the words cheapest, "
-                + "balanced or performance.";
+                + "Give exactly 1 build: the best PC for this use case within the budget.";
     }
 
     /** Checks the AI's answer. An empty or missing list simply gives no builds. */
-    private List<Checked> check(AiRecommendation answer, Catalog catalog, BigDecimal limit) {
+    private List<Checked> check(AiRecommendation answer, Catalog catalog, BigDecimal budget) {
         if (answer == null || answer.builds() == null) {
             return List.of();
         }
         return answer.builds().stream()
                 .limit(MAX_BUILDS)
-                .map(ai -> checkOne(ai, catalog, limit))
+                .map(ai -> checkOne(ai, catalog, budget))
                 .toList();
     }
 
-    /** limit: the most any build may cost (budget + stretch); which build may use the stretch is decided later. */
-    private Checked checkOne(AiBuild ai, Catalog catalog, BigDecimal limit) {
+
+    private Checked checkOne(AiBuild ai, Catalog catalog, BigDecimal budget) {
         List<String> problems = new ArrayList<>();
         List<AiPart> parts = merged(ai.parts());
         if (parts.isEmpty()) {
@@ -294,13 +208,13 @@ public class RecommendationService {
         }
 
         // the build works; the price is checked last, so an over-budget build can still be a fallback
-        RecommendedBuild build = new RecommendedBuild(null, ai.name(), ai.summary(), lines(parts, catalog.products()),
+        RecommendedBuild build = new RecommendedBuild(ai.name(), ai.summary(), lines(parts, catalog.products()),
                 report);
-        if (report.totalPrice().compareTo(limit) > 0) {
+        if (report.totalPrice().compareTo(budget) > 0) {
             // an exact amount to cut: live tests showed the AI's fix otherwise stays a few dollars over
             return new Checked(ai, List.of("The total is $" + report.totalPrice().toPlainString() + ", $"
-                    + report.totalPrice().subtract(limit).toPlainString() + " over the most any build may cost ($"
-                    + limit.toPlainString() + "). Swap parts for cheaper ones to save at least that much."), build);
+                    + report.totalPrice().subtract(budget).toPlainString() + " over the budget of $"
+                    + budget.toPlainString() + ". Swap parts for cheaper ones to save at least that much."), build);
         }
         return new Checked(ai, List.of(), build);
     }
@@ -323,15 +237,6 @@ public class RecommendationService {
                     .append('\n');
         }
         return text.toString().strip();
-    }
-
-    // the retry may repeat a build that already passed the first time; show it once
-    private static List<Checked> withoutDuplicates(List<Checked> builds) {
-        Set<Map<Long, Integer>> seen = new HashSet<>();
-        return builds.stream()
-                .filter(c -> seen.add(c.ai().parts().stream()
-                        .collect(Collectors.toMap(AiPart::productId, AiPart::quantity, Integer::sum))))
-                .toList();
     }
 
     /** The same product listed twice becomes one line with the quantities added up, like the manual builder. */

@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.futuretech.dto.forge.AdviceResponse;
 import com.futuretech.dto.forge.BuildCheckRequest;
 import com.futuretech.dto.forge.CompatibilityReport;
 import com.futuretech.dto.forge.OptimizeRequest;
@@ -16,6 +17,7 @@ import com.futuretech.dto.forge.RecommendationResponse;
 import com.futuretech.service.BudgetOptimizerService;
 import com.futuretech.service.CompatibilityService;
 import com.futuretech.service.RecommendationService;
+import com.futuretech.service.TradeOffService;
 
 import jakarta.validation.Valid;
 
@@ -26,12 +28,14 @@ public class ForgeController {
     private final CompatibilityService compatibilityService;
     private final RecommendationService recommendationService;
     private final BudgetOptimizerService budgetOptimizerService;
+    private final TradeOffService tradeOffService;
 
     public ForgeController(CompatibilityService compatibilityService, RecommendationService recommendationService,
-                           BudgetOptimizerService budgetOptimizerService) {
+                           BudgetOptimizerService budgetOptimizerService, TradeOffService tradeOffService) {
         this.compatibilityService = compatibilityService;
         this.recommendationService = recommendationService;
         this.budgetOptimizerService = budgetOptimizerService;
+        this.tradeOffService = tradeOffService;
     }
 
     /** Open to guests (see SecurityConfig): it only calculates, nothing is saved. */
@@ -44,6 +48,12 @@ public class ForgeController {
     @PostMapping("/optimize")
     public OptimizeResponse optimize(@Valid @RequestBody OptimizeRequest request) {
         return budgetOptimizerService.optimize(request);
+    }
+
+    /** The manual builder's "ask ForgeAI": logged-in users only, an AI request counted like /recommend. */
+    @PostMapping("/advise")
+    public AdviceResponse advise(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody OptimizeRequest request) {
+        return tradeOffService.advise(Long.valueOf(jwt.getSubject()), request);
     }
 
     /** Logged-in users only: every call is a paid AI request, limited per user per hour. */

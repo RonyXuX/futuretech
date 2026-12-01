@@ -30,12 +30,15 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import com.futuretech.config.SecurityConfig;
 import com.futuretech.dto.forge.CompatibilityReport;
+import com.futuretech.dto.forge.OptimizeResponse.PartInfo;
 import com.futuretech.dto.forge.RecommendationResponse;
+import com.futuretech.dto.forge.TradeOff;
 import com.futuretech.entity.enums.ProductType;
 import com.futuretech.exception.ForgeAiException;
 import com.futuretech.service.BudgetOptimizerService;
 import com.futuretech.service.CompatibilityService;
 import com.futuretech.service.RecommendationService;
+import com.futuretech.service.TradeOffService;
 import com.futuretech.support.TestSecurity;
 
 @WebMvcTest(ForgeController.class)
@@ -56,6 +59,9 @@ class ForgeRecommendControllerTest {
     private BudgetOptimizerService budgetOptimizerService;
 
     @MockitoBean
+    private TradeOffService tradeOffService;
+
+    @MockitoBean
     private CompatibilityService compatibilityService;
 
     @Test
@@ -68,7 +74,8 @@ class ForgeRecommendControllerTest {
     @Test
     void aVeryLowBudget_isNotRefused_theServiceAnswersWithTheClosestBuild() throws Exception {
         when(recommendationService.recommend(eq(5L), any())).thenReturn(new RecommendationResponse(
-                response().builds(), true, false, "No compatible PC fits your budget of $300.00."));
+                response().build(), List.of(), TradeOff.Source.RULES, true, false,
+                "No compatible PC fits your budget of $300.00."));
 
         mockMvc.perform(post("/api/forge/recommend").with(customer()).contentType(MediaType.APPLICATION_JSON)
                         .content(REQUEST.replace("1500", "300")))
@@ -84,9 +91,13 @@ class ForgeRecommendControllerTest {
         mockMvc.perform(post("/api/forge/recommend").with(customer())
                         .contentType(MediaType.APPLICATION_JSON).content(REQUEST))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.builds[0].name").value("Balanced 1440p gaming PC"))
-                .andExpect(jsonPath("$.builds[0].items[0].productId").value(1))
-                .andExpect(jsonPath("$.builds[0].report.compatible").value(true))
+                .andExpect(jsonPath("$.build.name").value("Balanced 1440p gaming PC"))
+                .andExpect(jsonPath("$.build.items[0].productId").value(1))
+                .andExpect(jsonPath("$.build.report.compatible").value(true))
+                .andExpect(jsonPath("$.tradeOffs[0].kind").value("UPGRADE"))
+                .andExpect(jsonPath("$.tradeOffs[0].priceChange").value(100.00))
+                .andExpect(jsonPath("$.tradeOffs[0].scoreChange").value(12))
+                .andExpect(jsonPath("$.tradeOffSource").value("AI"))
                 .andExpect(jsonPath("$.retried").value(false));
 
         verify(recommendationService).recommend(eq(5L), any());
@@ -166,10 +177,15 @@ class ForgeRecommendControllerTest {
     private static RecommendationResponse response() {
         CompatibilityReport report = new CompatibilityReport(true, true, List.of(), List.of(), List.of(), 470,
                 new BigDecimal("1390.00"));
-        return new RecommendationResponse(List.of(new RecommendationResponse.RecommendedBuild(RecommendationResponse.Tier.CHEAPEST,
+        RecommendationResponse.RecommendedBuild build = new RecommendationResponse.RecommendedBuild(
                 "Balanced 1440p gaming PC", "Strong GPU for 1440p.",
                 List.of(new RecommendationResponse.Line(1L, "FT-CPU-001", "AMD Ryzen 5 9600X", ProductType.CPU, 1,
                         new BigDecimal("204.99"), new BigDecimal("204.99"))),
-                report)), false, true, null);
+                report);
+        TradeOff upgrade = new TradeOff(TradeOff.Kind.UPGRADE,
+                new PartInfo(33L, "RX 9070 GRE", ProductType.GPU, new BigDecimal("549.99"), 74),
+                new PartInfo(34L, "RTX 5070", ProductType.GPU, new BigDecimal("649.99"), 86),
+                1, new BigDecimal("100.00"), 12, "12 more points for $100.");
+        return new RecommendationResponse(build, List.of(upgrade), TradeOff.Source.AI, false, true, null);
     }
 }

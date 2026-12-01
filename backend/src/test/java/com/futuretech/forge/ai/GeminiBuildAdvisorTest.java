@@ -50,6 +50,43 @@ class GeminiBuildAdvisorTest {
     }
 
     @Test
+    void tradeOffSchema_hasExactlyTheFieldsOfTheRecords_andOnlyTheTwoKinds() {
+        Schema root = GeminiBuildAdvisor.TRADE_OFF_SCHEMA;
+        assertSameFields(root, AiTradeOffs.class);
+
+        Schema tradeOff = root.properties().orElseThrow().get("tradeOffs").items().orElseThrow();
+        assertSameFields(tradeOff, AiTradeOffs.AiTradeOff.class);
+        assertThat(tradeOff.properties().orElseThrow().get("kind").enum_().orElseThrow())
+                .containsExactly(Arrays.stream(AiTradeOffs.Kind.values()).map(Enum::name).toArray(String[]::new));
+    }
+
+    @Test
+    void aTradeOffReply_parsesIntoTheRecords() {
+        String reply = """
+                {"tradeOffs": [{"kind": "UPGRADE", "replaceProductId": 33, "withProductId": 34,
+                                "reason": "12 more points for $100."}]}""";
+
+        AiTradeOffs parsed = jsonMapper.readValue(reply, AiTradeOffs.class);
+
+        assertThat(parsed.tradeOffs()).singleElement().satisfies(t -> {
+            assertThat(t.kind()).isEqualTo(AiTradeOffs.Kind.UPGRADE);
+            assertThat(t.replaceProductId()).isEqualTo(33L);
+            assertThat(t.withProductId()).isEqualTo(34L);
+        });
+    }
+
+    @Test
+    void withoutAnApiKey_tradeOffsAre503Too_soTheCallerFallsBack() {
+        try (GeminiBuildAdvisor advisor = new GeminiBuildAdvisor(
+                new ForgeAiProperties("gemini", "", "", "", Duration.ofSeconds(60), 1, 10), jsonMapper)) {
+
+            assertThatThrownBy(() -> advisor.suggestTradeOffs("catalog", "request"))
+                    .isInstanceOfSatisfying(ForgeAiException.class,
+                            e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
+        }
+    }
+
+    @Test
     void aReplyInThatShape_parsesIntoTheRecords() {
         String reply = """
                 {"builds": [{"name": "Balanced", "summary": "Good value.",
