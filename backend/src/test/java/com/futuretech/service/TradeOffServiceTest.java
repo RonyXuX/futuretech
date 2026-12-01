@@ -155,6 +155,16 @@ class TradeOffServiceTest {
     }
 
     @Test
+    void anAiUpgradeOfACaseOrPsu_isDropped_onlyCpuGpuRamStorageAreUpgrades() {
+        add(22, ProductType.CASE, "100.00", 70, 5);   // +20 points for $20: fine by price, but a case isn't faster
+        add(23, ProductType.PSU, "110.00", 70, 5);
+        aiSays(swap(AiTradeOffs.Kind.UPGRADE, 6, 22), swap(AiTradeOffs.Kind.UPGRADE, 5, 23),
+                swap(AiTradeOffs.Kind.UPGRADE, 8, 13));
+
+        assertThat(advise(null).tradeOffs()).extracting(t -> t.with().productId()).containsExactly(13L);
+    }
+
+    @Test
     void gaming_aSaveThatCutsTheGpu_isDropped() {
         aiSays(swap(AiTradeOffs.Kind.SAVE, 8, 12), swap(AiTradeOffs.Kind.SAVE, 2, 11));
 

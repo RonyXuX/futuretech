@@ -116,8 +116,12 @@ public class TradeOffService {
         }
         // live tests: the AI often finds only one or two good swaps; the optimizer fills the empty places
         List<TradeOff> merged = filledUp(fromAi, fromOptimizer(build, useCase, effectiveBudget));
-        Source source = fromAi.isEmpty() ? Source.RULES
-                : merged.size() > fromAi.size() ? Source.AI_AND_RULES : Source.AI;
+        Source source = Source.AI;
+        if (fromAi.isEmpty()) {
+            source = Source.RULES;
+        } else if (merged.size() > fromAi.size()) {
+            source = Source.AI_AND_RULES;
+        }
         return new Advice(merged, source);
     }
 
@@ -164,8 +168,9 @@ public class TradeOffService {
                 build with ONE catalog product of the SAME type, and the build must still pass every rule above.
                 - SAVE (up to %d): cheaper, with almost the same performance for this use: at most %d \
                 performance points lower, and then at least $%s cheaper.
-                - UPGRADE (up to %d): costs at most $%s more and gives clearly more performance for this use: \
-                at least %d performance points higher.
+                - UPGRADE (up to %d): only for the CPU, GPU, RAM or storage (the parts that make a PC faster). \
+                Costs at most $%s more and gives clearly more performance for this use: at least %d \
+                performance points higher.
                 Fewer swaps are fine; only suggest ones a customer would be glad to hear about."""
                 .formatted(MAX_PER_KIND, BudgetOptimizerService.MAX_SCORE_LOSS,
                         BudgetOptimizerService.MIN_SMALL_CUT_SAVING.toPlainString(), MAX_PER_KIND, cap,
@@ -218,7 +223,8 @@ public class TradeOffService {
             case SAVE -> priceChange.signum() < 0 && (scoreChange >= 0
                     || (!keyPart && -scoreChange <= BudgetOptimizerService.MAX_SCORE_LOSS
                     && priceChange.negate().compareTo(BudgetOptimizerService.MIN_SMALL_CUT_SAVING) >= 0));
-            case UPGRADE -> priceChange.signum() > 0 && priceChange.compareTo(cap) <= 0
+            case UPGRADE -> BudgetOptimizerService.UPGRADABLE.contains(from.getProductType())
+                    && priceChange.signum() > 0 && priceChange.compareTo(cap) <= 0
                     && scoreChange >= BudgetOptimizerService.UPGRADE_MIN_POINTS;
         };
         if (!fits) {

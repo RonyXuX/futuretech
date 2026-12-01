@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 
 import com.futuretech.config.ForgeAiProperties;
 import com.futuretech.exception.ForgeAiException;
+import com.google.genai.errors.ApiException;
 import com.google.genai.types.Schema;
 
 import tools.jackson.databind.json.JsonMapper;
@@ -104,9 +105,19 @@ class GeminiBuildAdvisorTest {
     @Test
     void emptyModelSetting_usesTheDefaultModel() {
         ForgeAiProperties props = new ForgeAiProperties("gemini", " ", "", "", Duration.ofSeconds(60), 1, 10);
-        assertThat(props.modelOr(GeminiBuildAdvisor.DEFAULT_MODEL)).isEqualTo("gemini-3.5-flash-lite");
-        assertThat(new ForgeAiProperties("gemini", "gemini-3.8-flash", "", "", Duration.ofSeconds(60), 1, 10)
-                .modelOr(GeminiBuildAdvisor.DEFAULT_MODEL)).isEqualTo("gemini-3.8-flash");
+        assertThat(props.modelOr(GeminiBuildAdvisor.DEFAULT_MODEL)).isEqualTo("gemini-3.8-flash");
+        assertThat(new ForgeAiProperties("gemini", "gemini-3.5-flash-lite", "", "", Duration.ofSeconds(60), 1, 10)
+                .modelOr(GeminiBuildAdvisor.DEFAULT_MODEL)).isEqualTo("gemini-3.5-flash-lite");
+    }
+
+    @Test
+    void busyOrOutOfQuota_triesTheSmallerModel_otherErrorsDoNot() {
+        assertThat(GeminiBuildAdvisor.isBusy(new ApiException(503, "UNAVAILABLE", "high demand"))).isTrue();
+        assertThat(GeminiBuildAdvisor.isBusy(new ApiException(429, "RESOURCE_EXHAUSTED", "quota"))).isTrue();
+        // a bad key or a bad request would fail on the smaller model too
+        assertThat(GeminiBuildAdvisor.isBusy(new ApiException(400, "INVALID_ARGUMENT", "bad request"))).isFalse();
+        assertThat(GeminiBuildAdvisor.isBusy(new ApiException(403, "PERMISSION_DENIED", "bad key"))).isFalse();
+        assertThat(GeminiBuildAdvisor.BUSY_FALLBACK_MODEL).isNotEqualTo(GeminiBuildAdvisor.DEFAULT_MODEL);
     }
 
     private static void assertSameFields(Schema schema, Class<? extends Record> recordType) {

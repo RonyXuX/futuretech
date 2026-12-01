@@ -5,6 +5,7 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -39,7 +40,8 @@ import com.futuretech.repository.ProductRepository;
  * - SMALL_CUT: at most MAX_SCORE_LOSS points lower for at least MIN_SMALL_CUT_SAVING dollars, ranked
  *   by dollars saved per point lost. Never for the use case's key parts (e.g. the GPU for gaming).
  * - WORTH_UPGRADE: at most UPGRADE_MAX_PERCENT of the budget more for at least UPGRADE_MIN_POINTS more,
- *   ranked by points gained per dollar (decided with the user: +10% budget, +8 points).
+ *   ranked by points gained per dollar (decided with the user: +10% budget, +8 points), and only for
+ *   the parts that make a PC faster (UPGRADABLE: CPU, GPU, RAM, storage).
  *
  * The best saving swaps are then combined into one optimized build, checked again as a whole, because
  * two swaps that work alone can clash together (e.g. a new CPU and a new motherboard).
@@ -52,6 +54,9 @@ public class BudgetOptimizerService {
     static final BigDecimal MIN_SMALL_CUT_SAVING = new BigDecimal("40");
     static final int UPGRADE_MIN_POINTS = 8;
     static final int UPGRADE_MAX_PERCENT = 10;
+    /** Decided with the user: only these parts make a PC faster; a pricier case or PSU scores higher but isn't faster. */
+    static final Set<ProductType> UPGRADABLE = EnumSet.of(ProductType.CPU, ProductType.GPU, ProductType.RAM,
+            ProductType.STORAGE);
 
     private final CompatibilityService compatibilityService;
     private final ProductRepository productRepository;
@@ -178,6 +183,9 @@ public class BudgetOptimizerService {
     private static Swap swapOf(Product from, Product to, int quantity, Set<ProductType> keyParts,
                                BigDecimal upgradeCap) {
         if (to.getPrice().compareTo(from.getPrice()) > 0) {
+            if (!UPGRADABLE.contains(from.getProductType())) {
+                return null;
+            }
             Swap upgrade = new Swap(from, to, quantity, Kind.WORTH_UPGRADE);
             boolean worthIt = upgrade.scoreChange() >= UPGRADE_MIN_POINTS
                     && upgrade.saving().negate().compareTo(upgradeCap) <= 0;

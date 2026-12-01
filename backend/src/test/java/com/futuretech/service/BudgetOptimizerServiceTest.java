@@ -73,7 +73,8 @@ class BudgetOptimizerServiceTest {
         add(16, ProductType.PSU, "60.00", 50, 5);           // causes a wattage warning
         add(19, ProductType.MOTHERBOARD, "150.00", 60, 5);  // fine alone, clashes with CPU 11
         add(20, ProductType.RAM, "60.00", 60, 0);           // out of stock
-        add(30, ProductType.CASE, "200.00", 90, 5);         // more expensive: never a saving
+        add(30, ProductType.CASE, "200.00", 90, 5);         // pricier and better, but a case is never an upgrade
+        add(40, ProductType.GPU, "580.00", 90, 5);          // UPGRADE: +10 points for $80 (cap: 10% of $1390)
 
         optimizer = new BudgetOptimizerService(compatibilityService, productRepository, buildPartsLoader);
         lenient().when(compatibilityService.check(any())).thenAnswer(call -> {
@@ -96,9 +97,9 @@ class BudgetOptimizerServiceTest {
         OptimizeResponse result = optimizer.optimize(request(null, BUILD));
 
         assertThat(result.currentTotal()).isEqualByComparingTo("1390.00");
-        // savings first, then upgrades: case 30 is +40 points for $120 (cap: 10% of $1390 = $139)
+        // savings first, then upgrades: GPU 40 is +10 points for $80 (cap: 10% of $1390 = $139)
         assertThat(result.suggestions()).extracting(s -> s.replace().productId() + "->" + s.with().productId())
-                .containsExactly("1->11", "2->19", "8->13", "6->30");
+                .containsExactly("1->11", "2->19", "8->13", "8->40");
         Suggestion cpu = result.suggestions().get(0);
         assertThat(cpu.kind()).isEqualTo(Kind.SAME_PERFORMANCE);
         assertThat(cpu.saving()).isEqualByComparingTo("50.00");
@@ -126,41 +127,55 @@ class BudgetOptimizerServiceTest {
 
         assertThat(result.suggestions()).filteredOn(s -> s.kind() == Kind.WORTH_UPGRADE).singleElement()
                 .satisfies(s -> {
-                    assertThat(s.with().productId()).isEqualTo(30L);
-                    assertThat(s.saving()).isEqualByComparingTo("-120.00");   // negative: it costs more
-                    assertThat(s.scoreChange()).isEqualTo(40);
-                    assertThat(s.reason()).isEqualTo("40 performance points more for only $120.00 more.");
+                    assertThat(s.with().productId()).isEqualTo(40L);
+                    assertThat(s.saving()).isEqualByComparingTo("-80.00");   // negative: it costs more
+                    assertThat(s.scoreChange()).isEqualTo(10);
+                    assertThat(s.reason()).isEqualTo("10 performance points more for only $80.00 more.");
                 });
-        assertThat(result.optimized().items()).extracting(OptimizeResponse.Line::productId).doesNotContain(30L);
+        assertThat(result.optimized().items()).extracting(OptimizeResponse.Line::productId).doesNotContain(40L);
     }
 
     @Test
     void anUpgradeOverTenPercentOfTheBudget_isNotOffered() {
-        // budget $1000: the cap is $100, and case 30 costs $120 more
+        // budget $700: the cap is $70, and GPU 40 costs $80 more
         OptimizeResponse result = optimizer.optimize(new OptimizeRequest(
-                Arrays.stream(BUILD).mapToObj(id -> new Item(id, 1)).toList(), null, new BigDecimal("1000")));
+                Arrays.stream(BUILD).mapToObj(id -> new Item(id, 1)).toList(), null, new BigDecimal("700")));
 
         assertThat(result.suggestions()).noneMatch(s -> s.kind() == Kind.WORTH_UPGRADE);
     }
 
     @Test
     void anUpgradeGainingFewerThan8Points_isNotOffered() {
-        add(31, ProductType.CASE, "90.00", 57, 5);   // only 7 points more
+        add(31, ProductType.GPU, "540.00", 87, 5);   // only 7 points more
 
-        OptimizeResponse result = optimizer.optimize(new OptimizeRequest(
-                Arrays.stream(BUILD).mapToObj(id -> new Item(id, 1)).toList(), null, new BigDecimal("1000")));
+        OptimizeResponse result = optimizer.optimize(request(null, BUILD));
 
-        assertThat(result.suggestions()).extracting(s -> s.with().productId()).doesNotContain(31L);
+        assertThat(result.suggestions()).extracting(s -> s.with().productId()).doesNotContain(31L).contains(40L);
     }
 
     @Test
     void anUpgradeThatBreaksTheBuild_isNotOffered() {
-        add(32, ProductType.MOTHERBOARD, "250.00", 90, 5);
-        add(15, ProductType.MOTHERBOARD, "250.00", 95, 5);   // better and in budget, but doesn't fit (fake rule)
+        add(41, ProductType.GPU, "560.00", 95, 5);   // better and cheaper than 40, but too long (fake rule)
 
         OptimizeResponse result = optimizer.optimize(request(null, BUILD));
 
-        assertThat(result.suggestions()).extracting(s -> s.with().productId()).contains(32L).doesNotContain(15L);
+        assertThat(result.suggestions()).extracting(s -> s.with().productId()).contains(40L).doesNotContain(41L);
+    }
+
+    @Test
+    void onlyCpuGpuRamAndStorage_areEverUpgraded() {
+        add(32, ProductType.MOTHERBOARD, "250.00", 90, 5);   // +30 points for $50: would pass every limit
+        add(33, ProductType.PSU, "120.00", 80, 5);           // +30 points for $30
+        add(34, ProductType.COOLER, "60.00", 90, 5);         // +40 points for $20
+
+        OptimizeResponse result = optimizer.optimize(request(null, BUILD));
+
+        assertThat(result.suggestions()).filteredOn(s -> s.kind() == Kind.WORTH_UPGRADE)
+                .extracting(s -> s.replace().productType())
+                .isNotEmpty()
+                .allMatch(type -> type == ProductType.CPU || type == ProductType.GPU
+                        || type == ProductType.RAM || type == ProductType.STORAGE);
+        assertThat(result.suggestions()).extracting(s -> s.with().productId()).doesNotContain(30L, 32L, 33L, 34L);
     }
 
     @Test
@@ -260,6 +275,9 @@ class BudgetOptimizerServiceTest {
         List<Issue> errors = new ArrayList<>();
         if (ids.contains(15L)) {
             errors.add(Issue.error("SOCKET", "Board 15 doesn't fit CPU.", 15L));
+        }
+        if (ids.contains(41L)) {
+            errors.add(Issue.error("GPU_LENGTH", "GPU 41 is too long for the case.", 41L));
         }
         if (ids.contains(11L) && ids.contains(19L)) {
             errors.add(Issue.error("SOCKET", "CPU 11 doesn't fit board 19.", 11L, 19L));

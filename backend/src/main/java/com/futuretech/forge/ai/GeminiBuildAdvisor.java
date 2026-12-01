@@ -3,6 +3,9 @@ package com.futuretech.forge.ai;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.futuretech.config.ForgeAiProperties;
 import com.futuretech.exception.ForgeAiException;
 import com.google.genai.Client;
@@ -15,6 +18,7 @@ import com.google.genai.types.GenerateContentResponse;
 import com.google.genai.types.HttpOptions;
 import com.google.genai.types.Part;
 import com.google.genai.types.Schema;
+import com.google.genai.types.ThinkingConfig;
 import com.google.genai.types.Type;
 
 import tools.jackson.core.JacksonException;
@@ -27,12 +31,22 @@ import tools.jackson.databind.json.JsonMapper;
  *   the reply to match it, so the answer is always JSON of that shape.
  * - Free tier: Google may use the prompts to improve its products, so we send no personal data:
  *   only the catalog, the budget, the use case and the customer's preference text.
- * - Any failure (no key, timeout, quota 429, safety block, cut-off answer, bad JSON) becomes
+ * - Busy (503) or out of quota (429): asked once more with the smaller BUSY_FALLBACK_MODEL.
+ * - Any other failure (no key, timeout, safety block, cut-off answer, bad JSON) becomes
  *   ForgeAiException.unavailable, which the customer sees as a clear 503.
  */
 public class GeminiBuildAdvisor implements BuildAdvisor, AutoCloseable {
 
-    static final String DEFAULT_MODEL = "gemini-3.5-flash-lite";
+    /** The smarter model: better at arithmetic, so more of its trade-offs pass the checks. */
+    static final String DEFAULT_MODEL = "gemini-3.8-flash";
+    /** Asked once instead when the main model is busy, so a crowded free tier doesn't fail the request. */
+    static final String BUSY_FALLBACK_MODEL = "gemini-3.5-flash-lite";
+    /**
+     * Max tokens the model may spend thinking before it answers. Unlimited, the main model took 60-120 s
+     * per request with our big catalog prompt (live 2026-12-02); this keeps it to seconds.
+     */
+    static final int THINKING_BUDGET = 1024;
+    private static final Logger log = LoggerFactory.getLogger(GeminiBuildAdvisor.class);
 
     /** The AiRecommendation records as a Gemini schema. GeminiBuildAdvisorTest checks the two stay the same. */
     static final Schema RESPONSE_SCHEMA = object(Map.of(
@@ -61,12 +75,14 @@ public class GeminiBuildAdvisor implements BuildAdvisor, AutoCloseable {
             List.of("tradeOffs"));
 
     private final String model;
+    private final String fallbackModel;   // null when the main model already is the fallback
     private final JsonMapper jsonMapper;
     private final Client client;   // null without an API key: the rest of the app keeps working
 
     /** Created by ForgeAiConfig when FORGE_AI_PROVIDER=gemini (the default). */
     public GeminiBuildAdvisor(ForgeAiProperties props, JsonMapper jsonMapper) {
         this.model = props.modelOr(DEFAULT_MODEL);
+        this.fallbackModel = BUSY_FALLBACK_MODEL.equals(model) ? null : BUSY_FALLBACK_MODEL;
         this.jsonMapper = jsonMapper;
         this.client = ForgeAiProperties.isBlank(props.geminiApiKey()) ? null
                 : Client.builder()
@@ -97,24 +113,45 @@ public class GeminiBuildAdvisor implements BuildAdvisor, AutoCloseable {
                 .responseMimeType("application/json")
                 .responseSchema(schema)
                 .maxOutputTokens(16000)
+                .thinkingConfig(ThinkingConfig.builder().thinkingBudget(THINKING_BUDGET).build())
                 .build();
 
         try {
-            GenerateContentResponse response = client.models.generateContent(model, userMessage, config);
-            // anything but STOP (SAFETY, MAX_TOKENS, ...) means there is no complete answer to use
-            FinishReason reason = response.finishReason();
-            if (reason == null || reason.knownEnum() != FinishReason.Known.STOP) {
-                throw ForgeAiException.unavailable(new IllegalStateException("Gemini stopped: " + reason));
+            return ask(model, userMessage, config, type);
+        } catch (ApiException e) {
+            // live 2026-12-01: the main model answered 503 "high demand" for a while on the free tier
+            if (fallbackModel == null || !isBusy(e)) {
+                throw ForgeAiException.unavailable(e);
             }
-            String text = response.text();
-            if (text == null || text.isBlank()) {
-                throw ForgeAiException.unavailable(new IllegalStateException("Gemini sent no text"));
+            log.info("Gemini model {} is busy ({}), asking {} instead", model, e.code(), fallbackModel);
+            try {
+                return ask(fallbackModel, userMessage, config, type);
+            } catch (ApiException | GenAiIOException | JacksonException again) {
+                throw ForgeAiException.unavailable(again);
             }
-            return jsonMapper.readValue(text, type);
-        } catch (ApiException | GenAiIOException | JacksonException e) {
-            // ApiException covers every HTTP error (quota 429, 4xx, 5xx); GenAiIOException network and timeouts
+        } catch (GenAiIOException | JacksonException e) {
+            // GenAiIOException: network and timeouts; JacksonException: a reply that doesn't parse
             throw ForgeAiException.unavailable(e);
         }
+    }
+
+    private <T> T ask(String modelName, String userMessage, GenerateContentConfig config, Class<T> type) {
+        GenerateContentResponse response = client.models.generateContent(modelName, userMessage, config);
+        // anything but STOP (SAFETY, MAX_TOKENS, ...) means there is no complete answer to use
+        FinishReason reason = response.finishReason();
+        if (reason == null || reason.knownEnum() != FinishReason.Known.STOP) {
+            throw ForgeAiException.unavailable(new IllegalStateException("Gemini stopped: " + reason));
+        }
+        String text = response.text();
+        if (text == null || text.isBlank()) {
+            throw ForgeAiException.unavailable(new IllegalStateException("Gemini sent no text"));
+        }
+        return jsonMapper.readValue(text, type);
+    }
+
+    /** 503 = the model is overloaded, 429 = its quota is used up; the smaller model has its own capacity and quota. */
+    static boolean isBusy(ApiException e) {
+        return e.code() == 503 || e.code() == 429;
     }
 
     /** Spring calls this on shutdown (the bean has a close method), which frees the HTTP client. */

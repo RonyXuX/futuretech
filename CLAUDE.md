@@ -186,7 +186,7 @@ Its main feature is **ForgeAI**, a PC-building engine.
     **Google Gemini (free tier)**; Claude stays selectable. `FORGE_AI_PROVIDER=gemini|claude`
     (`ForgeAiConfig` builds the one `BuildAdvisor` bean; a typo stops startup with a clear message).
   - Env vars: `GEMINI_API_KEY` (free key from aistudio.google.com, project without billing),
-    `FORGE_AI_MODEL` (empty = provider default: `gemini-3.5-flash-lite` / `claude-opus-5-5`),
+    `FORGE_AI_MODEL` (empty = provider default: `gemini-3.8-flash` / `claude-opus-5-5`),
     `ANTHROPIC_API_KEY` (only with provider claude). No key = the app runs, `/recommend` gives 503.
   - Gemini free tier: Google may use prompts to improve its products, so only the catalog, budget,
     use case and preference text are sent (no personal data).
@@ -198,7 +198,9 @@ Its main feature is **ForgeAI**, a PC-building engine.
   - Live 2026-12-01: `gemini-3.8-flash` answered 503 "high demand" on the free tier;
     `gemini-3.5-flash-lite` worked (200 in 5 s, retry fixed the first answer, 2 valid builds for
     $1500 gaming). $600 office gave 422: the cheapest compatible complete PC is $574.93.
-    Decided: default model is now `gemini-3.5-flash-lite`.
+    Decided 2026-12-02 (user): back to `gemini-3.8-flash` (smarter: more AI trade-offs pass). If it answers
+    503 (busy) or 429 (quota), the same call is asked once of `gemini-3.5-flash-lite` (`BUSY_FALLBACK_MODEL`).
+    Thinking capped at 1024 tokens (`THINKING_BUDGET`): unlimited took 60-120 s per request, now 12-20 s.
   - `CatalogPrompt`: active, in-stock PC parts, one line each with the specs the rules check.
   - `RecommendationService`: up to 3 builds; each checked (catalog ids only, stock, B5 rules,
     complete, within budget); problems sent back ONCE; only passing builds returned. Errors:
@@ -208,11 +210,14 @@ Its main feature is **ForgeAI**, a PC-building engine.
     `AiTradeOffs`); Java keeps only swaps of a part in the build for a sold, in-stock product of the same
     type that keep the build working and meet the limits: SAVE = same/higher score, or at most 10 points
     lower and >= $40 cheaper (not on the use case key parts); UPGRADE = at most 10% of the budget more for
-    >= 8 points more (user: +10%, +8). Max 3 of each. Fewer than 3 -> filled from the plain-Java optimizer
+    >= 8 points more (user: +10%, +8), and only for CPU, GPU, RAM or storage (user, 2026-12-02: a pricier
+    case/PSU/cooler/board scores higher but isn't faster; `BudgetOptimizerService.UPGRADABLE`). Max 3 of each.
+    Fewer than 3 -> filled from the plain-Java optimizer
     (B8, which now also finds `WORTH_UPGRADE`); `tradeOffSource` AI / AI_AND_RULES / RULES.
     Manual builder: `POST /api/forge/advise {items, useCase?, budget?}` (logged-in, counts as an AI
     request; broken build 422 before using the quota). `/optimize` stays open to guests (Java only).
-    Live 2026-12-02: the lite model often breaks the price limits, so most trade-offs came from RULES.
+    Live 2026-12-02: with the lite model most trade-offs came from RULES (it breaks the price limits); with
+    gemini-3.8-flash most came from the AI (`AI_AND_RULES`), 62/62 live checks.
   - Decided 2026-12-01 (user): NO minimum budget (only > 0). If no compatible build fits, the response
     has `withinBudget: false`, the cheapest build that is fine except for the price (with its trade-offs)
     and a `message` ("... costs $X ($Y more)"). 422 only when every AI build is broken. The cheapest
