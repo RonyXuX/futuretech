@@ -160,6 +160,8 @@ Its main feature is **ForgeAI**, a PC-building engine.
   or full name, customers only; `GET /{id}` with orders + points history) and
   `POST /{id}/points {"amount": n}` (via `PointsService.adjustByAdmin`; balance can't go below 0,
   checked inside one atomic UPDATE). Paging for all lists in `service/Paging` (max size 100).
+  Decided 2026-12-01: cancelling an order takes back at most the current balance (user row locked),
+  so a balance never goes negative even if an admin already removed those points by hand.
 - 2026-11-18: B5 done: rule engine. `POST /api/forge/check {items:[{productId, quantity}]}` (open to
   guests) returns `compatible`, `complete`, `errors`, `warnings`, `missingParts`, `estimatedWattage`,
   `totalPrice`.

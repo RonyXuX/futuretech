@@ -22,6 +22,13 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     int addPoints(@Param("userId") Long userId, @Param("delta") int delta);
 
     /**
+     * The balance as it is in the database now (not the possibly stale loaded User), and the user row
+     * stays locked until the transaction ends, so an admin adjustment can't change it in between.
+     */
+    @Query(value = "SELECT points_balance FROM users WHERE id = :userId FOR UPDATE", nativeQuery = true)
+    int lockPointsBalance(@Param("userId") Long userId);
+
+    /**
      * Like addPoints, but changes nothing (returns 0) if the balance would go below 0. The check is in
      * the same UPDATE, so two admins taking points at once can't both pass it.
      * clearAutomatically: the User already loaded in this transaction would otherwise keep the old balance.

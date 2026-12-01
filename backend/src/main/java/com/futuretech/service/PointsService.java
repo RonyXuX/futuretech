@@ -42,8 +42,14 @@ public class PointsService {
     /** Takes back what the order is still worth (net, so admin adjustments are respected). */
     public void reverseForOrder(Order order) {
         int remaining = transactions.sumForOrder(order.getId());
-        if (remaining > 0) {
-            record(order, -remaining, PointReason.ORDER_CANCELLED);
+        if (remaining <= 0) {
+            return;
+        }
+        // An admin may already have removed these points by hand; taking them back again would make
+        // the balance negative, so at most what the customer still has is taken back
+        int takeBack = Math.min(remaining, userRepository.lockPointsBalance(order.getUser().getId()));
+        if (takeBack > 0) {
+            record(order, -takeBack, PointReason.ORDER_CANCELLED);
         }
     }
 

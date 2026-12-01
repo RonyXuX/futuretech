@@ -3,6 +3,7 @@ package com.futuretech.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -58,10 +59,37 @@ class PointsServiceTest {
     void reverseForOrder_takesBackWhatTheOrderIsStillWorth() {
         Order order = order("611.97");
         when(transactions.sumForOrder(50L)).thenReturn(611);
+        when(userRepository.lockPointsBalance(5L)).thenReturn(900);
 
         pointsService.reverseForOrder(order);
 
         verify(userRepository).addPoints(5L, -611);
+    }
+
+    @Test
+    void reverseForOrder_neverMakesTheBalanceNegative() {
+        // earned 100, then an admin already removed 70 by hand: only the 30 left are taken back
+        when(transactions.sumForOrder(50L)).thenReturn(100);
+        when(userRepository.lockPointsBalance(5L)).thenReturn(30);
+
+        pointsService.reverseForOrder(order("100.00"));
+
+        ArgumentCaptor<PointTransaction> saved = ArgumentCaptor.forClass(PointTransaction.class);
+        verify(transactions).save(saved.capture());
+        assertThat(saved.getValue().getPoints()).isEqualTo(-30);
+        assertThat(saved.getValue().getReason()).isEqualTo(PointReason.ORDER_CANCELLED);
+        verify(userRepository).addPoints(5L, -30);
+    }
+
+    @Test
+    void reverseForOrder_balanceAlreadyZero_takesNothing() {
+        when(transactions.sumForOrder(50L)).thenReturn(100);
+        when(userRepository.lockPointsBalance(5L)).thenReturn(0);
+
+        pointsService.reverseForOrder(order("100.00"));
+
+        verify(transactions, never()).save(any());
+        verify(userRepository, never()).addPoints(any(), anyInt());
     }
 
     @Test
