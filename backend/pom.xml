@@ -59,6 +59,12 @@
 			<artifactId>anthropic-java</artifactId>
 			<version>3.3.0</version>
 		</dependency>
+		<!-- Official Google GenAI SDK: ForgeAI's default provider, Gemini (free tier) -->
+		<dependency>
+			<groupId>com.google.genai</groupId>
+			<artifactId>google-genai</artifactId>
+			<version>1.0.0</version>
+		</dependency>
 		<!-- Generates getters/setters/constructors at compile time -->
 		<dependency>
 			<groupId>org.projectlombok</groupId>

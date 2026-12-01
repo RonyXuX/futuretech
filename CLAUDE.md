@@ -179,12 +179,23 @@ Its main feature is **ForgeAI**, a PC-building engine.
   as `available: false` and is left out of the report and totals. Update flushes the deleted rows
   first because of UNIQUE (build_id, product_id).
 - 2026-12-01: B7 done: AI recommendations. `POST /api/forge/recommend {budget, useCase, preferences}`
-  (logged-in; 10 per user per hour, 429). Official SDK `com.anthropic:anthropic-java` 3.3.0.
-  - Env vars: `ANTHROPIC_API_KEY` (optional: without it the app runs and `/recommend` gives 503),
-    `FORGE_AI_MODEL` (default `claude-opus-5-5`). Settings in `ForgeAiProperties`.
-  - `forge/ai/BuildAdvisor` interface; `ClaudeBuildAdvisor` is the only class calling the API
-    (beta messages: structured outputs into `AiRecommendation` records, effort medium, server-side
-    refusal fallback, catalog system block cached, 60 s timeout, 1 retry). Tests use a fake advisor.
+  (logged-in; 10 per user per hour, 429).
+  - Decided 2026-12-01: the AI provider may differ from the Stack line above. Default provider is
+    **Google Gemini (free tier)**; Claude stays selectable. `FORGE_AI_PROVIDER=gemini|claude`
+    (`ForgeAiConfig` builds the one `BuildAdvisor` bean; a typo stops startup with a clear message).
+  - Env vars: `GEMINI_API_KEY` (free key from aistudio.google.com, project without billing),
+    `FORGE_AI_MODEL` (empty = provider default: `gemini-3.8-flash` / `claude-opus-5-5`),
+    `ANTHROPIC_API_KEY` (only with provider claude). No key = the app runs, `/recommend` gives 503.
+  - Gemini free tier: Google may use prompts to improve its products, so only the catalog, budget,
+    use case and preference text are sent (no personal data).
+  - `GeminiBuildAdvisor` (official `com.google.genai:google-genai` 1.0.0): `responseSchema` mirrors
+    the `AiRecommendation` records (a test keeps them equal), reply parsed with Spring's Jackson 3
+    `JsonMapper`; finishReason must be STOP. `ClaudeBuildAdvisor` (`com.anthropic:anthropic-java`
+    3.3.0): structured outputs, effort medium, refusal fallback, cached catalog block. Shared prompt
+    text in `AdvisorPrompt`. Tests use a fake advisor (no API calls).
+  - Live 2026-12-01: `gemini-3.8-flash` answered 503 "high demand" on the free tier;
+    `gemini-3.5-flash-lite` worked (200 in 5 s, retry fixed the first answer, 2 valid builds for
+    $1500 gaming). $600 office gave 422: cheapest parts already total ~$542.
   - `CatalogPrompt`: active, in-stock PC parts, one line each with the specs the rules check.
   - `RecommendationService`: up to 3 builds; each checked (catalog ids only, stock, B5 rules,
     complete, within budget); problems sent back ONCE; only passing builds returned. Errors:

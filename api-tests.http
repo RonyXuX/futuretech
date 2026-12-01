@@ -76,7 +76,7 @@ Content-Type: application/json
 { "items": [] }
 
 
-########## ForgeAI recommendations (logged-in; needs ANTHROPIC_API_KEY in .env, each call costs a few cents) ##########
+########## ForgeAI recommendations (logged-in; needs GEMINI_API_KEY in .env, free tier) ##########
 # Without a key: 503 with a clear message. Limit: 10 per user per hour (429 after that).
 
 ### Ask ForgeAI for up to 3 builds
