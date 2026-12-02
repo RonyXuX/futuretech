@@ -27,12 +27,12 @@ describe('AppComponent (layout)', () => {
     expect(forge?.querySelector('img')?.getAttribute('src')).toBe('images/forgeai-logo-64.png');
   });
 
-  it('category links set ?category and start on page 1', () => {
+  it('category links open the shop with ?category, on page 1', () => {
     const page = render();
 
     const peripherals = Array.from(page.querySelectorAll<HTMLAnchorElement>('.links a'))
       .find((a) => a.textContent?.trim() === 'Peripherals');
-    expect(peripherals?.getAttribute('href')).toBe('/?category=peripherals#shop');
+    expect(peripherals?.getAttribute('href')).toBe('/shop?category=peripherals#shop');
   });
 
   it('every category of the shop is reachable from the menu, once', () => {

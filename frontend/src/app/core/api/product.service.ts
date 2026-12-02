@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { SHOW_ERRORS_MYSELF } from '../errors/error.interceptor';
 import { PageResponse } from '../models/page';
-import { Category, ProductSummary } from '../models/product';
+import { Category, ProductDetail, ProductSummary } from '../models/product';
 
 export interface ProductQuery {
   category?: string;
@@ -18,6 +18,15 @@ export class ProductService {
 
   getCategories(): Observable<Category[]> {
     return this.http.get<Category[]>('/api/categories');
+  }
+
+  /** S: the specs shape of this product type, e.g. ComputerSpecs for a desktop. */
+  getProduct<S = Record<string, unknown>>(
+    id: number,
+    options: { showErrorsMyself?: boolean } = {},
+  ): Observable<ProductDetail<S>> {
+    const context = new HttpContext().set(SHOW_ERRORS_MYSELF, options.showErrorsMyself ?? false);
+    return this.http.get<ProductDetail<S>>(`/api/products/${id}`, { context });
   }
 
   searchProducts(query: ProductQuery): Observable<PageResponse<ProductSummary>> {

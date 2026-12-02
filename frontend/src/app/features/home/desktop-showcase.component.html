@@ -1,0 +1,49 @@
+@if (current()) {
+  <div class="showcase" role="region" aria-roledescription="carousel" aria-label="FutureTech Forge desktops"
+       (mouseenter)="paused.set(true)" (mouseleave)="paused.set(false)"
+       (focusin)="paused.set(true)" (focusout)="paused.set(false)">
+
+    <!-- one-item @for keyed by id: each new desktop is a new element, so the slide-in animation plays again -->
+    @for (slide of shown(); track slide.id) {
+      <article class="slide" aria-live="polite" [attr.aria-label]="(index() + 1) + ' of ' + desktops().length">
+        <div class="visual" aria-hidden="true">
+          <mat-icon>desktop_windows</mat-icon>
+        </div>
+  
+        <div class="info">
+          <h3>{{ slide.name }}</h3>
+          <p class="tagline">{{ tagline(slide) }}</p>
+          @if (slide.specs; as specs) {
+            <ul class="specs">
+              <li><mat-icon>memory</mat-icon> {{ specs.cpuModel }}</li>
+              @if (specs.gpuModel) {
+                <li><mat-icon>developer_board</mat-icon> {{ specs.gpuModel }}</li>
+              }
+              <li><mat-icon>speed</mat-icon> {{ specs.ramGb }} GB RAM</li>
+              <li><mat-icon>hard_drive</mat-icon> {{ storage(specs.storageGb) }} SSD</li>
+            </ul>
+          }
+          <div class="buy">
+            <span class="price">{{ slide.price | currency }}</span>
+            <a mat-stroked-button routerLink="/shop" [queryParams]="{ category: 'desktops' }">View in the shop</a>
+          </div>
+        </div>
+      </article>
+    }
+
+    <div class="controls">
+      <button mat-icon-button (click)="previous()" aria-label="Previous desktop">
+        <mat-icon>chevron_left</mat-icon>
+      </button>
+      <div class="dots">
+        @for (d of desktops(); track d.id; let i = $index) {
+          <button class="dot" [class.active]="i === index()" (click)="go(i)"
+                  [attr.aria-label]="'Show ' + d.name" [attr.aria-current]="i === index()"></button>
+        }
+      </div>
+      <button mat-icon-button (click)="next()" aria-label="Next desktop">
+        <mat-icon>chevron_right</mat-icon>
+      </button>
+    </div>
+  </div>
+}

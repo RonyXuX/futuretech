@@ -1,0 +1,209 @@
+:host {
+  display: block;
+}
+
+section {
+  padding: 72px 32px;
+  max-width: 1200px;
+  margin: 0 auto;
+  scroll-margin-top: 72px;   // so "Explore Our Projects" doesn't hide the title under the sticky top bar
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  font-family: var(--ft-brand-store-font);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--ft-primary);
+}
+
+h2 {
+  font-size: clamp(1.6rem, 3.5vw, 2.3rem);
+}
+
+/* Hero */
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 48px;
+  align-items: center;
+  min-height: 70vh;
+  max-width: none;
+  background:
+    radial-gradient(circle at 80% 40%, color-mix(in srgb, var(--ft-primary) 16%, transparent), transparent 55%),
+    var(--ft-bg);
+  padding-left: max(32px, calc((100% - 1200px) / 2 + 32px));
+  padding-right: max(32px, calc((100% - 1200px) / 2 + 32px));
+
+  h1 {
+    font-size: clamp(2.2rem, 5.5vw, 3.8rem);
+    line-height: 1.1;
+    text-transform: uppercase;
+
+    span {
+      color: var(--ft-primary);
+    }
+  }
+}
+
+.lead {
+  max-width: 640px;
+  margin: 0 0 32px;
+  font-size: 1.15rem;
+  color: var(--ft-text-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  a {
+    height: 48px;
+    padding: 0 24px;
+    font-weight: 600;
+  }
+}
+
+.hero-emblem {
+  width: 100%;
+  height: auto;
+  border-radius: 50%;
+  box-shadow: 0 0 60px color-mix(in srgb, var(--ft-brand-store) 35%, transparent);
+  animation: float 6s ease-in-out infinite;
+}
+
+/* What We Do */
+.what-we-do h2 {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+}
+
+.card {
+  padding: 28px;
+  border: 1px solid var(--ft-border);
+  border-radius: 14px;
+  background: var(--ft-surface);
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+
+  mat-icon {
+    width: 44px;
+    height: 44px;
+    font-size: 44px;
+    color: var(--ft-primary);
+    margin-bottom: 12px;
+  }
+
+  h3 {
+    font-size: 1.1rem;
+  }
+
+  p {
+    margin: 0;
+    color: var(--ft-text-muted);
+  }
+
+  &:hover {
+    border-color: var(--ft-primary);
+    box-shadow: var(--ft-glow);
+    transform: translateY(-3px);
+  }
+}
+
+/* ForgeAI: the orange brand inside the green page */
+.forge {
+  --forge: var(--ft-brand-forge);
+
+  .eyebrow {
+    color: var(--forge);
+    font-family: var(--ft-brand-forge-font);
+  }
+
+  h2 {
+    font-family: var(--ft-brand-forge-font);
+
+    span {
+      color: var(--forge);
+    }
+  }
+
+  a[mat-flat-button] {
+    --mat-button-filled-container-color: var(--forge);
+    --mat-button-filled-label-text-color: #1a0a02;
+  }
+}
+
+.forge-intro {
+  display: flex;
+  gap: 28px;
+  align-items: center;
+  margin-bottom: 40px;
+
+  img {
+    flex: none;
+    border-radius: 20px;
+    box-shadow: 0 0 40px color-mix(in srgb, var(--ft-brand-forge) 35%, transparent);
+  }
+
+  p {
+    max-width: 680px;
+    color: var(--ft-text-muted);
+    margin: 0 0 20px;
+  }
+}
+
+.showcase-title {
+  font-family: var(--ft-brand-forge-font);
+  font-size: 1.1rem;
+  color: var(--ft-text-muted);
+  margin-bottom: 14px;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-emblem {
+    animation: none;
+  }
+}
+
+@media (max-width: 800px) {
+  .hero {
+    grid-template-columns: 1fr;
+    text-align: center;
+    min-height: auto;
+  }
+
+  .hero-emblem {
+    max-width: 180px;
+    margin: 0 auto;
+    grid-row: 1;
+  }
+
+  .lead,
+  .actions {
+    margin-left: auto;
+    margin-right: auto;
+    justify-content: center;
+  }
+
+  .forge-intro {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  section {
+    padding: 48px 20px;
+  }
+}

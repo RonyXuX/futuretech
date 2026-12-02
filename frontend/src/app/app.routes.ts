@@ -1,10 +1,20 @@
 import { Routes } from '@angular/router';
-import { ShopComponent } from './features/shop/shop.component';
-import { BuildComponent } from './features/forge/build.component';
+import { HomeComponent } from './features/home/home.component';
 
+// Only the home page is in the first download; other pages load when first opened (keeps the start fast)
 export const routes: Routes = [
-  { path: '', component: ShopComponent },
+  { path: '', component: HomeComponent, title: 'FutureTech' },
+  {
+    path: 'shop',
+    loadComponent: () => import('./features/shop/shop.component').then((m) => m.ShopComponent),
+    title: 'Shop | FutureTech',
+  },
   // ForgeAI pages switch the whole site to the orange ForgeAI look (ThemeService)
-  { path: 'build', component: BuildComponent, data: { theme: 'forge' } },
+  {
+    path: 'build',
+    loadComponent: () => import('./features/forge/build.component').then((m) => m.BuildComponent),
+    data: { theme: 'forge' },
+    title: 'ForgeAI | FutureTech',
+  },
   { path: '**', redirectTo: '' },
 ];

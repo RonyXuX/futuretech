@@ -257,4 +257,12 @@ Its main feature is **ForgeAI**, a PC-building engine.
   - Layout: top bar (Shop, Computers and PC Parts menus, Peripherals, Accessories, ForgeAI pill with logo),
     one menu on screens under 960 px, footer. Store front page: the FutureTech banner as hero.
     Tests: Vitest via `ng test` (18).
+- 2026-12-02 (user): `/` is a FutureTech introduction page (`features/home`), the store moved to `/shop`.
+  - Hero (user's text, buttons Explore Our Projects -> #projects, Discover FutureTech -> #what-we-do),
+    What We Do (AI; Technology & Hardware; Innovation & Research), ForgeAI section (orange brand inside the
+    green page) with `DesktopShowcaseComponent`: a slideshow of the 5 FutureTech Forge desktops (catalog
+    DESKTOP products + their specs, 5 s, pauses on hover/focus, no auto-play with reduced motion, hidden if
+    loading fails). No product photos exist yet (slides show an icon).
+  - Decided: user approves any extra home sections first. Shop and ForgeAI pages are lazy-loaded; initial
+    bundle ~503 kB (mostly Material), warning budget raised to 650 kB. Tests: 26.
 - Next: F1 login & accounts.

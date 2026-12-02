@@ -1,0 +1,47 @@
+<section class="hero">
+  <div class="hero-text">
+    <p class="eyebrow">FutureTech</p>
+    <h1>Bringing tomorrow's <span>ideas to life</span></h1>
+    <p class="lead">
+      FutureTech is an innovation-driven technology brand focused on developing intelligent solutions,
+      digital experiences, and tools that bring tomorrow's ideas to life.
+    </p>
+    <div class="actions">
+      <a mat-flat-button routerLink="/" fragment="projects">Explore Our Projects</a>
+      <a mat-stroked-button routerLink="/" fragment="what-we-do">Discover FutureTech</a>
+    </div>
+  </div>
+  <img class="hero-emblem" src="images/futuretech-emblem-256.png" alt="" width="256" height="256">
+</section>
+
+<section class="what-we-do" id="what-we-do">
+  <h2>What We Do</h2>
+  <div class="cards">
+    @for (activity of activities; track activity.title) {
+      <article class="card">
+        <mat-icon>{{ activity.icon }}</mat-icon>
+        <h3>{{ activity.title }}</h3>
+        <p>{{ activity.text }}</p>
+      </article>
+    }
+  </div>
+</section>
+
+<!-- Our project: wears ForgeAI's orange inside the green page, as a preview of the ForgeAI pages -->
+<section class="forge" id="projects">
+  <div class="forge-intro">
+    <img src="images/forgeai-logo-256.png" alt="ForgeAI" width="140" height="140">
+    <div>
+      <p class="eyebrow">Our project</p>
+      <h2>ForgeAI: <span>Build smarter. Build better.</span></h2>
+      <p>
+        An intelligent PC-building platform designed to help users discover components, build custom
+        configurations, and check hardware compatibility.
+      </p>
+      <a mat-flat-button routerLink="/build">Start building</a>
+    </div>
+  </div>
+
+  <h3 class="showcase-title">FutureTech Forge desktops</h3>
+  <app-desktop-showcase />
+</section>

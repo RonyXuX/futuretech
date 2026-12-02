@@ -6,7 +6,7 @@
 
   <nav class="links" aria-label="Main">
     <!-- Ignoring query params keeps "Shop" highlighted while a category filter is applied. -->
-    <a mat-button routerLink="/" routerLinkActive="active"
+    <a mat-button routerLink="/shop" routerLinkActive="active"
        [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }">
       Shop
     </a>
@@ -17,7 +17,7 @@
       PC Parts <mat-icon iconPositionEnd>expand_more</mat-icon>
     </button>
     @for (link of extras; track link.slug) {
-      <a mat-button routerLink="/" [queryParams]="categoryParams(link.slug)" fragment="shop">{{ link.label }}</a>
+      <a mat-button routerLink="/shop" [queryParams]="categoryParams(link.slug)" fragment="shop">{{ link.label }}</a>
     }
   </nav>
 
@@ -35,21 +35,22 @@
 
 <mat-menu #computersMenu="matMenu">
   @for (link of computers; track link.slug) {
-    <a mat-menu-item routerLink="/" [queryParams]="categoryParams(link.slug)" fragment="shop">{{ link.label }}</a>
+    <a mat-menu-item routerLink="/shop" [queryParams]="categoryParams(link.slug)" fragment="shop">{{ link.label }}</a>
   }
 </mat-menu>
 
 <mat-menu #partsMenu="matMenu">
   @for (link of pcParts; track link.slug) {
-    <a mat-menu-item routerLink="/" [queryParams]="categoryParams(link.slug)" fragment="shop">{{ link.label }}</a>
+    <a mat-menu-item routerLink="/shop" [queryParams]="categoryParams(link.slug)" fragment="shop">{{ link.label }}</a>
   }
 </mat-menu>
 
 <!-- Small screens: the same links in one menu -->
 <mat-menu #mobileMenu="matMenu">
-  <a mat-menu-item routerLink="/">Shop</a>
+  <a mat-menu-item routerLink="/">Home</a>
+  <a mat-menu-item routerLink="/shop">Shop</a>
   @for (link of allCategories; track link.slug) {
-    <a mat-menu-item routerLink="/" [queryParams]="categoryParams(link.slug)" fragment="shop">{{ link.label }}</a>
+    <a mat-menu-item routerLink="/shop" [queryParams]="categoryParams(link.slug)" fragment="shop">{{ link.label }}</a>
   }
   <a mat-menu-item routerLink="/build"><mat-icon>construction</mat-icon> ForgeAI</a>
 </mat-menu>
