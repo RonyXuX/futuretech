@@ -2,6 +2,10 @@ package com.futuretech.forge.ai;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,7 +35,7 @@ import tools.jackson.databind.json.JsonMapper;
  *   the reply to match it, so the answer is always JSON of that shape.
  * - Free tier: Google may use the prompts to improve its products, so we send no personal data:
  *   only the catalog, the budget, the use case and the customer's preference text.
- * - Busy (503) or out of quota (429): asked once more with the smaller BUSY_FALLBACK_MODEL.
+ * - Busy (503), out of quota (429) or slower than the timeout: asked once more with the smaller BUSY_FALLBACK_MODEL.
  * - Any other failure (no key, timeout, safety block, cut-off answer, bad JSON) becomes
  *   ForgeAiException.unavailable, which the customer sees as a clear 503.
  */
@@ -76,6 +80,7 @@ public class GeminiBuildAdvisor implements BuildAdvisor, AutoCloseable {
 
     private final String model;
     private final String fallbackModel;   // null when the main model already is the fallback
+    private final long timeoutMillis;
     private final JsonMapper jsonMapper;
     private final Client client;   // null without an API key: the rest of the app keeps working
 
@@ -84,6 +89,7 @@ public class GeminiBuildAdvisor implements BuildAdvisor, AutoCloseable {
         this.model = props.modelOr(DEFAULT_MODEL);
         this.fallbackModel = BUSY_FALLBACK_MODEL.equals(model) ? null : BUSY_FALLBACK_MODEL;
         this.jsonMapper = jsonMapper;
+        this.timeoutMillis = props.timeout().toMillis();
         this.client = ForgeAiProperties.isBlank(props.geminiApiKey()) ? null
                 : Client.builder()
                         .apiKey(props.geminiApiKey())
@@ -124,19 +130,46 @@ public class GeminiBuildAdvisor implements BuildAdvisor, AutoCloseable {
                 throw ForgeAiException.unavailable(e);
             }
             log.info("Gemini model {} is busy ({}), asking {} instead", model, e.code(), fallbackModel);
-            try {
-                return ask(fallbackModel, userMessage, config, type);
-            } catch (ApiException | GenAiIOException | JacksonException again) {
-                throw ForgeAiException.unavailable(again);
+        } catch (TimeoutException e) {
+            if (fallbackModel == null) {
+                throw ForgeAiException.unavailable(e);
             }
+            log.info("Gemini model {} took longer than {} ms, asking {} instead", model, timeoutMillis, fallbackModel);
         } catch (GenAiIOException | JacksonException e) {
-            // GenAiIOException: network and timeouts; JacksonException: a reply that doesn't parse
+            // GenAiIOException: network; JacksonException: a reply that doesn't parse
             throw ForgeAiException.unavailable(e);
+        }
+        try {
+            return ask(fallbackModel, userMessage, config, type);
+        } catch (ApiException | GenAiIOException | JacksonException | TimeoutException again) {
+            throw ForgeAiException.unavailable(again);
         }
     }
 
-    private <T> T ask(String modelName, String userMessage, GenerateContentConfig config, Class<T> type) {
-        GenerateContentResponse response = client.models.generateContent(modelName, userMessage, config);
+    /**
+     * One call, waited for at most timeoutMillis. The SDK's own timeout didn't stop a call that hung for
+     * over 3 minutes (live 2026-12-02), so the wait is limited here, on the async call.
+     */
+    private <T> T ask(String modelName, String userMessage, GenerateContentConfig config, Class<T> type)
+            throws TimeoutException {
+        CompletableFuture<GenerateContentResponse> call =
+                client.async.models.generateContent(modelName, userMessage, config);
+        GenerateContentResponse response;
+        try {
+            response = call.get(timeoutMillis, TimeUnit.MILLISECONDS);
+        } catch (TimeoutException e) {
+            call.cancel(true);
+            throw e;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw ForgeAiException.unavailable(e);
+        } catch (ExecutionException e) {
+            // the real error (ApiException, GenAiIOException, ...) is wrapped by the future
+            if (e.getCause() instanceof RuntimeException cause) {
+                throw cause;
+            }
+            throw ForgeAiException.unavailable(e);
+        }
         // anything but STOP (SAFETY, MAX_TOKENS, ...) means there is no complete answer to use
         FinishReason reason = response.finishReason();
         if (reason == null || reason.knownEnum() != FinishReason.Known.STOP) {

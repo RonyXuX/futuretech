@@ -5,7 +5,6 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -26,6 +25,7 @@ import com.futuretech.dto.forge.TradeOff;
 import com.futuretech.dto.forge.TradeOff.Kind;
 import com.futuretech.dto.forge.TradeOff.Source;
 import com.futuretech.entity.Product;
+import com.futuretech.entity.enums.ProductType;
 import com.futuretech.exception.ForgeAiException;
 import com.futuretech.exception.InvalidInputException;
 import com.futuretech.exception.UnprocessableException;
@@ -35,6 +35,7 @@ import com.futuretech.forge.ai.AiTradeOffs.AiTradeOff;
 import com.futuretech.forge.ai.BuildAdvisor;
 import com.futuretech.forge.ai.UseCase;
 import com.futuretech.repository.ProductRepository;
+import com.futuretech.service.BudgetOptimizerService.Swap;
 import com.futuretech.service.CatalogPrompt.Catalog;
 
 /**
@@ -194,8 +195,7 @@ public class TradeOffService {
                 log.info("ForgeAI trade-off dropped ({} {} -> {}): {}", t.kind(), t.replaceProductId(),
                         t.withProductId(), problem);
             } else if (seen.add(t.replaceProductId() + "->" + t.withProductId())) {
-                valid.add(toTradeOff(t, inBuild.get(t.replaceProductId()), catalog.products().get(t.withProductId()),
-                        build.get(t.replaceProductId())));
+                valid.add(toTradeOff(t, swapOf(t, catalog, build, inBuild, cap, useCase)));
             }
         }
         return bestFirst(valid);
@@ -216,53 +216,48 @@ public class TradeOffService {
         if (to.getStockQuantity() < quantity || from.getPerformanceScore() == null || to.getPerformanceScore() == null) {
             return "not enough stock, or no performance score";
         }
-        BigDecimal priceChange = to.getPrice().subtract(from.getPrice()).multiply(BigDecimal.valueOf(quantity));
-        int scoreChange = to.getPerformanceScore() - from.getPerformanceScore();
-        boolean keyPart = useCase != null && useCase.keyParts().contains(from.getProductType());
-        boolean fits = switch (t.kind()) {
-            case SAVE -> priceChange.signum() < 0 && (scoreChange >= 0
-                    || (!keyPart && -scoreChange <= BudgetOptimizerService.MAX_SCORE_LOSS
-                    && priceChange.negate().compareTo(BudgetOptimizerService.MIN_SMALL_CUT_SAVING) >= 0));
-            case UPGRADE -> BudgetOptimizerService.UPGRADABLE.contains(from.getProductType())
-                    && priceChange.signum() > 0 && priceChange.compareTo(cap) <= 0
-                    && scoreChange >= BudgetOptimizerService.UPGRADE_MIN_POINTS;
-        };
-        if (!fits) {
-            return "outside the limits (price change " + priceChange + ", score change " + scoreChange + ")";
+        // the same limits as the optimizer's own swaps, and the kind the AI said must be the kind it really is
+        Swap swap = swapOf(t, catalog, build, inBuild, cap, useCase);
+        boolean upgrade = t.kind() == AiTradeOffs.Kind.UPGRADE;
+        if (swap == null || upgrade != (swap.kind() == OptimizeResponse.Kind.WORTH_UPGRADE)) {
+            return "outside the limits (price " + from.getPrice() + " -> " + to.getPrice() + ", score "
+                    + from.getPerformanceScore() + " -> " + to.getPerformanceScore() + ")";
         }
-        return keepsWorking(withSwap(build, from.getId(), to.getId()), report) ? null : "breaks the build";
+        return keepsWorking(BudgetOptimizerService.withSwap(build, from.getId(), to.getId()), report)
+                ? null : "breaks the build";
     }
 
-    /** No errors, nothing newly missing, no more warnings than before (same rule as the optimizer). */
+    /** The AI's swap in the optimizer's terms; null if it is no kind of worthwhile swap. */
+    private static Swap swapOf(AiTradeOff t, Catalog catalog, Map<Long, Integer> build, Map<Long, Product> inBuild,
+                               BigDecimal cap, UseCase useCase) {
+        Set<ProductType> keyParts = useCase == null ? Set.of() : useCase.keyParts();
+        return BudgetOptimizerService.swapOf(inBuild.get(t.replaceProductId()), catalog.products().get(t.withProductId()),
+                build.get(t.replaceProductId()), keyParts, cap);
+    }
+
     private boolean keepsWorking(Map<Long, Integer> swapped, CompatibilityReport before) {
         try {
-            CompatibilityReport after = compatibilityService.check(swapped.entrySet().stream()
-                    .map(e -> new Item(e.getKey(), e.getValue())).toList());
-            return after.compatible() && before.missingParts().containsAll(after.missingParts())
-                    && after.warnings().size() <= before.warnings().size();
+            return compatibilityService.check(items(swapped)).keepsWorkingComparedTo(before);
         } catch (InvalidInputException e) {
             return false;   // e.g. a hidden product
         }
     }
 
-    private static Map<Long, Integer> withSwap(Map<Long, Integer> build, Long fromId, Long toId) {
-        Map<Long, Integer> copy = new LinkedHashMap<>();
-        build.forEach((id, quantity) -> copy.put(id.equals(fromId) ? toId : id, quantity));
-        return copy;
+    /** Our own numbers, never the AI's; its sentence is kept unless it is empty. */
+    private static TradeOff toTradeOff(AiTradeOff t, Swap swap) {
+        String reason = t.reason() == null || t.reason().isBlank() ? BudgetOptimizerService.reason(swap) : t.reason().strip();
+        return new TradeOff(t.kind() == AiTradeOffs.Kind.SAVE ? Kind.SAVE : Kind.UPGRADE,
+                PartInfo.from(swap.from()), PartInfo.from(swap.to()), swap.quantity(), swap.saving().negate(),
+                swap.scoreChange(), reason);
     }
 
-    private static TradeOff toTradeOff(AiTradeOff t, Product from, Product to, int quantity) {
-        BigDecimal priceChange = to.getPrice().subtract(from.getPrice()).multiply(BigDecimal.valueOf(quantity));
-        int scoreChange = to.getPerformanceScore() - from.getPerformanceScore();
-        String reason = t.reason() == null || t.reason().isBlank() ? defaultReason(priceChange, scoreChange) : t.reason().strip();
-        Kind kind = t.kind() == AiTradeOffs.Kind.SAVE ? Kind.SAVE : Kind.UPGRADE;
-        return new TradeOff(kind, info(from), info(to), quantity, priceChange, scoreChange, reason);
+    private static List<Item> items(Map<Long, Integer> build) {
+        return build.entrySet().stream().map(e -> new Item(e.getKey(), e.getValue())).toList();
     }
 
     /** The plain-Java fallback: the optimizer's suggestions, as trade-offs. */
     private List<TradeOff> fromOptimizer(Map<Long, Integer> build, UseCase useCase, BigDecimal budget) {
-        OptimizeResponse result = optimizer.optimize(new OptimizeRequest(build.entrySet().stream()
-                .map(e -> new Item(e.getKey(), e.getValue())).toList(), useCase, budget));
+        OptimizeResponse result = optimizer.optimize(new OptimizeRequest(items(build), useCase, budget));
         return bestFirst(result.suggestions().stream()
                 .map(s -> new TradeOff(s.kind() == OptimizeResponse.Kind.WORTH_UPGRADE ? Kind.UPGRADE : Kind.SAVE,
                         s.replace(), s.with(), s.quantity(), s.saving().negate(), s.scoreChange(), s.reason()))
@@ -281,16 +276,5 @@ public class TradeOffService {
         List<TradeOff> all = new ArrayList<>(saves);
         all.addAll(upgrades);
         return all;
-    }
-
-    private static String defaultReason(BigDecimal priceChange, int scoreChange) {
-        String money = "$" + priceChange.abs().setScale(2, RoundingMode.HALF_UP).toPlainString();
-        return priceChange.signum() < 0
-                ? "Saves " + money + " for " + Math.abs(scoreChange) + " performance points less."
-                : scoreChange + " performance points more for " + money + " more.";
-    }
-
-    private static PartInfo info(Product p) {
-        return new PartInfo(p.getId(), p.getName(), p.getProductType(), p.getPrice(), p.getPerformanceScore());
     }
 }

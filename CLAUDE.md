@@ -201,6 +201,8 @@ Its main feature is **ForgeAI**, a PC-building engine.
     Decided 2026-12-02 (user): back to `gemini-3.8-flash` (smarter: more AI trade-offs pass). If it answers
     503 (busy) or 429 (quota), the same call is asked once of `gemini-3.5-flash-lite` (`BUSY_FALLBACK_MODEL`).
     Thinking capped at 1024 tokens (`THINKING_BUDGET`): unlimited took 60-120 s per request, now 12-20 s.
+    Each Gemini call waits at most 30 s (`futuretech.forge-ai.timeout`, enforced on the async call: the SDK's own
+    timeout let one call hang 3+ min); a timeout also goes to the fallback model.
   - `CatalogPrompt`: active, in-stock PC parts, one line each with the specs the rules check.
   - `RecommendationService`: up to 3 builds; each checked (catalog ids only, stock, B5 rules,
     complete, within budget); problems sent back ONCE; only passing builds returned. Errors:

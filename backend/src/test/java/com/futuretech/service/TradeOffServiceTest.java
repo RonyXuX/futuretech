@@ -187,7 +187,7 @@ class TradeOffServiceTest {
                 new AiTradeOff(AiTradeOffs.Kind.UPGRADE, 8, 13, "  "))));
 
         assertThat(advise(null).tradeOffs()).singleElement()
-                .satisfies(t -> assertThat(t.reason()).isEqualTo("12 performance points more for $100.00 more."));
+                .satisfies(t -> assertThat(t.reason()).isEqualTo("12 performance points more for only $100.00 more."));
     }
 
     // ---------- fallback to the plain-Java optimizer ----------

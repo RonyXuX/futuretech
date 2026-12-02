@@ -3,6 +3,7 @@ package com.futuretech.dto.forge;
 import java.math.BigDecimal;
 import java.util.List;
 
+import com.futuretech.entity.Product;
 import com.futuretech.entity.enums.ProductType;
 
 /**
@@ -27,6 +28,10 @@ public record OptimizeResponse(
 
     public record PartInfo(Long productId, String name, ProductType productType, BigDecimal price,
                            Integer performanceScore) {
+
+        public static PartInfo from(Product p) {
+            return new PartInfo(p.getId(), p.getName(), p.getProductType(), p.getPrice(), p.getPerformanceScore());
+        }
     }
 
     /** scoreChange: the new part's score minus the old one's. saving is negative for WORTH_UPGRADE (the extra cost). */

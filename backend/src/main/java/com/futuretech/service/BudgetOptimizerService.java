@@ -168,7 +168,8 @@ public class BudgetOptimizerService {
         Set<Kind> found = new HashSet<>();
         // sorted best first, so the first working swap of each kind is the best one: most rule checks are skipped
         for (Swap swap : possible) {
-            if (!found.contains(swap.kind()) && keepsWorking(withSwap(build, swap), known, current)) {
+            if (!found.contains(swap.kind())
+                    && keepsWorking(withSwap(build, swap.from().getId(), swap.to().getId()), known, current)) {
                 best.add(swap);
                 found.add(swap.kind());
             }
@@ -177,12 +178,16 @@ public class BudgetOptimizerService {
     }
 
     /**
-     * null when the swap is no kind: too big a performance loss, too small a saving, a key part, or an
-     * upgrade that costs too much or gains too little.
+     * The one place with the limits of a worthwhile swap; TradeOffService checks the AI's swaps with it too.
+     * null when the swap is no kind: the same price, too big a performance loss, too small a saving,
+     * a key part, or an upgrade that costs too much, gains too little or isn't a CPU/GPU/RAM/storage.
      */
-    private static Swap swapOf(Product from, Product to, int quantity, Set<ProductType> keyParts,
-                               BigDecimal upgradeCap) {
-        if (to.getPrice().compareTo(from.getPrice()) > 0) {
+    static Swap swapOf(Product from, Product to, int quantity, Set<ProductType> keyParts, BigDecimal upgradeCap) {
+        int priceOrder = to.getPrice().compareTo(from.getPrice());
+        if (priceOrder == 0) {
+            return null;   // neither cheaper nor an upgrade
+        }
+        if (priceOrder > 0) {
             if (!UPGRADABLE.contains(from.getProductType())) {
                 return null;
             }
@@ -209,7 +214,7 @@ public class BudgetOptimizerService {
             if (changedLines.contains(swap.from().getId())) {
                 continue;   // a line is swapped once; the other suggestion for it was the second best
             }
-            Map<Long, Integer> tried = withSwap(optimized, swap);
+            Map<Long, Integer> tried = withSwap(optimized, swap.from().getId(), swap.to().getId());
             // two lines (e.g. two RAM kits) can get the same replacement: the merged quantity must be in stock too
             boolean inStock = tried.get(swap.to().getId()) <= swap.to().getStockQuantity();
             if (inStock && keepsWorking(tried, known, current)) {
@@ -228,22 +233,17 @@ public class BudgetOptimizerService {
         return new OptimizedBuild(lines, current.totalPrice().subtract(report.totalPrice()), report);
     }
 
-    /**
-     * Working = no errors, no part missing that wasn't missing before, and no more warnings than before
-     * (a cheaper PSU with too little headroom is a warning we don't want to cause).
-     */
     private boolean keepsWorking(Map<Long, Integer> quantities, Map<Long, Product> known, CompatibilityReport current) {
-        CompatibilityReport report = compatibilityService.checkLoaded(products(quantities, known), quantities);
-        return report.compatible()
-                && current.missingParts().containsAll(report.missingParts())
-                && report.warnings().size() <= current.warnings().size();
+        return compatibilityService.checkLoaded(products(quantities, known), quantities).keepsWorkingComparedTo(current);
     }
 
-    /** A copy of the build with one product replaced, in the same place (merged if the new one is already there). */
-    private static Map<Long, Integer> withSwap(Map<Long, Integer> build, Swap swap) {
+    /**
+     * A copy of the build with one product replaced, in the same place (merged if the new one is already there).
+     * Also used by TradeOffService.
+     */
+    static Map<Long, Integer> withSwap(Map<Long, Integer> build, Long fromId, Long toId) {
         Map<Long, Integer> copy = new LinkedHashMap<>();
-        build.forEach((id, quantity) ->
-                copy.merge(id.equals(swap.from().getId()) ? swap.to().getId() : id, quantity, Integer::sum));
+        build.forEach((id, quantity) -> copy.merge(id.equals(fromId) ? toId : id, quantity, Integer::sum));
         return copy;
     }
 
@@ -256,27 +256,24 @@ public class BudgetOptimizerService {
     }
 
     private static Suggestion toSuggestion(Swap swap) {
+        return new Suggestion(swap.kind(), PartInfo.from(swap.from()), PartInfo.from(swap.to()), swap.quantity(),
+                swap.saving(), swap.scoreChange(), reason(swap));
+    }
+
+    /** The sentence the customer sees. Also used by TradeOffService when the AI gave no reason. */
+    static String reason(Swap swap) {
         String saving = "$" + swap.saving().setScale(2, RoundingMode.HALF_UP).toPlainString();
-        String reason;
-        if (swap.kind() == Kind.WORTH_UPGRADE) {
-            String extra = "$" + swap.saving().negate().setScale(2, RoundingMode.HALF_UP).toPlainString();
-            reason = points(swap.scoreChange()) + " more for only " + extra + " more.";
-        } else if (swap.kind() == Kind.SMALL_CUT) {
-            reason = "Only " + points(-swap.scoreChange()) + " less, for " + saving + " less.";
-        } else if (swap.scoreChange() > 0) {
-            reason = points(swap.scoreChange()) + " more, and " + saving + " cheaper.";
-        } else {
-            reason = "The same performance score for " + saving + " less.";
-        }
-        return new Suggestion(swap.kind(), info(swap.from()), info(swap.to()), swap.quantity(), swap.saving(),
-                swap.scoreChange(), reason);
+        return switch (swap.kind()) {
+            case WORTH_UPGRADE -> points(swap.scoreChange()) + " more for only $"
+                    + swap.saving().negate().setScale(2, RoundingMode.HALF_UP).toPlainString() + " more.";
+            case SMALL_CUT -> "Only " + points(-swap.scoreChange()) + " less, for " + saving + " less.";
+            case SAME_PERFORMANCE -> swap.scoreChange() > 0
+                    ? points(swap.scoreChange()) + " more, and " + saving + " cheaper."
+                    : "The same performance score for " + saving + " less.";
+        };
     }
 
     private static String points(int n) {
         return n + (n == 1 ? " performance point" : " performance points");
-    }
-
-    private static PartInfo info(Product p) {
-        return new PartInfo(p.getId(), p.getName(), p.getProductType(), p.getPrice(), p.getPerformanceScore());
     }
 }
