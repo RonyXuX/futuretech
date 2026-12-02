@@ -1,7 +1,15 @@
 <section class="hero">
-  <h1>Machines, parts &amp; <span>everything in between</span></h1>
+  <!-- The banner already says it; the heading is for screen readers and search engines -->
+  <h1 class="visually-hidden">FutureTech Store: shop, build, upgrade</h1>
+  <img class="banner" src="images/futuretech-banner-1200.jpg" alt="FutureTech Store. Shop, build, upgrade."
+       width="1200" height="675">
   <p>Laptops, prebuilt desktops, accessories and individual components, all in one place.</p>
-  <a class="cta" routerLink="/" fragment="shop" queryParamsHandling="preserve">Browse the store</a>
+  <div class="actions">
+    <a class="cta" routerLink="/" fragment="shop" queryParamsHandling="preserve">Browse the store</a>
+    <a class="cta cta-forge" routerLink="/build">
+      <img src="images/forgeai-logo-64.png" alt="" width="24" height="24"> Build with ForgeAI
+    </a>
+  </div>
 </section>
 
 <main class="shop-main">

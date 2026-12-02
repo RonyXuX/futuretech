@@ -242,15 +242,19 @@ Its main feature is **ForgeAI**, a PC-building engine.
   F4 my account, F5 ForgeAI builder (check, optimize, advise, saved builds), F6 ForgeAI recommend,
   F7 admin, F8 polish, F9 tests & demo. Each step: design first, then build + tests + commit.
 - 2026-12-02: F0 done (frontend foundation).
-  - Style from the ForgeAI logo (user's `public/images/forgeai-logo.png`, plus 64/256 px copies): dark
-    iron surfaces, molten orange #FF6A1F primary, spark amber #FFB547, ember red #D9381E, steel text
-    #EDE4D8. Fonts: Cinzel (headings), Inter (body); Material Symbols icons. Store name: FutureTech.
-  - Angular Material 22.2.6, M3 dark theme in `styles.scss` (`mat.theme` + `mat.theme-overrides` pin the logo
-    colors); own components use the `--ft-*` CSS variables.
+  - Two looks (user, 2026-12-02): the store uses the FutureTech logo (`public/images/futuretech-banner*`,
+    `futuretech-emblem-64/256.png`): dark rock, neon green #5CE62E, lime #C6FF4D, stone-silver text #DFE3DC,
+    Orbitron headings. ForgeAI pages use the ForgeAI logo (`forgeai-logo*.png`): iron, molten orange
+    #FF6A1F, spark amber #FFB547, ember red #D9381E, steel text #EDE4D8, Cinzel headings. Body: Inter.
+  - How it switches: a route with `data: { theme: 'forge' }` (children inherit it) makes `ThemeService` put
+    `.theme-forge` on <html>; `styles.scss` swaps every `--ft-*` and Material `--mat-sys-*` variable there,
+    so menus and pop-ups follow too. The two logos keep their own colors on every page (`--ft-brand-*`).
+  - Angular Material 22.2.6, M3 dark theme (`mat.theme` + `mat.theme-overrides` pin the logo colors).
   - Folders: `core/api` (HTTP services), `core/models` (DTO types), `core/errors`, `features/<page>`.
   - `errorInterceptor`: every HTTP error becomes an `ApiError` (status, message, fieldErrors, problems,
     retryAfterSeconds) and shows a snackbar, unless the request sets `SHOW_ERRORS_MYSELF` (pages that show
     the error in place). 5xx details are never shown.
   - Layout: top bar (Shop, Computers and PC Parts menus, Peripherals, Accessories, ForgeAI pill with logo),
-    one menu on screens under 960 px, footer. Tests: Vitest via `ng test` (14).
+    one menu on screens under 960 px, footer. Store front page: the FutureTech banner as hero.
+    Tests: Vitest via `ng test` (18).
 - Next: F1 login & accounts.

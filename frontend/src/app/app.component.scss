@@ -11,15 +11,18 @@
   gap: 8px;
   padding: 0 24px;
   height: 64px;
-  --mat-toolbar-container-background-color: rgba(14, 11, 10, 0.92);
+  --mat-toolbar-container-background-color: color-mix(in srgb, var(--ft-bg) 92%, transparent);
   --mat-toolbar-container-text-color: var(--ft-text);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--ft-border);
 }
 
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin-right: 16px;
-  font-family: var(--ft-font-heading);
+  font-family: var(--ft-brand-store-font);
   font-weight: 800;
   font-size: 1.35rem;
   letter-spacing: 0.06em;
@@ -27,8 +30,13 @@
   color: var(--ft-text);
   text-decoration: none;
 
-  span {
-    color: var(--ft-primary);
+  img {
+    border-radius: 50%;
+    box-shadow: 0 0 12px color-mix(in srgb, var(--ft-brand-store) 45%, transparent);
+  }
+
+  .brand-name span {
+    color: var(--ft-brand-store);
   }
 }
 
@@ -63,7 +71,7 @@
   background: var(--ft-surface);
   color: var(--ft-text);
   text-decoration: none;
-  font-family: var(--ft-font-heading);
+  font-family: var(--ft-brand-forge-font);
   font-weight: 700;
   letter-spacing: 0.05em;
   transition: box-shadow 0.2s, border-color 0.2s;
@@ -73,14 +81,16 @@
   }
 
   strong {
-    color: var(--ft-primary);
+    color: var(--ft-brand-forge);
   }
 
+  // always the ForgeAI orange: it's the door into the orange part of the site
   &:hover,
   &.active {
     color: var(--ft-text);
-    border-color: var(--ft-primary);
-    box-shadow: var(--ft-glow);
+    border-color: var(--ft-brand-forge);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ft-brand-forge) 45%, transparent),
+      0 0 18px color-mix(in srgb, var(--ft-brand-forge) 25%, transparent);
   }
 }
 

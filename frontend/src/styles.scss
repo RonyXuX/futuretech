@@ -1,58 +1,72 @@
 @use '@angular/material' as mat;
 
 /*
- * FutureTech / ForgeAI theme, taken from the ForgeAI logo: forged iron, molten orange, sparks, embers.
- * Material components read the --mat-sys-* variables set below; our own components read the --ft-*
- * variables. Change a color here and the whole site follows.
+ * Two looks, one site:
+ * - store (default): the FutureTech logo: dark rock, neon green circuits, stone-silver letters.
+ * - forge: the ForgeAI logo: forged iron, molten orange, sparks. Used on the ForgeAI pages
+ *   (routes with data: { theme: 'forge' }); ThemeService puts .theme-forge on <html>.
+ * Material components read the --mat-sys-* variables, our own components the --ft-* variables,
+ * so every color below switches together. Being on <html>, it also reaches menus and pop-ups,
+ * which Material draws outside the page component.
  */
 
-:root {
-  /* Iron and charcoal: backgrounds and surfaces */
+@mixin store-colors {
+  --ft-bg: #070a07;
+  --ft-surface: #0f1510;
+  --ft-surface-raised: #18211a;
+  --ft-border: #2b3a2e;
+  --ft-primary: #5ce62e;
+  --ft-primary-hover: #86f45c;
+  --ft-on-primary: #051003;
+  --ft-accent: #c6ff4d;
+  --ft-danger: #e5484d;
+  --ft-error-text: #ff6b6b;
+  --ft-success: #5ce62e;
+  --ft-text: #dfe3dc;
+  --ft-text-muted: #8f9a8c;
+  --ft-glow: 0 0 0 1px rgba(92, 230, 46, 0.45), 0 0 18px rgba(92, 230, 46, 0.25);
+  --ft-font-heading: 'Orbitron', 'Segoe UI', sans-serif;
+
+  @include mat.theme-overrides((
+    primary: #5ce62e,
+    on-primary: #051003,
+    primary-container: #1d4a10,
+    on-primary-container: #c9f7b4,
+    tertiary: #c6ff4d,
+    on-tertiary: #1a2600,
+    error: #ff6b6b,
+    background: #070a07,
+    on-background: #dfe3dc,
+    surface: #070a07,
+    on-surface: #dfe3dc,
+    on-surface-variant: #8f9a8c,
+    surface-container-lowest: #050705,
+    surface-container-low: #0b100c,
+    surface-container: #0f1510,
+    surface-container-high: #18211a,
+    surface-container-highest: #202b22,
+    outline: #2b3a2e,
+    outline-variant: #223024,
+  ));
+}
+
+@mixin forge-colors {
   --ft-bg: #0e0b0a;
   --ft-surface: #1a1512;
   --ft-surface-raised: #2a221d;
   --ft-border: #4a3c33;
-
-  /* Molten metal: the main action color */
   --ft-primary: #ff6a1f;
   --ft-primary-hover: #ff8a3d;
   --ft-on-primary: #1a0a02;
-
-  /* Sparks and embers */
-  --ft-accent: #ffb547;   /* highlights, prices, upgrades */
-  --ft-ember: #d9381e;    /* fills for errors and "over budget" */
-  --ft-error-text: #ff6b52; /* ember, lightened so text stays readable on the dark background */
-  --ft-success: #7fb069;  /* not in the logo: "compatible" and "saved" need a clear good color */
-
-  /* Text: the stone-colored "FORGE" letters */
+  --ft-accent: #ffb547;
+  --ft-danger: #d9381e;
+  --ft-error-text: #ff6b52;
+  --ft-success: #7fb069;
   --ft-text: #ede4d8;
   --ft-text-muted: #a8998b;
-
-  /* Glow used on hover and focus, like the light under the hammer */
   --ft-glow: 0 0 0 1px rgba(255, 106, 31, 0.45), 0 0 18px rgba(255, 106, 31, 0.25);
-
   --ft-font-heading: 'Cinzel', Georgia, serif;
-  --ft-font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --ft-radius: 10px;
-}
 
-html {
-  color-scheme: dark;
-
-  @include mat.theme((
-    color: (
-      theme-type: dark,
-      primary: mat.$orange-palette,
-      tertiary: mat.$red-palette,
-    ),
-    typography: (
-      plain-family: var(--ft-font-body),
-      brand-family: var(--ft-font-heading),
-    ),
-    density: 0,
-  ));
-
-  // The generated palettes are close; these pin the exact logo colors.
   @include mat.theme-overrides((
     primary: #ff6a1f,
     on-primary: #1a0a02,
@@ -76,6 +90,30 @@ html {
   ));
 }
 
+html {
+  color-scheme: dark;
+  // The two logos keep their own colors and fonts on every page, whatever the theme
+  --ft-brand-store: #5ce62e;
+  --ft-brand-store-font: 'Orbitron', 'Segoe UI', sans-serif;
+  --ft-brand-forge: #ff6a1f;
+  --ft-brand-forge-font: 'Cinzel', Georgia, serif;
+  --ft-font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ft-radius: 10px;
+
+  @include mat.theme((
+    color: (theme-type: dark, primary: mat.$green-palette, tertiary: mat.$chartreuse-palette),
+    typography: (plain-family: var(--ft-font-body), brand-family: var(--ft-font-heading)),
+    density: 0,
+  ));
+  @include store-colors;
+
+  &.theme-forge {
+    // the whole generated palette (secondary, fixed colors...) switches too, not only the pinned ones
+    @include mat.theme((color: (theme-type: dark, primary: mat.$orange-palette, tertiary: mat.$red-palette)));
+    @include forge-colors;
+  }
+}
+
 * {
   box-sizing: border-box;
 }
@@ -92,6 +130,7 @@ body {
   color: var(--ft-text);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.4s ease, color 0.4s ease;
 }
 
 h1, h2, h3 {
@@ -115,14 +154,14 @@ a:hover {
 
 /* Snackbar messages from NotifyService */
 .ft-snack-error {
-  --mat-snack-bar-container-color: #3a120b;
+  --mat-snack-bar-container-color: color-mix(in srgb, var(--ft-danger) 22%, #0b0b0b);
   --mat-snack-bar-supporting-text-color: var(--ft-text);
   --mat-snack-bar-button-color: var(--ft-accent);
-  border-left: 4px solid var(--ft-ember);
+  border-left: 4px solid var(--ft-danger);
 }
 
 .ft-snack-success {
-  --mat-snack-bar-container-color: #1d2a17;
+  --mat-snack-bar-container-color: color-mix(in srgb, var(--ft-success) 18%, #0b0b0b);
   --mat-snack-bar-supporting-text-color: var(--ft-text);
   --mat-snack-bar-button-color: var(--ft-accent);
   border-left: 4px solid var(--ft-success);
