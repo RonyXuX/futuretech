@@ -1,7 +1,9 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Category, PageResponse, ProductSummary } from '../models/product';
+import { SHOW_ERRORS_MYSELF } from '../errors/error.interceptor';
+import { PageResponse } from '../models/page';
+import { Category, ProductSummary } from '../models/product';
 
 export interface ProductQuery {
   category?: string;
@@ -25,6 +27,8 @@ export class ProductService {
     if (query.category) {
       params = params.set('category', query.category);
     }
-    return this.http.get<PageResponse<ProductSummary>>('/api/products', { params });
+    // the shop page shows this error in place of the product grid, so no pop-up as well
+    const context = new HttpContext().set(SHOW_ERRORS_MYSELF, true);
+    return this.http.get<PageResponse<ProductSummary>>('/api/products', { params, context });
   }
 }

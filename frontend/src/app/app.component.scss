@@ -1,79 +1,126 @@
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
-  background: var(--bg);
-  color: var(--text);
 }
 
-.nav {
+.topbar {
   position: sticky;
   top: 0;
   z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 14px 32px;
-  background: rgba(15, 17, 21, 0.92);
+  gap: 8px;
+  padding: 0 24px;
+  height: 64px;
+  --mat-toolbar-container-background-color: rgba(14, 11, 10, 0.92);
+  --mat-toolbar-container-text-color: var(--ft-text);
   backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--ft-border);
 }
 
-.logo {
+.brand {
+  margin-right: 16px;
+  font-family: var(--ft-font-heading);
   font-weight: 800;
-  font-size: 1.25rem;
-  letter-spacing: 0.5px;
-  color: var(--text);
+  font-size: 1.35rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ft-text);
   text-decoration: none;
-}
-.logo span {
-  color: var(--accent);
+
+  span {
+    color: var(--ft-primary);
+  }
 }
 
 .links {
   display: flex;
   align-items: center;
-  gap: 22px;
-  flex-wrap: wrap;
+  gap: 2px;
+
+  a,
+  button {
+    --mat-button-text-label-text-color: var(--ft-text-muted);
+    font-weight: 500;
+  }
+
+  .active {
+    --mat-button-text-label-text-color: var(--ft-text);
+  }
 }
-.links a {
-  color: var(--muted);
-  font-weight: 500;
+
+.spacer {
+  flex: 1;
+}
+
+// The ForgeAI entry stands out like the glowing anvil in its logo
+.forge-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 14px 4px 4px;
+  border: 1px solid var(--ft-border);
+  border-radius: 999px;
+  background: var(--ft-surface);
+  color: var(--ft-text);
   text-decoration: none;
-  transition: color 0.2s;
-}
-.links a:hover,
-.links a.active {
-  color: var(--text);
-}
-
-// !important is needed to override the `.links a` color, which is more specific.
-.btn-build,
-.btn-build:hover {
-  background: var(--accent);
-  color: #111 !important;
-  padding: 8px 18px;
-  border-radius: 8px;
+  font-family: var(--ft-font-heading);
   font-weight: 700;
-}
-.btn-build:hover {
-  background: var(--accent-2);
+  letter-spacing: 0.05em;
+  transition: box-shadow 0.2s, border-color 0.2s;
+
+  img {
+    border-radius: 50%;
+  }
+
+  strong {
+    color: var(--ft-primary);
+  }
+
+  &:hover,
+  &.active {
+    color: var(--ft-text);
+    border-color: var(--ft-primary);
+    box-shadow: var(--ft-glow);
+  }
 }
 
-footer {
-  text-align: center;
-  color: var(--muted);
+.menu-button {
+  display: none;
+}
+
+.page {
+  flex: 1;
+}
+
+.footer {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 28px 16px;
+  color: var(--ft-text-muted);
   font-size: 0.85rem;
-  padding: 28px;
-  border-top: 1px solid var(--border);
-}
-.footer-link {
-  color: var(--accent) !important;
+  border-top: 1px solid var(--ft-border);
+
+  .dot {
+    color: var(--ft-border);
+  }
 }
 
-@media (max-width: 640px) {
-  .nav {
-    padding: 14px 18px;
+@media (max-width: 960px) {
+  .links {
+    display: none;
+  }
+
+  .menu-button {
+    display: inline-flex;
+  }
+
+  .topbar {
+    padding: 0 12px;
+  }
+
+  .forge-link span {
+    display: none;   // logo only, the menu button needs the room
   }
 }

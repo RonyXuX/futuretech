@@ -25,11 +25,3 @@ export interface Category {
   slug: string;
   description: string | null;
 }
-
-export interface PageResponse<T> {
-  content: T[];
-  page: number;
-  size: number;
-  totalElements: number;
-  totalPages: number;
-}

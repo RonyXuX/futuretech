@@ -3,12 +3,14 @@ import { Component, computed, DestroyRef, inject, input, numberAttribute, signal
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
-import { ProductService } from '../services/product.service';
-import { PageResponse, ProductSummary, ProductType } from '../models/product';
+import { ProductService } from '../../core/api/product.service';
+import { PageResponse } from '../../core/models/page';
+import { ProductSummary, ProductType } from '../../core/models/product';
+import { isApiError } from '../../core/errors/api-error';
 
 type ProductsState =
   | { status: 'loading' }
-  | { status: 'error' }
+  | { status: 'error'; message: string }
   | { status: 'ready'; page: PageResponse<ProductSummary> };
 
 const PAGE_SIZE = 12;
@@ -51,7 +53,7 @@ export class ShopComponent {
       switchMap((q) =>
         this.productService.searchProducts(q).pipe(
           map((page): ProductsState => ({ status: 'ready', page })),
-          catchError(() => of<ProductsState>({ status: 'error' })),
+          catchError((error: unknown) => of<ProductsState>({ status: 'error', message: errorMessage(error) })),
           startWith<ProductsState>({ status: 'loading' }),
         ),
       ),
@@ -85,4 +87,8 @@ export class ShopComponent {
     this.justAdded.set(product.id);
     this.addedTimer = setTimeout(() => this.justAdded.set(null), 1200);
   }
+}
+
+function errorMessage(error: unknown): string {
+  return isApiError(error) ? error.message : "Couldn't load products. Please try again.";
 }

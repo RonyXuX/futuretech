@@ -40,7 +40,7 @@
     @if (s.status === 'loading') {
       <p class="status">Loading products…</p>
     } @else if (s.status === 'error') {
-      <p class="status error">Couldn't load products. Make sure the backend is running on port 8080.</p>
+      <p class="status error">{{ s.message }}</p>
     } @else {
       @if (s.page.content.length === 0) {
         <p class="status">No products in this category yet.</p>

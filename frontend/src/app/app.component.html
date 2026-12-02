@@ -1,25 +1,62 @@
-<header class="nav">
-  <a routerLink="/" class="logo">Forge<span>Computers</span></a>
+<mat-toolbar class="topbar">
+  <a routerLink="/" class="brand" aria-label="FutureTech home">Future<span>Tech</span></a>
 
-  <nav class="links">
-    <!-- Ignoring query params/fragment keeps "Shop" highlighted while a category filter is applied. -->
-    <a
-      routerLink="/"
-      routerLinkActive="active"
-      [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }">
+  <nav class="links" aria-label="Main">
+    <!-- Ignoring query params keeps "Shop" highlighted while a category filter is applied. -->
+    <a mat-button routerLink="/" routerLinkActive="active"
+       [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }">
       Shop
     </a>
-    <a routerLink="/" [queryParams]="{ category: 'laptops' }" fragment="shop">Laptops</a>
-    <a routerLink="/" [queryParams]="{ category: 'desktops' }" fragment="shop">Desktops</a>
-    <a routerLink="/" [queryParams]="{ category: 'accessories' }" fragment="shop">Accessories</a>
-    <a routerLink="/" [queryParams]="{ category: 'peripherals' }" fragment="shop">Peripherals</a>
-    <a routerLink="/build" class="btn-build">Build</a>
+    <button mat-button [matMenuTriggerFor]="computersMenu">
+      Computers <mat-icon iconPositionEnd>expand_more</mat-icon>
+    </button>
+    <button mat-button [matMenuTriggerFor]="partsMenu">
+      PC Parts <mat-icon iconPositionEnd>expand_more</mat-icon>
+    </button>
+    @for (link of extras; track link.slug) {
+      <a mat-button routerLink="/" [queryParams]="categoryParams(link.slug)" fragment="shop">{{ link.label }}</a>
+    }
   </nav>
-</header>
 
-<router-outlet />
+  <span class="spacer"></span>
 
-<footer>
-  © {{ year }} Forge Computers &middot;
-  <a routerLink="/build" class="footer-link">Build your own PC</a>
+  <a routerLink="/build" routerLinkActive="active" class="forge-link">
+    <img src="images/forgeai-logo-64.png" alt="" width="32" height="32">
+    <span>Forge<strong>AI</strong></span>
+  </a>
+
+  <button mat-icon-button class="menu-button" [matMenuTriggerFor]="mobileMenu" aria-label="Open menu">
+    <mat-icon>menu</mat-icon>
+  </button>
+</mat-toolbar>
+
+<mat-menu #computersMenu="matMenu">
+  @for (link of computers; track link.slug) {
+    <a mat-menu-item routerLink="/" [queryParams]="categoryParams(link.slug)" fragment="shop">{{ link.label }}</a>
+  }
+</mat-menu>
+
+<mat-menu #partsMenu="matMenu">
+  @for (link of pcParts; track link.slug) {
+    <a mat-menu-item routerLink="/" [queryParams]="categoryParams(link.slug)" fragment="shop">{{ link.label }}</a>
+  }
+</mat-menu>
+
+<!-- Small screens: the same links in one menu -->
+<mat-menu #mobileMenu="matMenu">
+  <a mat-menu-item routerLink="/">Shop</a>
+  @for (link of allCategories; track link.slug) {
+    <a mat-menu-item routerLink="/" [queryParams]="categoryParams(link.slug)" fragment="shop">{{ link.label }}</a>
+  }
+  <a mat-menu-item routerLink="/build"><mat-icon>construction</mat-icon> ForgeAI</a>
+</mat-menu>
+
+<main class="page">
+  <router-outlet />
+</main>
+
+<footer class="footer">
+  <span>© {{ year }} FutureTech</span>
+  <span class="dot">·</span>
+  <a routerLink="/build">Build your PC with ForgeAI</a>
 </footer>

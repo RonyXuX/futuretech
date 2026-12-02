@@ -237,4 +237,20 @@ Its main feature is **ForgeAI**, a PC-building engine.
   - A build with compatibility errors gives 422 (`UnprocessableException`, errors in `problems`).
   - Speed: `BuildPartsLoader.preload` loads all spec rows once; swaps use `CompatibilityService.checkLoaded`
     (no product query). ~0.1 s per call live. Live: $1674.92 gaming build -> $290 saved, still compatible.
-- Backend B1-B8 complete. Next: Angular frontend (store pages, cart, login, ForgeAI pages).
+- Backend B1-B8 complete.
+- Frontend plan (agreed 2026-12-02): F0 foundation, F1 login & accounts, F2 store, F3 cart & checkout,
+  F4 my account, F5 ForgeAI builder (check, optimize, advise, saved builds), F6 ForgeAI recommend,
+  F7 admin, F8 polish, F9 tests & demo. Each step: design first, then build + tests + commit.
+- 2026-12-02: F0 done (frontend foundation).
+  - Style from the ForgeAI logo (user's `public/images/forgeai-logo.png`, plus 64/256 px copies): dark
+    iron surfaces, molten orange #FF6A1F primary, spark amber #FFB547, ember red #D9381E, steel text
+    #EDE4D8. Fonts: Cinzel (headings), Inter (body); Material Symbols icons. Store name: FutureTech.
+  - Angular Material 22.2.6, M3 dark theme in `styles.scss` (`mat.theme` + `mat.theme-overrides` pin the logo
+    colors); own components use the `--ft-*` CSS variables.
+  - Folders: `core/api` (HTTP services), `core/models` (DTO types), `core/errors`, `features/<page>`.
+  - `errorInterceptor`: every HTTP error becomes an `ApiError` (status, message, fieldErrors, problems,
+    retryAfterSeconds) and shows a snackbar, unless the request sets `SHOW_ERRORS_MYSELF` (pages that show
+    the error in place). 5xx details are never shown.
+  - Layout: top bar (Shop, Computers and PC Parts menus, Peripherals, Accessories, ForgeAI pill with logo),
+    one menu on screens under 960 px, footer. Tests: Vitest via `ng test` (14).
+- Next: F1 login & accounts.
