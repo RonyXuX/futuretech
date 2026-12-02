@@ -12,12 +12,7 @@ import { safeReturnUrl } from '../../core/auth/auth.guards';
 import { AuthService } from '../../core/auth/auth.service';
 import { isApiError } from '../../core/errors/api-error';
 import { authErrorMessage, showFieldErrors } from './auth-errors';
-
-// The same rules as the backend's @StrongPassword, so the form agrees with the server
-const PASSWORD_MIN = 8;
-const PASSWORD_MAX = 72;
-const HAS_LETTER = /[A-Za-z]/;
-const HAS_DIGIT = /\d/;
+import { passwordRules, passwordValidators } from './password-rules';
 
 @Component({
   selector: 'app-register',
@@ -40,23 +35,11 @@ export class RegisterComponent {
       validators: [Validators.required, Validators.email, Validators.maxLength(255)],
     }),
     phone: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(30)] }),
-    password: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.minLength(PASSWORD_MIN), Validators.maxLength(PASSWORD_MAX),
-        Validators.pattern(HAS_LETTER), Validators.pattern(HAS_DIGIT)],
-    }),
+    password: new FormControl('', { nonNullable: true, validators: passwordValidators }),
   });
 
   private readonly password = toSignal(this.form.controls.password.valueChanges, { initialValue: '' });
-  /** The rules shown under the password field, ticked as they are met. */
-  readonly rules = computed(() => {
-    const value = this.password();
-    return [
-      { text: `At least ${PASSWORD_MIN} characters`, met: value.length >= PASSWORD_MIN },
-      { text: 'At least one letter', met: HAS_LETTER.test(value) },
-      { text: 'At least one digit', met: HAS_DIGIT.test(value) },
-    ];
-  });
+  readonly rules = computed(() => passwordRules(this.password()));
 
   readonly hidePassword = signal(true);
   readonly busy = signal(false);

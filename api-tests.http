@@ -26,6 +26,18 @@ Content-Type: application/json
   "password": "Demo@2026"
 }
 
+### Forgot password: always 204. Without MAIL_HOST the link is printed in the backend log (dev outbox)
+POST {{baseUrl}}/auth/forgot-password
+Content-Type: application/json
+
+{ "email": "lina.haddad@example.com" }
+
+### Reset password: paste the token from the link (works once, 30 minutes). Ends every session.
+POST {{baseUrl}}/auth/reset-password
+Content-Type: application/json
+
+{ "token": "PASTE-TOKEN-FROM-THE-LINK", "newPassword": "Demo@2026" }
+
 
 ########## ForgeAI: compatibility check (open to guests, no token) ##########
 

@@ -1,13 +1,7 @@
 package com.futuretech.service.auth;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.util.Base64;
-import java.util.HexFormat;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,7 +21,6 @@ import com.futuretech.repository.RefreshTokenRepository;
 public class RefreshTokenService {
 
     private static final Logger log = LoggerFactory.getLogger(RefreshTokenService.class);
-    private static final SecureRandom RANDOM = new SecureRandom();
 
     private final RefreshTokenRepository repository;
     private final SecurityProperties props;
@@ -43,14 +36,12 @@ public class RefreshTokenService {
     }
 
     public String create(User user) {
-        byte[] bytes = new byte[32];
-        RANDOM.nextBytes(bytes);
-        String raw = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        String raw = SecureTokens.newToken();
 
         LocalDateTime now = LocalDateTime.now(clock);
         RefreshToken token = new RefreshToken();
         token.setUser(user);
-        token.setTokenHash(hash(raw));
+        token.setTokenHash(SecureTokens.sha256(raw));
         token.setCreatedAt(now);
         token.setExpiresAt(now.plus(props.refreshTokenLifetime()));
         repository.save(token);
@@ -60,7 +51,7 @@ public class RefreshTokenService {
     /** Must run inside a transaction. */
     public Rotation rotate(String rawToken) {
         LocalDateTime now = LocalDateTime.now(clock);
-        RefreshToken token = repository.findByTokenHash(hash(rawToken))
+        RefreshToken token = repository.findByTokenHash(SecureTokens.sha256(rawToken))
                 .orElseThrow(AuthException::invalidRefreshToken);
 
         if (token.isRevoked()) {
@@ -81,17 +72,8 @@ public class RefreshTokenService {
 
     /** Unknown or already used tokens are ignored. */
     public void revoke(String rawToken) {
-        repository.findByTokenHash(hash(rawToken))
+        repository.findByTokenHash(SecureTokens.sha256(rawToken))
                 .filter(token -> !token.isRevoked())
                 .ifPresent(token -> token.setRevokedAt(LocalDateTime.now(clock)));
-    }
-
-    static String hash(String rawToken) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(rawToken.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 is always available in Java", e);
-        }
     }
 }

@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -28,7 +30,9 @@ import com.futuretech.dto.auth.AuthResponse;
 import com.futuretech.dto.auth.UserDto;
 import com.futuretech.entity.enums.Role;
 import com.futuretech.exception.AuthException;
+import com.futuretech.exception.InvalidInputException;
 import com.futuretech.service.auth.AuthService;
+import com.futuretech.service.auth.PasswordResetService;
 import com.futuretech.support.TestSecurity;
 
 import jakarta.servlet.http.Cookie;
@@ -43,6 +47,8 @@ class AuthControllerTest {
 
     @MockitoBean
     private AuthService authService;
+    @MockitoBean
+    private PasswordResetService passwordResetService;
 
     private static final String LOGIN_JSON = """
             {"email": "lina@example.com", "password": "Demo@2026"}""";
@@ -139,6 +145,55 @@ class AuthControllerTest {
 
         verify(authService).logout("refresh-token");
         assertThat(res.getResponse().getHeader("Set-Cookie")).contains("refresh_token=", "Max-Age=0");
+    }
+
+    @Test
+    void forgotPassword_alwaysAnswers204() throws Exception {
+        mockMvc.perform(post("/api/auth/forgot-password").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "anyone@example.com"}"""))
+                .andExpect(status().isNoContent());
+        verify(passwordResetService).requestReset(eq("anyone@example.com"), anyString());
+    }
+
+    @Test
+    void forgotPassword_badEmail_returns400() throws Exception {
+        mockMvc.perform(post("/api/auth/forgot-password").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "not-an-email"}"""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.email").exists());
+    }
+
+    @Test
+    void resetPassword_success_returns204() throws Exception {
+        mockMvc.perform(post("/api/auth/reset-password").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token": "abc", "newPassword": "New1password"}"""))
+                .andExpect(status().isNoContent());
+        verify(passwordResetService).resetPassword(any(), anyString());
+    }
+
+    @Test
+    void resetPassword_weakPassword_returns400BeforeTheLinkIsChecked() throws Exception {
+        mockMvc.perform(post("/api/auth/reset-password").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token": "abc", "newPassword": "abcdefgh"}"""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.newPassword").value("must contain at least one letter and one digit"));
+        verifyNoInteractions(passwordResetService);
+    }
+
+    @Test
+    void resetPassword_badLink_returns400OnTheTokenField() throws Exception {
+        doThrow(new InvalidInputException("token", "This reset link is invalid"))
+                .when(passwordResetService).resetPassword(any(), anyString());
+
+        mockMvc.perform(post("/api/auth/reset-password").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token": "abc", "newPassword": "New1password"}"""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.token").value("This reset link is invalid"));
     }
 
     private static AuthService.AuthResult result() {

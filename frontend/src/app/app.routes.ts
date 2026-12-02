@@ -39,5 +39,17 @@ export const routes: Routes = [
     canActivate: [guestGuard],
     title: 'Create account | FutureTech',
   },
+  {
+    path: 'forgot-password',
+    loadComponent: () => import('./features/auth/forgot-password.component').then((m) => m.ForgotPasswordComponent),
+    canActivate: [guestGuard],
+    title: 'Forgot password | FutureTech',
+  },
+  {
+    // No guestGuard: the emailed link must work even if this browser is still logged in
+    path: 'reset-password',
+    loadComponent: () => import('./features/auth/reset-password.component').then((m) => m.ResetPasswordComponent),
+    title: 'New password | FutureTech',
+  },
   { path: '**', redirectTo: '' },
 ];

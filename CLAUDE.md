@@ -309,4 +309,16 @@ Its main feature is **ForgeAI**, a PC-building engine.
     applies), no demo-login box.
   - Pages `/login`, `/register` (password rules ticked live, same as the backend; 409 = "Log in instead" link).
     Top bar: "Log in" button, or the first name with a menu (email, points, Log out). Tests: 67.
+- 2026-12-03: Forgot password (user asked; B10 + F1 pages). Migration V9 `password_reset_tokens` (SHA-256 hash
+  only, like refresh tokens; shared helper `SecureTokens`).
+  - `POST /api/auth/forgot-password {email}`: always 204 (never reveals if an account exists); per-IP rate
+    limit; at most one link per account per minute; a new link cancels older ones; link lifetime 30 min.
+  - `POST /api/auth/reset-password {token, newPassword}`: `@StrongPassword`; a bad, used or expired link =
+    400 on `token`. Success: sets the password, lifts a login lock, cancels all links, logs out every device.
+  - Email (decided, user): `PasswordResetMailer` (@Async, so known and unknown emails answer equally fast).
+    No `MAIL_HOST` = dev outbox: the link is logged with the user id (no email in logs). Real email: set
+    `MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD` (optional `MAIL_PORT` 587, `MAIL_FROM`, `FRONTEND_URL`) in `.env`.
+  - Frontend: "Forgot password?" link on login, `/forgot-password` (guests), `/reset-password?token=` (no guard,
+    so the link works while logged in). Password rules shared in `features/auth/password-rules.ts`.
+  - Tests: backend 386, frontend 77.
 - Next: F2 store.

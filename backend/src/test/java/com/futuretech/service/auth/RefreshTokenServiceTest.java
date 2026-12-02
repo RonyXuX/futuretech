@@ -50,7 +50,7 @@ class RefreshTokenServiceTest {
 
         ArgumentCaptor<RefreshToken> saved = ArgumentCaptor.forClass(RefreshToken.class);
         verify(repository).save(saved.capture());
-        assertThat(saved.getValue().getTokenHash()).isEqualTo(RefreshTokenService.hash(raw)).isNotEqualTo(raw);
+        assertThat(saved.getValue().getTokenHash()).isEqualTo(SecureTokens.sha256(raw)).isNotEqualTo(raw);
         assertThat(saved.getValue().getTokenHash()).hasSize(64);
         assertThat(saved.getValue().getExpiresAt()).isEqualTo(now().plusDays(7));
     }
@@ -63,7 +63,7 @@ class RefreshTokenServiceTest {
     @Test
     void rotate_validToken_usesItUpAndReturnsANewOne() {
         RefreshToken stored = stored(now().plusDays(3));
-        when(repository.findByTokenHash(RefreshTokenService.hash("old-token"))).thenReturn(Optional.of(stored));
+        when(repository.findByTokenHash(SecureTokens.sha256("old-token"))).thenReturn(Optional.of(stored));
 
         RefreshTokenService.Rotation rotation = service.rotate("old-token");
 

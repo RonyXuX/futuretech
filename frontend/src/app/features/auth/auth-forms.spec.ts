@@ -5,7 +5,9 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ApiError } from '../../core/errors/api-error';
 import { User } from '../../core/models/auth';
 import { LoginComponent } from './login.component';
+import { ForgotPasswordComponent } from './forgot-password.component';
 import { RegisterComponent } from './register.component';
+import { ResetPasswordComponent } from './reset-password.component';
 
 function apiError(status: number, extra: Partial<ApiError> = {}): ApiError {
   return { status, message: 'from the server', fieldErrors: {}, problems: [], retryAfterSeconds: null, ...extra };
@@ -21,6 +23,15 @@ class FakeAuth {
   register(request: unknown) {
     this.calls.push(request);
     return this.answer;
+  }
+  voidAnswer: Observable<void> = of(undefined);
+  forgotPassword(email: string) {
+    this.calls.push(email);
+    return this.voidAnswer;
+  }
+  resetPassword(token: string, newPassword: string) {
+    this.calls.push({ token, newPassword });
+    return this.voidAnswer;
   }
 }
 
@@ -46,7 +57,7 @@ describe('login and register forms', () => {
   beforeEach(() => {
     auth = new FakeAuth();
     TestBed.configureTestingModule({
-      imports: [LoginComponent, RegisterComponent],
+      imports: [LoginComponent, RegisterComponent, ForgotPasswordComponent, ResetPasswordComponent],
       providers: [provideRouter([]), { provide: AuthService, useValue: auth }],
     });
     navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
@@ -78,6 +89,12 @@ describe('login and register forms', () => {
 
       expect(auth.calls).toEqual([{ email: 'sara.mansour@example.com', password: 'secret123' }]);
       expect(navigate).toHaveBeenCalledWith('/forge/recommend');
+    });
+
+    it('has a "Forgot password?" link', () => {
+      const link = (login().nativeElement as HTMLElement).querySelector('a.forgot');
+
+      expect(link?.getAttribute('href')).toBe('/forgot-password');
     });
 
     it('without a return page: home', () => {
@@ -167,6 +184,93 @@ describe('login and register forms', () => {
 
       expect(text(fixture)).toContain('is too common');
       expect((fixture.nativeElement as HTMLElement).querySelector('.form-error')).toBeNull();
+    });
+  });
+
+  describe('ForgotPasswordComponent', () => {
+    function forgot(): ComponentFixture<ForgotPasswordComponent> {
+      const fixture = TestBed.createComponent(ForgotPasswordComponent);
+      fixture.detectChanges();
+      return fixture;
+    }
+
+    it('a wrong email address is not sent', () => {
+      const fixture = forgot();
+      type(fixture, 'email', 'not-an-email');
+      submit(fixture);
+
+      expect(auth.calls).toEqual([]);
+      expect(text(fixture)).toContain("That doesn't look like an email address.");
+    });
+
+    it('after sending: "if this email has an account" (never says whether it does)', () => {
+      const fixture = forgot();
+      type(fixture, 'email', ' rami@example.com ');
+      submit(fixture);
+
+      expect(auth.calls).toEqual(['rami@example.com']);
+      expect((fixture.nativeElement as HTMLElement).querySelector('.form-success')?.textContent)
+        .toContain('If rami@example.com has a FutureTech account');
+    });
+
+    it('too many requests: says how long to wait', () => {
+      auth.voidAnswer = throwError(() => apiError(429, { retryAfterSeconds: 42 }));
+      const fixture = forgot();
+      type(fixture, 'email', 'rami@example.com');
+      submit(fixture);
+
+      expect((fixture.nativeElement as HTMLElement).querySelector('.form-error')?.textContent)
+        .toContain('Try again in 42 seconds.');
+    });
+  });
+
+  describe('ResetPasswordComponent', () => {
+    function reset(token?: string): ComponentFixture<ResetPasswordComponent> {
+      const fixture = TestBed.createComponent(ResetPasswordComponent);
+      if (token) {
+        fixture.componentRef.setInput('token', token);
+      }
+      fixture.detectChanges();
+      return fixture;
+    }
+
+    function link(fixture: ComponentFixture<unknown>): string | null | undefined {
+      return (fixture.nativeElement as HTMLElement).querySelector('a.submit')?.getAttribute('href');
+    }
+
+    it('a link without a token: offers a new link instead of a form', () => {
+      const fixture = reset();
+
+      expect((fixture.nativeElement as HTMLElement).querySelector('form')).toBeNull();
+      expect(link(fixture)).toBe('/forgot-password');
+    });
+
+    it('a weak password is not sent', () => {
+      const fixture = reset('abc');
+      type(fixture, 'password', 'onlyletters');
+      submit(fixture);
+
+      expect(auth.calls).toEqual([]);
+    });
+
+    it('saves the new password and then offers to log in', () => {
+      const fixture = reset('abc');
+      type(fixture, 'password', 'New1password');
+      submit(fixture);
+
+      expect(auth.calls).toEqual([{ token: 'abc', newPassword: 'New1password' }]);
+      expect(text(fixture)).toContain('Your password has been changed.');
+      expect(link(fixture)).toBe('/login');
+    });
+
+    it('an expired or used link: the form is replaced by "Send me a new link"', () => {
+      auth.voidAnswer = throwError(() => apiError(400, { fieldErrors: { token: 'This reset link is invalid' } }));
+      const fixture = reset('old');
+      type(fixture, 'password', 'New1password');
+      submit(fixture);
+
+      expect(text(fixture)).toContain('This reset link is invalid, already used or expired.');
+      expect(link(fixture)).toBe('/forgot-password');
     });
   });
 });

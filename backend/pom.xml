@@ -53,6 +53,11 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
 		</dependency>
+		<!-- Sends the "forgot password" email over SMTP (only when MAIL_HOST is set) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-mail</artifactId>
+		</dependency>
 		<!-- Official Anthropic SDK: ForgeAI calls the Claude API through it (B7) -->
 		<dependency>
 			<groupId>com.anthropic</groupId>

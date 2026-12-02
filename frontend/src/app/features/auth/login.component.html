@@ -33,6 +33,7 @@
           <mat-error>Enter your password.</mat-error>
         }
       </mat-form-field>
+      <a class="forgot" routerLink="/forgot-password">Forgot password?</a>
 
       <button mat-flat-button type="submit" class="submit" [disabled]="busy()">
         @if (busy()) {

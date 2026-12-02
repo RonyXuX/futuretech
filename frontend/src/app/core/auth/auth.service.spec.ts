@@ -114,6 +114,27 @@ describe('AuthService', () => {
     expect(navigate).toHaveBeenCalledWith('/');
   });
 
+  it('forgot password: sends just the email, no pop-up on errors (the page shows them)', () => {
+    auth.forgotPassword('rami@example.com').subscribe({ error: () => undefined });
+
+    const call = backend.expectOne('/api/auth/forgot-password');
+    expect(call.request.body).toEqual({ email: 'rami@example.com' });
+    call.flush({ detail: 'slow down' }, { status: 429, statusText: 'x' });
+    expect(popups).toEqual([]);
+  });
+
+  it('a password reset ends the session in this browser too (the server ended all of them)', () => {
+    auth.login({ email: 'a@example.com', password: 'secret123' }).subscribe();
+    backend.expectOne('/api/auth/login').flush(authResponse('t'));
+
+    auth.resetPassword('link-token', 'New1password').subscribe();
+    const call = backend.expectOne('/api/auth/reset-password');
+    expect(call.request.body).toEqual({ token: 'link-token', newPassword: 'New1password' });
+    call.flush(null, { status: 204, statusText: 'No Content' });
+
+    expect(auth.isLoggedIn()).toBe(false);
+  });
+
   it('an admin is recognised', () => {
     auth.login({ email: 'admin@example.com', password: 'secret123' }).subscribe();
     backend.expectOne('/api/auth/login').flush(authResponse('t', { ...SARA, role: 'ADMIN' }));

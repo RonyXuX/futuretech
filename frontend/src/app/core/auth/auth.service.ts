@@ -49,6 +49,17 @@ export class AuthService {
     );
   }
 
+  /** The server answers the same whether the email has an account or not. */
+  forgotPassword(email: string): Observable<void> {
+    return this.http.post<void>('/api/auth/forgot-password', { email }, { context: noPopup() });
+  }
+
+  /** The server logs the account out on every device, so this browser's session ends too. */
+  resetPassword(token: string, newPassword: string): Observable<void> {
+    return this.http.post<void>('/api/auth/reset-password', { token, newPassword }, { context: noPopup() })
+      .pipe(tap(() => this.session.set(null)));
+  }
+
   /** Ends the session here and on the server (which forgets the refresh cookie), then goes home. */
   logout(): void {
     this.http.post<void>('/api/auth/logout', null, { context: noPopup() })

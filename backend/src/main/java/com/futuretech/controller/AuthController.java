@@ -12,9 +12,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.futuretech.config.SecurityProperties;
 import com.futuretech.dto.auth.AuthResponse;
+import com.futuretech.dto.auth.ForgotPasswordRequest;
 import com.futuretech.dto.auth.LoginRequest;
 import com.futuretech.dto.auth.RegisterRequest;
+import com.futuretech.dto.auth.ResetPasswordRequest;
 import com.futuretech.service.auth.AuthService;
+import com.futuretech.service.auth.PasswordResetService;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -27,10 +30,13 @@ public class AuthController {
     static final String REFRESH_COOKIE = "refresh_token";
 
     private final AuthService authService;
+    private final PasswordResetService passwordResetService;
     private final SecurityProperties props;
 
-    public AuthController(AuthService authService, SecurityProperties props) {
+    public AuthController(AuthService authService, PasswordResetService passwordResetService,
+                          SecurityProperties props) {
         this.authService = authService;
+        this.passwordResetService = passwordResetService;
         this.props = props;
     }
 
@@ -57,6 +63,19 @@ public class AuthController {
         authService.logout(refreshToken);
         ResponseCookie expired = refreshCookie("").maxAge(0).build();
         return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, expired.toString()).build();
+    }
+
+    /** Always 204, whether the email has an account or not (see PasswordResetService). */
+    @PostMapping("/forgot-password")
+    public ResponseEntity<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequest body, HttpServletRequest request) {
+        passwordResetService.requestReset(body.email(), request.getRemoteAddr());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest body, HttpServletRequest request) {
+        passwordResetService.resetPassword(body, request.getRemoteAddr());
+        return ResponseEntity.noContent().build();
     }
 
     private ResponseEntity<AuthResponse> withRefreshCookie(ResponseEntity.BodyBuilder builder, AuthService.AuthResult result) {

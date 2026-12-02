@@ -71,7 +71,25 @@ form {
   }
 }
 
+.form-success {
+  @extend .form-error;
+  border-left-color: var(--ft-success);
+  background: color-mix(in srgb, var(--ft-success) 12%, transparent);
+
+  mat-icon {
+    color: var(--ft-success);
+  }
+}
+
+// Under the password field, right-aligned like most login forms
+.forgot {
+  align-self: flex-end;
+  margin: -8px 0 4px;
+  font-size: 0.88rem;
+}
+
 .submit {
+  width: 100%;
   height: 48px;
   margin-top: 8px;
   font-weight: 700;
