@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { guestGuard } from './core/auth/auth.guards';
 import { HomeComponent } from './features/home/home.component';
 
 // Only the home page is in the first download; other pages load when first opened (keeps the start fast)
@@ -25,6 +26,18 @@ export const routes: Routes = [
     loadComponent: () => import('./features/forge/build.component').then((m) => m.BuildComponent),
     data: { theme: 'forge' },
     title: 'ForgeAI | FutureTech',
+  },
+  {
+    path: 'login',
+    loadComponent: () => import('./features/auth/login.component').then((m) => m.LoginComponent),
+    canActivate: [guestGuard],
+    title: 'Log in | FutureTech',
+  },
+  {
+    path: 'register',
+    loadComponent: () => import('./features/auth/register.component').then((m) => m.RegisterComponent),
+    canActivate: [guestGuard],
+    title: 'Create account | FutureTech',
   },
   { path: '**', redirectTo: '' },
 ];

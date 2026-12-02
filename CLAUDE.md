@@ -295,4 +295,18 @@ Its main feature is **ForgeAI**, a PC-building engine.
   never name, email, address or orders. About Us says so ("Your privacy, respected"). F6 TODO: under the
   recommendation form's wishes box show "Sent to Google Gemini to suggest a build. Don't include personal
   details."
-- Next: F1 login & accounts.
+- 2026-12-03: F1 done (login & accounts), `core/auth` + `features/auth`.
+  - `AuthService` (signals `user`, `isLoggedIn`, `isAdmin`): access token in memory only (never localStorage);
+    the HttpOnly refresh cookie restores the session at startup (`provideAppInitializer` -> `restoreSession`).
+  - Only ONE refresh at a time (shared observable): the backend treats a reused refresh token as stolen and
+    logs out everywhere, so parallel 401s must not each refresh.
+  - `authInterceptor` (after `errorInterceptor` in the list, so it sees the raw 401): adds the Bearer token to
+    `/api` calls (not `/api/auth/*`); on 401 refreshes once and retries; if that fails, logs out and goes to
+    `/login?returnUrl=`.
+  - Guards: `authGuard`, `adminGuard` (customer -> home), `guestGuard` (login/register when logged in -> home).
+    `safeReturnUrl` only allows paths on this site (no open redirect).
+  - Decided (user): after login go back to the page you came from. No "remember me" (the 7-day cookie always
+    applies), no demo-login box.
+  - Pages `/login`, `/register` (password rules ticked live, same as the backend; 409 = "Log in instead" link).
+    Top bar: "Log in" button, or the first name with a menu (email, points, Log out). Tests: 67.
+- Next: F2 store.

@@ -98,6 +98,49 @@
   display: none;
 }
 
+.login {
+  --mat-button-outlined-label-text-color: var(--ft-text);
+  --mat-button-outlined-outline-color: var(--ft-border);
+}
+
+.account {
+  --mat-button-text-label-text-color: var(--ft-text);
+
+  mat-icon {
+    color: var(--ft-primary);
+  }
+}
+
+// the first entry of the account menu: who is logged in, not a button
+.account-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 220px;
+  padding: 12px 16px 10px;
+  border-bottom: 1px solid var(--ft-border);
+
+  .email {
+    font-size: 0.85rem;
+    color: var(--ft-text-muted);
+  }
+
+  .points {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 6px;
+    font-size: 0.9rem;
+    color: var(--ft-accent);
+
+    mat-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+    }
+  }
+}
+
 .page {
   flex: 1;
 }
@@ -132,5 +175,11 @@
 
   .forge-link span {
     display: none;   // logo only, the menu button needs the room
+  }
+
+  // the menu has "Log in" too; the account button keeps only its icon
+  .login,
+  .account-name {
+    display: none;
   }
 }

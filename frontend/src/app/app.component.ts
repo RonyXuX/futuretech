@@ -6,6 +6,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { AuthService } from './core/auth/auth.service';
 import { ThemeService, themeOf } from './core/theme/theme.service';
 
 export interface NavLink {
@@ -30,7 +31,8 @@ export const MAIN_LINKS: NavLink[] = [
   styleUrl: './app.component.scss',
 })
 export class AppComponent {
-  private readonly router = inject(Router);
+  readonly router = inject(Router);
+  readonly auth = inject(AuthService);
   readonly theme = inject(ThemeService);
 
   readonly mainLinks = MAIN_LINKS;

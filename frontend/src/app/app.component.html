@@ -21,10 +21,30 @@
     <span>Forge<strong>AI</strong></span>
   </a>
 
+  @if (auth.user(); as user) {
+    <button mat-button class="account" [matMenuTriggerFor]="accountMenu" aria-label="Your account">
+      <mat-icon>account_circle</mat-icon>
+      <span class="account-name">{{ user.firstName }}</span>
+    </button>
+  } @else {
+    <a mat-stroked-button class="login" routerLink="/login" [queryParams]="{ returnUrl: router.url }">Log in</a>
+  }
+
   <button mat-icon-button class="menu-button" [matMenuTriggerFor]="mobileMenu" aria-label="Open menu">
     <mat-icon>menu</mat-icon>
   </button>
 </mat-toolbar>
+
+<mat-menu #accountMenu="matMenu" xPosition="before">
+  @if (auth.user(); as user) {
+    <div class="account-card" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+      <strong>{{ user.firstName }} {{ user.lastName }}</strong>
+      <span class="email">{{ user.email }}</span>
+      <span class="points"><mat-icon>stars</mat-icon> {{ user.pointsBalance }} points</span>
+    </div>
+    <button mat-menu-item (click)="auth.logout()"><mat-icon>logout</mat-icon> Log out</button>
+  }
+</mat-menu>
 
 <!-- Small screens: the same links in one menu -->
 <mat-menu #mobileMenu="matMenu">
@@ -32,6 +52,11 @@
     <a mat-menu-item [routerLink]="link.path">{{ link.label }}</a>
   }
   <a mat-menu-item routerLink="/build"><mat-icon>construction</mat-icon> ForgeAI</a>
+  @if (auth.isLoggedIn()) {
+    <button mat-menu-item (click)="auth.logout()"><mat-icon>logout</mat-icon> Log out</button>
+  } @else {
+    <a mat-menu-item routerLink="/login" [queryParams]="{ returnUrl: router.url }"><mat-icon>login</mat-icon> Log in</a>
+  }
 </mat-menu>
 
 <main class="page">

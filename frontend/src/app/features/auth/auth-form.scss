@@ -1,0 +1,118 @@
+// Shared by the login and register pages
+.auth-page {
+  display: grid;
+  place-items: center;
+  min-height: calc(100vh - 64px - 90px);   // top bar and footer
+  padding: 40px 16px;
+  background:
+    radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--ft-primary) 12%, transparent), transparent 55%),
+    var(--ft-bg);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 32px 28px;
+  border: 1px solid var(--ft-border);
+  border-radius: 16px;
+  background: var(--ft-surface);
+  text-align: center;
+
+  img {
+    border-radius: 50%;
+    box-shadow: var(--ft-glow);
+    margin-bottom: 12px;
+  }
+
+  h1 {
+    font-size: 1.6rem;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+}
+
+.lead {
+  margin: 0 0 20px;
+  color: var(--ft-text-muted);
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+}
+
+.row {
+  display: flex;
+  gap: 12px;
+
+  mat-form-field {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.form-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--ft-danger);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--ft-danger) 14%, transparent);
+  text-align: left;
+  font-size: 0.92rem;
+
+  mat-icon {
+    flex: none;
+    color: var(--ft-error-text);
+  }
+}
+
+.submit {
+  height: 48px;
+  margin-top: 8px;
+  font-weight: 700;
+
+  mat-spinner {
+    margin: 0 auto;
+  }
+}
+
+.rules {
+  list-style: none;
+  margin: -4px 0 8px;
+  padding: 0;
+  font-size: 0.85rem;
+  color: var(--ft-text-muted);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+
+  .met {
+    color: var(--ft-success);
+  }
+}
+
+.switch {
+  margin: 20px 0 0;
+  color: var(--ft-text-muted);
+}
+
+@media (max-width: 480px) {
+  .row {
+    flex-direction: column;
+    gap: 4px;
+  }
+}
