@@ -6,6 +6,7 @@ import java.util.List;
 // imported by its own name: Java doesn't allow annotations in front of "BuildCheckRequest.Item"
 import com.futuretech.dto.forge.BuildCheckRequest.Item;
 import com.futuretech.entity.enums.BuildSource;
+import com.futuretech.entity.enums.BuildVisibility;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
@@ -30,5 +31,8 @@ public record SaveBuildRequest(
         List<@Valid @NotNull Item> items,
         // AI when the customer saves a ForgeAI suggestion; missing means MANUAL. Only a label, so trusting
         // the client is fine: the parts are checked the same way either way. Ignored on update.
-        BuildSource source) {
+        BuildSource source,
+        // share it in the shop ("ForgeAI Models"): only compatible, complete builds may. Missing: PRIVATE on
+        // save, unchanged on update
+        BuildVisibility visibility) {
 }

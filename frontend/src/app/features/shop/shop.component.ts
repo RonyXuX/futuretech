@@ -7,6 +7,7 @@ import { ProductService } from '../../core/api/product.service';
 import { PageResponse } from '../../core/models/page';
 import { ProductSummary, ProductType } from '../../core/models/product';
 import { isApiError } from '../../core/errors/api-error';
+import { FORGEAI_MODELS, ForgeModelsComponent } from './forge-models.component';
 
 type ProductsState =
   | { status: 'loading' }
@@ -24,12 +25,13 @@ const TYPE_ICONS: Record<ProductType, string> = {
 @Component({
   selector: 'app-shop',
   standalone: true,
-  imports: [CurrencyPipe, RouterLink],
+  imports: [CurrencyPipe, RouterLink, ForgeModelsComponent],
   templateUrl: './shop.component.html',
   styleUrl: './shop.component.scss',
 })
 export class ShopComponent {
   private readonly productService = inject(ProductService);
+  readonly forgeModels = FORGEAI_MODELS;
 
   // The URL (?category=&page=) is the single source of truth, so the nav links, tabs,
   // paging and shared links all stay in sync. Page is 0-based like the backend.
@@ -50,7 +52,8 @@ export class ShopComponent {
   // switchMap cancels the previous request, so fast tab clicks can't show stale results.
   readonly state = toSignal(
     toObservable(this.query).pipe(
-      switchMap((q) =>
+      // the ForgeAI Models tab shows its own list (ForgeModelsComponent), so no product request for it
+      switchMap((q) => q.category === FORGEAI_MODELS ? of<ProductsState>({ status: 'loading' }) :
         this.productService.searchProducts(q).pipe(
           map((page): ProductsState => ({ status: 'ready', page })),
           catchError((error: unknown) => of<ProductsState>({ status: 'error', message: errorMessage(error) })),

@@ -180,6 +180,16 @@ Content-Type: application/json
 }
 
 
+########## ForgeAI Models: builds customers shared (open to guests, no token) ##########
+
+### The shop's ForgeAI Models, newest first (author = "a FutureTech customer" or "Sara M.", never an email)
+# @name models
+GET {{baseUrl}}/models?page=0&size=12
+
+### One shared build with its parts and a fresh compatibility report (a private build gives 404)
+GET {{baseUrl}}/models/{{models.response.body.content[0].id}}
+
+
 ########## Saved builds (logged-in customer; uses the customer login above) ##########
 
 ### Save a build (incompatible drafts are allowed; the report says what's wrong)
@@ -196,6 +206,27 @@ Content-Type: application/json
     { "productId": 1,  "quantity": 1 },
     { "productId": 69, "quantity": 1 },
     { "productId": 77, "quantity": 1 }
+  ]
+}
+
+### Share a complete build in the shop's ForgeAI Models, under my name ("Sara M."); ANONYMOUS hides the name
+# Only a compatible, complete build can be shared (else 400 on "visibility"). These are Sara's Forge Pro parts.
+POST {{baseUrl}}/builds
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "name": "My shared rig",
+  "visibility": "NAMED",
+  "items": [
+    { "productId": 1,   "quantity": 1 },
+    { "productId": 31,  "quantity": 1 },
+    { "productId": 61,  "quantity": 1 },
+    { "productId": 77,  "quantity": 1 },
+    { "productId": 89,  "quantity": 1 },
+    { "productId": 112, "quantity": 1 },
+    { "productId": 128, "quantity": 1 },
+    { "productId": 133, "quantity": 1 }
   ]
 }
 

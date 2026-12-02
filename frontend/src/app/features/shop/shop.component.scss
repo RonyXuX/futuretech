@@ -58,6 +58,18 @@
   border-color: var(--ft-primary);
   color: var(--ft-on-primary);
 }
+// ForgeAI Models wears ForgeAI's orange, like every way into ForgeAI
+.tab-forge {
+  border-color: var(--ft-brand-forge);
+  color: var(--ft-brand-forge);
+  font-family: var(--ft-brand-forge-font);
+  letter-spacing: 0.03em;
+}
+.tab-forge.active {
+  background: var(--ft-brand-forge);
+  border-color: var(--ft-brand-forge);
+  color: #1a0a02;
+}
 
 .grid {
   display: grid;

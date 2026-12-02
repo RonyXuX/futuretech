@@ -33,6 +33,7 @@ import com.futuretech.config.SecurityConfig;
 import com.futuretech.dto.build.SavedBuildDto;
 import com.futuretech.dto.forge.CompatibilityReport;
 import com.futuretech.entity.enums.BuildSource;
+import com.futuretech.entity.enums.BuildVisibility;
 import com.futuretech.entity.enums.ProductType;
 import com.futuretech.service.SavedBuildService;
 import com.futuretech.support.TestSecurity;
@@ -131,7 +132,8 @@ class SavedBuildControllerTest {
     private static SavedBuildDto dto() {
         CompatibilityReport report = new CompatibilityReport(true, false, List.of(), List.of(),
                 List.of(ProductType.MOTHERBOARD), 165, new BigDecimal("504.97"));
-        return new SavedBuildDto(10L, "My gaming PC", BuildSource.MANUAL, "gaming", new BigDecimal("1500"),
+        return new SavedBuildDto(10L, "My gaming PC", BuildSource.MANUAL, BuildVisibility.PRIVATE, "gaming",
+                new BigDecimal("1500"),
                 LocalDateTime.of(2026, 11, 24, 10, 0),
                 List.of(new SavedBuildDto.Line(1L, "FT-CPU-001", "AMD Ryzen 5 9600X", ProductType.CPU, 1,
                                 new BigDecimal("204.99"), new BigDecimal("204.99"), true),

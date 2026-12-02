@@ -1,0 +1,49 @@
+@if (current()) {
+  <section class="showcase" aria-roledescription="carousel" aria-label="ForgeAI models"
+       (mouseenter)="paused.set(true)" (mouseleave)="paused.set(false)"
+       (focusin)="paused.set(true)" (focusout)="paused.set(false)">
+
+    <!-- one-item @for keyed by id: each new model is a new element, so the slide-in animation plays again -->
+    @for (slide of shown(); track slide.id) {
+      <article class="slide" aria-live="polite" [attr.aria-label]="(index() + 1) + ' of ' + models().length">
+        <div class="visual" aria-hidden="true">
+          <mat-icon>desktop_windows</mat-icon>
+        </div>
+
+        <div class="info">
+          <h3>{{ slide.name }}</h3>
+          <p class="tagline">
+            Built with ForgeAI by {{ slide.author }}@if (slide.useCase) { · {{ slide.useCase | titlecase }} }
+          </p>
+          <ul class="specs">
+            @for (part of keyParts(slide); track part.line.productId) {
+              <li>
+                <mat-icon>{{ part.icon }}</mat-icon>
+                {{ part.line.quantity > 1 ? part.line.quantity + ' × ' : '' }}{{ part.line.name }}
+              </li>
+            }
+          </ul>
+          <div class="buy">
+            <span class="price">{{ total(slide) | currency }}</span>
+            <a mat-stroked-button routerLink="/shop" [queryParams]="shopParams" fragment="shop">See ForgeAI models</a>
+          </div>
+        </div>
+      </article>
+    }
+
+    <div class="controls">
+      <button mat-icon-button (click)="previous()" aria-label="Previous build">
+        <mat-icon>chevron_left</mat-icon>
+      </button>
+      <div class="dots">
+        @for (m of models(); track m.id; let i = $index) {
+          <button class="dot" [class.active]="i === index()" (click)="go(i)"
+                  [attr.aria-label]="'Show ' + m.name" [attr.aria-current]="i === index()"></button>
+        }
+      </div>
+      <button mat-icon-button (click)="next()" aria-label="Next build">
+        <mat-icon>chevron_right</mat-icon>
+      </button>
+    </div>
+  </section>
+}

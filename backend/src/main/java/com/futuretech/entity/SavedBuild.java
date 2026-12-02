@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.futuretech.entity.enums.BuildSource;
+import com.futuretech.entity.enums.BuildVisibility;
 
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -41,6 +42,13 @@ public class SavedBuild {
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private BuildVisibility visibility = BuildVisibility.PRIVATE;
+
+    /** When it was last shared (newest first in the shop); null while private. */
+    private LocalDateTime sharedAt;
 
     @OneToMany(mappedBy = "build", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<BuildItem> items = new ArrayList<>();

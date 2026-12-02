@@ -1,6 +1,7 @@
 package com.futuretech.service;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -19,7 +20,9 @@ import com.futuretech.entity.Product;
 import com.futuretech.entity.SavedBuild;
 import com.futuretech.entity.User;
 import com.futuretech.entity.enums.BuildSource;
+import com.futuretech.entity.enums.BuildVisibility;
 import com.futuretech.exception.ConflictException;
+import com.futuretech.exception.InvalidInputException;
 import com.futuretech.exception.ResourceNotFoundException;
 import com.futuretech.repository.ProductRepository;
 import com.futuretech.repository.SavedBuildRepository;
@@ -54,7 +57,7 @@ public class SavedBuildService {
                     + " builds. Delete one to save a new one.");
         }
         // Same checks as the live builder: unknown/hidden products, non-PC parts, two CPUs... give a 400
-        compatibilityService.check(request.items());
+        CompatibilityReport report = compatibilityService.check(request.items());
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User " + userId + " not found"));
@@ -62,6 +65,7 @@ public class SavedBuildService {
         build.setUser(user);
         build.setSource(request.source() == null ? BuildSource.MANUAL : request.source());
         copyFields(request, build);
+        share(build, request.visibility() == null ? BuildVisibility.PRIVATE : request.visibility(), report);
         addItems(build, request.items());
         buildRepository.save(build);
         return toDto(build);
@@ -79,13 +83,17 @@ public class SavedBuildService {
         return toDto(findMyBuild(userId, buildId));
     }
 
-    /** Replaces the name, use case, budget and every part. The source (MANUAL/AI) stays. */
+    /**
+     * Replaces the name, use case, budget and every part. The source (MANUAL/AI) stays, and so does the
+     * visibility unless the request sets one; a shared build must still be shareable with its new parts.
+     */
     @Transactional
     public SavedBuildDto updateBuild(Long userId, Long buildId, SaveBuildRequest request) {
         SavedBuild build = findMyBuild(userId, buildId);
-        compatibilityService.check(request.items());
+        CompatibilityReport report = compatibilityService.check(request.items());
 
         copyFields(request, build);
+        share(build, request.visibility() == null ? build.getVisibility() : request.visibility(), report);
         build.getItems().clear();
         // build_items has UNIQUE (build_id, product_id) and Hibernate runs INSERTs before DELETEs,
         // so keeping a part would clash with its own old row: delete the old rows first
@@ -110,6 +118,23 @@ public class SavedBuildService {
         build.setBudget(request.budget());
     }
 
+    /**
+     * Sets who can see the build. Only a compatible, complete build may be shared: the shop must never offer
+     * a broken PC. sharedAt is set when it becomes shared and kept while it stays shared.
+     */
+    private static void share(SavedBuild build, BuildVisibility visibility, CompatibilityReport report) {
+        if (visibility.isShared() && !(report.compatible() && report.complete())) {
+            throw new InvalidInputException("visibility",
+                    "Only a compatible, complete build can be shared in the shop. Fix it or keep it private.");
+        }
+        if (!visibility.isShared()) {
+            build.setSharedAt(null);
+        } else if (!build.getVisibility().isShared()) {
+            build.setSharedAt(LocalDateTime.now());
+        }
+        build.setVisibility(visibility);
+    }
+
     /** Products were checked by compatibilityService.check, so they all exist and are sold. */
     private void addItems(SavedBuild build, List<BuildCheckRequest.Item> items) {
         Map<Long, Integer> quantities = CompatibilityService.mergeQuantities(items);
@@ -126,27 +151,34 @@ public class SavedBuildService {
     /**
      * The report is calculated now, not stored: prices and products change, so a saved build always
      * shows today's truth. Hidden products stay in the build, marked unavailable, and are left out of
-     * the check (they can't be bought, so they can't make the build work).
+     * the check (they can't be bought, so they can't make the build work). Also used by ForgeModelService.
      */
-    private SavedBuildDto toDto(SavedBuild build) {
+    SavedBuildDto toDto(SavedBuild build) {
         List<SavedBuildDto.Line> lines = build.getItems().stream().map(SavedBuildService::line).toList();
         List<BuildCheckRequest.Item> available = build.getItems().stream()
                 .filter(i -> isSold(i.getProduct()))
                 .map(i -> new BuildCheckRequest.Item(i.getProduct().getId(), i.getQuantity()))
                 .toList();
         CompatibilityReport report = compatibilityService.check(available);
-        return new SavedBuildDto(build.getId(), build.getName(), build.getSource(), build.getUseCase(),
-                build.getBudget(), build.getCreatedAt(), lines, report);
+        return new SavedBuildDto(build.getId(), build.getName(), build.getSource(), build.getVisibility(),
+                build.getUseCase(), build.getBudget(), build.getCreatedAt(), lines, report);
     }
 
-    private static SavedBuildSummaryDto toSummary(SavedBuild build) {
+    /** Also used by ForgeModelService for the shop's list. */
+    static SavedBuildSummaryDto toSummary(SavedBuild build) {
         int parts = build.getItems().stream().mapToInt(BuildItem::getQuantity).sum();
         BigDecimal total = build.getItems().stream()
                 .filter(i -> isSold(i.getProduct()))
                 .map(SavedBuildService::lineTotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        return new SavedBuildSummaryDto(build.getId(), build.getName(), build.getSource(), build.getUseCase(),
-                build.getBudget(), parts, total, build.getCreatedAt());
+        return new SavedBuildSummaryDto(build.getId(), build.getName(), build.getSource(), build.getVisibility(),
+                build.getUseCase(), build.getBudget(), parts, total, build.getCreatedAt());
+    }
+
+    /** Every part still sold and in stock in the needed quantity: the whole build can be bought today. */
+    static boolean canBeBoughtNow(SavedBuild build) {
+        return build.getItems().stream().allMatch(i -> isSold(i.getProduct())
+                && i.getProduct().getStockQuantity() >= i.getQuantity());
     }
 
     private static SavedBuildDto.Line line(BuildItem item) {

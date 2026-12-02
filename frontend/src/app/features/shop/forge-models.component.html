@@ -1,0 +1,81 @@
+<p class="intro">
+  <img src="images/forgeai-logo-64.png" alt="" width="28" height="28">
+  PCs our customers built with ForgeAI and chose to share. Every one passed ForgeAI's compatibility check.
+</p>
+
+@let s = state();
+@if (s.status === 'loading') {
+  <p class="status">Loading ForgeAI models…</p>
+} @else if (s.status === 'error') {
+  <p class="status error">{{ s.message }}</p>
+} @else {
+  @if (s.page.content.length === 0) {
+    <p class="status">No shared builds yet. Build yours with <a routerLink="/build">ForgeAI</a> and share it!</p>
+  }
+
+  <div class="models">
+    @for (model of s.page.content; track model.id) {
+      <article class="model">
+        <div class="head">
+          <mat-icon>desktop_windows</mat-icon>
+          <div>
+            <h3>{{ model.name }}</h3>
+            <p class="author">Built with ForgeAI by {{ model.author }}</p>
+          </div>
+        </div>
+
+        <div class="facts">
+          @if (model.useCase) {
+            <span class="tag">{{ model.useCase | titlecase }}</span>
+          }
+          <span>{{ model.partCount }} parts</span>
+          <span class="stock" [class.out]="!model.available">
+            {{ model.available ? 'All parts in stock' : 'Some parts unavailable' }}
+          </span>
+        </div>
+
+        <button class="parts-toggle" type="button" (click)="toggleParts(model)"
+                [attr.aria-expanded]="open().has(model.id)">
+          {{ open().has(model.id) ? 'Hide parts' : 'See parts' }}
+          <mat-icon>{{ open().has(model.id) ? 'expand_less' : 'expand_more' }}</mat-icon>
+        </button>
+        @if (open().has(model.id)) {
+          @if (details()[model.id]; as detail) {
+            <ul class="parts">
+              @for (line of detail.items; track line.productId) {
+                <li [class.gone]="!line.available">
+                  <span class="type">{{ line.productType }}</span>
+                  <span class="part">{{ line.quantity > 1 ? line.quantity + ' × ' : '' }}{{ line.name }}</span>
+                  <span class="line-price">{{ line.lineTotal | currency }}</span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="loading-parts">Loading parts…</p>
+          }
+        }
+
+        <div class="foot">
+          <span class="price">{{ model.totalPrice | currency }}</span>
+          <div class="actions">
+            <!-- arrive with the cart (F3) and the builder (F5) -->
+            <button mat-flat-button disabled title="Coming soon with the cart">Add all parts to cart</button>
+            <button mat-stroked-button disabled title="Coming soon with the ForgeAI builder">Open in builder</button>
+          </div>
+        </div>
+      </article>
+    }
+  </div>
+
+  @if (s.page.totalPages > 1) {
+    <nav class="pager" aria-label="Pages">
+      @if (s.page.page > 0) {
+        <a routerLink="/shop" [queryParams]="pageParams(s.page.page - 1)" fragment="shop">← Previous</a>
+      }
+      <span>Page {{ s.page.page + 1 }} of {{ s.page.totalPages }}</span>
+      @if (s.page.page < s.page.totalPages - 1) {
+        <a routerLink="/shop" [queryParams]="pageParams(s.page.page + 1)" fragment="shop">Next →</a>
+      }
+    </nav>
+  }
+}

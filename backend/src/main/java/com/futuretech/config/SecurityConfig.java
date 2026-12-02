@@ -48,7 +48,8 @@ public class SecurityConfig {
             .cors(Customizer.withDefaults())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers(HttpMethod.GET, "/api/health", "/api/categories/**", "/api/products/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/health", "/api/categories/**", "/api/products/**",
+                        "/api/models/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/**").permitAll()
                 // guests can try the manual builder; the check only calculates, nothing is saved
                 .requestMatchers(HttpMethod.POST, "/api/forge/check", "/api/forge/optimize").permitAll()

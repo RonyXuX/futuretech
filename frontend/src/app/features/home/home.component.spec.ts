@@ -37,12 +37,12 @@ describe('HomeComponent (FutureTech introduction)', () => {
     expect(titles).toEqual(['Artificial Intelligence', 'Technology & Hardware', 'Innovation & Research']);
   });
 
-  it('introduces ForgeAI with a button into the builder and the desktop slideshow', () => {
+  it('introduces ForgeAI with a button into the builder and the slideshow of shared builds', () => {
     const page = render();
 
     expect(page.querySelector('.forge h2')?.textContent).toContain('Build smarter. Build better.');
     expect(page.querySelector('.forge a[href="/build"]')?.textContent?.trim()).toBe('Start building');
-    expect(page.querySelector('.forge app-desktop-showcase')).not.toBeNull();
+    expect(page.querySelector('.forge app-model-showcase')).not.toBeNull();
   });
 
   it('explains how ForgeAI works in three numbered steps', () => {

@@ -270,4 +270,24 @@ Its main feature is **ForgeAI**, a PC-building engine.
   Shop: the big banner is gone, a slim header instead. New pages `/about` (only true facts, no invented
   history) and `/contact` (`CONTACT.email` is a PLACEHOLDER until the owner gives the real details).
   Shared global styles: `.ft-eyebrow`, `.ft-page-header`, `.ft-card`, `.ft-page-body`. Tests: 29.
+- Decided 2026-12-02 (user): shop category "ForgeAI Models" = builds users made with ForgeAI and chose to share.
+  When saving, the owner picks Private (default, not shown), Share anonymously ("a FutureTech customer") or
+  Share with my name (first name + last initial, never the email). Shoppers can add all its parts to the cart,
+  or open a copy in the builder to change it. "Desktops" = brand pre-built PCs only (Dell, HP, Lenovo...; user
+  corrected 2026-12-02); the FutureTech Forge desktops were demo data and became shared ForgeAI models.
+  Plan: B9 backend (visibility on saved builds, public models API), list in the shop (F2), cart button (F3),
+  save dialog + open in builder (F5).
+- 2026-12-02: B9 done (ForgeAI Models). Migration V8: `saved_builds.visibility` (PRIVATE default / ANONYMOUS / NAMED)
+  + `shared_at`; 16 brand pre-built desktops (Dell, Alienware, HP, Lenovo, ASUS, MSI, Acer, Apple, Corsair,
+  CyberPowerPC; realistic demo specs and prices, FT-DESK-006..021); the 5 FutureTech Forge desktop products
+  hidden (an old order has one) and re-created as shared AI builds of the demo customers (parts checked:
+  compatible, complete, no warnings). Catalog: 171 active products.
+  - `SaveBuildRequest.visibility` (missing: PRIVATE on save, unchanged on update). Sharing needs a compatible,
+    complete build (400 on `visibility`), also when a shared build's parts change.
+  - `GET /api/models` (paged, newest shared first) and `GET /api/models/{id}`, open to guests (`ForgeModelService`):
+    author "a FutureTech customer" or "Sara M.", never the email; `available` = every part sold and in stock;
+    private builds 404. Page of ids first, then the builds with parts (no in-memory paging).
+  - Frontend: shop tab "ForgeAI Models" (after Desktops, orange) = `ForgeModelsComponent` (cards, See parts;
+    cart and builder buttons disabled until F3/F5). The home slideshow now shows shared ForgeAI builds
+    (`ModelShowcaseComponent`). Tests: backend 370, frontend 32.
 - Next: F1 login & accounts.

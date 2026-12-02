@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
-import { DesktopShowcaseComponent } from './desktop-showcase.component';
+import { ModelShowcaseComponent } from './model-showcase.component';
 
 export interface Activity {
   icon: string;
@@ -49,7 +49,7 @@ export const FORGE_STEPS: Activity[] = [
 /** The FutureTech introduction page: who we are, what we do, and our project ForgeAI. */
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, MatButtonModule, MatIconModule, DesktopShowcaseComponent],
+  imports: [RouterLink, MatButtonModule, MatIconModule, ModelShowcaseComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })

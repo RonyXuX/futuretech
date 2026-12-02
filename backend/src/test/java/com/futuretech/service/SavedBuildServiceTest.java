@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -35,6 +36,7 @@ import com.futuretech.entity.Product;
 import com.futuretech.entity.SavedBuild;
 import com.futuretech.entity.User;
 import com.futuretech.entity.enums.BuildSource;
+import com.futuretech.entity.enums.BuildVisibility;
 import com.futuretech.entity.enums.ProductType;
 import com.futuretech.exception.ConflictException;
 import com.futuretech.exception.InvalidInputException;
@@ -98,7 +100,7 @@ class SavedBuildServiceTest {
         when(compatibilityService.check(any())).thenReturn(report());
 
         service.saveBuild(USER_ID, new SaveBuildRequest("ForgeAI pick", "gaming", null,
-                List.of(new Item(1L, 1)), BuildSource.AI));
+                List.of(new Item(1L, 1)), BuildSource.AI, null));
 
         ArgumentCaptor<SavedBuild> saved = ArgumentCaptor.forClass(SavedBuild.class);
         verify(buildRepository).save(saved.capture());
@@ -196,6 +198,80 @@ class SavedBuildServiceTest {
         verifyNoInteractions(compatibilityService);
     }
 
+    // ---------- sharing in the shop (ForgeAI Models) ----------
+
+    @Test
+    void save_isPrivate_unlessTheOwnerSharesIt() {
+        when(buildRepository.countByUserId(USER_ID)).thenReturn(0L);
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));
+        givenProducts(cpu);
+        when(compatibilityService.check(any())).thenReturn(report());
+
+        service.saveBuild(USER_ID, request("Draft", null, new Item(1L, 1)));
+
+        ArgumentCaptor<SavedBuild> saved = ArgumentCaptor.forClass(SavedBuild.class);
+        verify(buildRepository).save(saved.capture());
+        assertThat(saved.getValue().getVisibility()).isEqualTo(BuildVisibility.PRIVATE);
+        assertThat(saved.getValue().getSharedAt()).isNull();
+    }
+
+    @Test
+    void save_aCompleteCompatibleBuild_canBeSharedWithTheOwnersName() {
+        when(buildRepository.countByUserId(USER_ID)).thenReturn(0L);
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));
+        givenProducts(cpu);
+        when(compatibilityService.check(any())).thenReturn(completeReport());
+
+        SavedBuildDto result = service.saveBuild(USER_ID, shared("Show-off", BuildVisibility.NAMED));
+
+        ArgumentCaptor<SavedBuild> saved = ArgumentCaptor.forClass(SavedBuild.class);
+        verify(buildRepository).save(saved.capture());
+        assertThat(saved.getValue().getVisibility()).isEqualTo(BuildVisibility.NAMED);
+        assertThat(saved.getValue().getSharedAt()).isNotNull();
+        assertThat(result.visibility()).isEqualTo(BuildVisibility.NAMED);
+    }
+
+    @Test
+    void anIncompleteOrIncompatibleBuild_cannotBeShared() {
+        when(buildRepository.countByUserId(USER_ID)).thenReturn(0L);
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));
+        when(compatibilityService.check(any())).thenReturn(report());   // compatible but not complete
+        SaveBuildRequest request = shared("Half a PC", BuildVisibility.ANONYMOUS);
+
+        assertThatThrownBy(() -> service.saveBuild(USER_ID, request))
+                .isInstanceOfSatisfying(InvalidInputException.class,
+                        e -> assertThat(e.getField()).isEqualTo("visibility"));
+        verify(buildRepository, never()).save(any());
+    }
+
+    @Test
+    void update_withoutAVisibility_keepsItShared_butOnlyIfTheNewPartsStillWork() {
+        SavedBuild build = build(10L, BuildSource.AI, item(cpu, 1));
+        build.setVisibility(BuildVisibility.ANONYMOUS);
+        when(buildRepository.findByIdAndUserId(10L, USER_ID)).thenReturn(Optional.of(build));
+        when(compatibilityService.check(any())).thenReturn(report());   // the new parts make it incomplete
+        SaveBuildRequest request = request("Changed", null, new Item(2L, 1));
+
+        assertThatThrownBy(() -> service.updateBuild(USER_ID, 10L, request))
+                .isInstanceOf(InvalidInputException.class);
+    }
+
+    @Test
+    void update_makingItPrivate_takesItOutOfTheShop() {
+        SavedBuild build = build(10L, BuildSource.AI, item(cpu, 1));
+        build.setVisibility(BuildVisibility.NAMED);
+        build.setSharedAt(LocalDateTime.now());
+        when(buildRepository.findByIdAndUserId(10L, USER_ID)).thenReturn(Optional.of(build));
+        givenProducts(cpu);
+        when(compatibilityService.check(any())).thenReturn(report());
+
+        service.updateBuild(USER_ID, 10L, new SaveBuildRequest("Mine again", null, null,
+                new ArrayList<>(List.of(new Item(1L, 1))), null, BuildVisibility.PRIVATE));
+
+        assertThat(build.getVisibility()).isEqualTo(BuildVisibility.PRIVATE);
+        assertThat(build.getSharedAt()).isNull();
+    }
+
     // ---------- delete ----------
 
     @Test
@@ -226,11 +302,19 @@ class SavedBuildServiceTest {
     }
 
     private static SaveBuildRequest request(String name, String useCase, Item... items) {
-        return new SaveBuildRequest(name, useCase, null, new ArrayList<>(List.of(items)), null);
+        return new SaveBuildRequest(name, useCase, null, new ArrayList<>(List.of(items)), null, null);
+    }
+
+    private static SaveBuildRequest shared(String name, BuildVisibility visibility) {
+        return new SaveBuildRequest(name, null, null, new ArrayList<>(List.of(new Item(1L, 1))), null, visibility);
     }
 
     private static CompatibilityReport report() {
         return new CompatibilityReport(true, false, List.of(), List.of(), List.of(), null, BigDecimal.ZERO);
+    }
+
+    private static CompatibilityReport completeReport() {
+        return new CompatibilityReport(true, true, List.of(), List.of(), List.of(), 400, BigDecimal.ZERO);
     }
 
     private static User user() {
