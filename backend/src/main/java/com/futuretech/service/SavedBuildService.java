@@ -106,7 +106,7 @@ public class SavedBuildService {
 
     private static void copyFields(SaveBuildRequest request, SavedBuild build) {
         build.setName(request.name().trim());
-        build.setUseCase(request.useCase() == null || request.useCase().isBlank() ? null : request.useCase().trim());
+        build.setUseCase(Text.trimToNull(request.useCase()));
         build.setBudget(request.budget());
     }
 

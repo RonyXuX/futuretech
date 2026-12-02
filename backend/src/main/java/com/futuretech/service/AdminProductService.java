@@ -186,8 +186,8 @@ public class AdminProductService {
         product.setSku(sku);
         product.setName(request.name().trim());
         product.setBrand(request.brand().trim());
-        product.setDescription(blankToNull(request.description()));
-        product.setImageUrl(blankToNull(request.imageUrl()));
+        product.setDescription(Text.trimToNull(request.description()));
+        product.setImageUrl(Text.trimToNull(request.imageUrl()));
         product.setPrice(request.price());
         product.setStockQuantity(request.stockQuantity());
         product.setCategory(category);
@@ -212,9 +212,5 @@ public class AdminProductService {
 
     private static ConflictException skuTaken(String sku) {
         return new ConflictException("Another product already uses SKU " + sku + ".");
-    }
-
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
     }
 }

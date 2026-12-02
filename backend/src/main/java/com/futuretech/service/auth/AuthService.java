@@ -19,6 +19,7 @@ import com.futuretech.entity.User;
 import com.futuretech.entity.enums.Role;
 import com.futuretech.exception.AuthException;
 import com.futuretech.repository.UserRepository;
+import com.futuretech.service.Text;
 
 @Service
 public class AuthService {
@@ -63,7 +64,7 @@ public class AuthService {
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         user.setFirstName(request.firstName().trim());
         user.setLastName(request.lastName().trim());
-        user.setPhone(request.phone() == null || request.phone().isBlank() ? null : request.phone().trim());
+        user.setPhone(Text.trimToNull(request.phone()));
         user.setRole(Role.CUSTOMER);
         try {
             userRepository.saveAndFlush(user);

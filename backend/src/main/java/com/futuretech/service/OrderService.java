@@ -187,7 +187,8 @@ public class OrderService {
         return warranties.stream().collect(Collectors.toMap(w -> w.getOrderItem().getId(), Function.identity()));
     }
 
-    private static ResourceNotFoundException orderNotFound(Long orderId) {
+    /** Also used by AdminOrderService, so both answer a missing order the same way. */
+    static ResourceNotFoundException orderNotFound(Long orderId) {
         return new ResourceNotFoundException("Order " + orderId + " not found");
     }
 }

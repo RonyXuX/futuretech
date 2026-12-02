@@ -37,7 +37,7 @@ public class UserService {
         User user = load(id);
         user.setFirstName(request.firstName().trim());
         user.setLastName(request.lastName().trim());
-        user.setPhone(request.phone() == null || request.phone().isBlank() ? null : request.phone().trim());
+        user.setPhone(Text.trimToNull(request.phone()));
         return UserDto.from(user);  // saved by dirty checking at commit
     }
 
