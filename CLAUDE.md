@@ -94,7 +94,7 @@ Its main feature is **ForgeAI**, a PC-building engine.
 (Update this section after each session.)
 
 - Phase: 1 done; database complete (2026-11-13)
-- Done: Spring Boot 4.1.2 backend (package `com.futuretech`, Lombok getters/setters
+- Done: Spring Boot 4.1.3 backend (upgraded from 4.1.2 on 2026-12-02) (package `com.futuretech`, Lombok getters/setters
   only), PostgreSQL 18 via env vars (`DB_PASSWORD` required), `GET /api/health`.
   Flyway migrations:
   - V1 schema (16 tables)
