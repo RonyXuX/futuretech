@@ -290,4 +290,9 @@ Its main feature is **ForgeAI**, a PC-building engine.
   - Frontend: shop tab "ForgeAI Models" (after Desktops, orange) = `ForgeModelsComponent` (cards, See parts;
     cart and builder buttons disabled until F3/F5). The home slideshow now shows shared ForgeAI builds
     (`ModelShowcaseComponent`). Tests: backend 370, frontend 32.
+- Decided 2026-12-02 (user): privacy wording must be exact. Gemini (free tier; Google may use requests to
+  improve its products) receives the catalog and the request text (budget, use case, typed wishes, build parts),
+  never name, email, address or orders. About Us says so ("Your privacy, respected"). F6 TODO: under the
+  recommendation form's wishes box show "Sent to Google Gemini to suggest a build. Don't include personal
+  details."
 - Next: F1 login & accounts.

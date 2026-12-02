@@ -41,8 +41,10 @@ export const PRINCIPLES: Point[] = [
   },
   {
     icon: 'lock',
-    title: 'Your data stays yours',
-    text: 'The AI only sees our catalog and what you ask for, never your name, address or orders.',
+    // exact on purpose: Gemini (free tier) gets the catalog and the request text, and Google may use it
+    title: 'Your privacy, respected',
+    text: 'ForgeAI is powered by Google Gemini. It only receives our catalog and what you type in your request, '
+      + 'never your name, address or orders from your account. Please don\'t type personal details in your request.',
   },
 ];
 
