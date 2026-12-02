@@ -34,6 +34,7 @@ const FALLBACK_MESSAGES: Record<number, string> = {
 
 const SERVER_ERROR = 'Something went wrong on our side. Please try again.';
 const NO_CONNECTION = "Can't reach FutureTech right now. Check your connection and try again.";
+const SERVER_UNREACHABLE = 'FutureTech is not available right now. Please try again in a few minutes.';
 
 export function toApiError(response: HttpErrorResponse): ApiError {
   const body = isProblemDetail(response.error) ? response.error : {};
@@ -54,6 +55,10 @@ export function isApiError(value: unknown): value is ApiError {
 function messageFor(status: number, body: ProblemDetail): string {
   if (status === 0) {
     return NO_CONNECTION;
+  }
+  // 502/504 come from the proxy in front of the backend: the backend itself is down or not answering
+  if (status === 502 || status === 504) {
+    return SERVER_UNREACHABLE;
   }
   // The backend writes its messages for customers, except a 5xx, which never explains our internals
   if (status >= 500 && status !== 503) {

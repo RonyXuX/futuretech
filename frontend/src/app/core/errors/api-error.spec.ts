@@ -37,6 +37,13 @@ describe('toApiError', () => {
       .toBe('Something went wrong on our side. Please try again.');
   });
 
+  it('a 502 or 504 from the proxy: the server is down, not "something went wrong"', () => {
+    for (const status of [502, 504]) {
+      expect(toApiError(response(status, 'Bad Gateway')).message)
+        .toBe('FutureTech is not available right now. Please try again in a few minutes.');
+    }
+  });
+
   it('shows the 503 message, because ForgeAI explains its fallback there', () => {
     expect(toApiError(response(503, { detail: 'ForgeAI is unavailable right now.' })).message)
       .toBe('ForgeAI is unavailable right now.');
