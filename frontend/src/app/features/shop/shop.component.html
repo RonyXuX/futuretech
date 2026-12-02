@@ -1,24 +1,19 @@
-<section class="hero">
-  <!-- The banner already says it; the heading is for screen readers and search engines -->
-  <h1 class="visually-hidden">FutureTech Store: shop, build, upgrade</h1>
-  <img class="banner" src="images/futuretech-banner-1200.jpg" alt="FutureTech Store. Shop, build, upgrade."
-       width="1200" height="675">
-  <p>Laptops, prebuilt desktops, accessories and individual components, all in one place.</p>
-  <div class="actions">
-    <a class="cta" routerLink="/shop" fragment="shop" queryParamsHandling="preserve">Browse the store</a>
-    <a class="cta cta-forge" routerLink="/build">
-      <img src="images/forgeai-logo-64.png" alt="" width="24" height="24"> Build with ForgeAI
+<!-- A slim header in the page's own colors instead of a big banner, so the products come first -->
+<header class="ft-page-header">
+  <div class="ft-page-header-inner">
+    <div>
+      <p class="ft-eyebrow">FutureTech Store</p>
+      <h1>Shop</h1>
+      <p class="ft-page-intro">Laptops, pre-built desktops, PC parts and accessories, all in one place.</p>
+    </div>
+    <a class="forge-cta" routerLink="/build">
+      <img src="images/forgeai-logo-64.png" alt="" width="24" height="24"> Build your own with ForgeAI
     </a>
   </div>
-</section>
+</header>
 
 <main class="shop-main">
   <section class="shop" id="shop">
-    <div class="section-head">
-      <h2>Shop</h2>
-      <p>Filter by category to find what you need.</p>
-    </div>
-
     <div class="tabs" role="tablist">
       <a
         class="tab"

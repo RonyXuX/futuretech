@@ -1,71 +1,26 @@
-.hero {
-  padding: 24px 32px 56px;
-  text-align: center;
-  background:
-    radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--ft-primary) 18%, transparent), transparent 60%),
-    var(--ft-bg);
-}
-.banner {
-  display: block;
-  width: 100%;
-  max-width: 1100px;
-  height: auto;
-  margin: 0 auto 20px;
-  border-radius: var(--ft-radius);
-  // fades the banner's black edges into the page instead of showing a hard rectangle
-  mask-image: radial-gradient(ellipse at center, #000 62%, transparent 100%);
-}
-.hero p {
-  color: var(--ft-text-muted);
-  max-width: 620px;
-  margin: 0 auto 24px;
-  font-size: 1.05rem;
-}
-.actions {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.cta {
+// the door into ForgeAI already wears ForgeAI's orange
+.forge-cta {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: var(--ft-primary);
-  color: var(--ft-on-primary);
-  padding: 13px 28px;
-  border-radius: 10px;
-  font-weight: 700;
-  text-decoration: none;
-}
-.cta:hover {
-  background: var(--ft-primary-hover);
-  color: var(--ft-on-primary);
-}
-// the door into ForgeAI already wears ForgeAI's orange
-.cta-forge {
-  background: transparent;
-  color: var(--ft-text);
+  padding: 10px 18px;
   border: 1px solid var(--ft-brand-forge);
+  border-radius: 999px;
+  color: var(--ft-text);
   font-family: var(--ft-brand-forge-font);
+  font-weight: 700;
   letter-spacing: 0.04em;
+  text-decoration: none;
+  transition: background 0.2s;
 
   img {
     border-radius: 50%;
   }
 
   &:hover {
-    background: color-mix(in srgb, var(--ft-brand-forge) 15%, transparent);
     color: var(--ft-text);
+    background: color-mix(in srgb, var(--ft-brand-forge) 15%, transparent);
   }
-}
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 .shop-main {
@@ -77,15 +32,6 @@
   padding-top: 48px;
 }
 
-.section-head {
-  margin-bottom: 22px;
-}
-.section-head h2 {
-  font-size: 1.7rem;
-}
-.section-head p {
-  color: var(--ft-text-muted);
-}
 
 .tabs {
   display: flex;
@@ -238,9 +184,6 @@
 }
 
 @media (max-width: 640px) {
-  .hero {
-    padding: 56px 18px 48px;
-  }
   .shop-main {
     padding: 0 18px 80px;
   }

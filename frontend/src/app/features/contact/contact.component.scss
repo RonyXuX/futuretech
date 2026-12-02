@@ -1,0 +1,33 @@
+.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px;
+}
+
+.ft-card {
+  display: flex;
+  flex-direction: column;
+
+  p {
+    flex: 1;
+    margin-bottom: 20px;
+  }
+
+  a {
+    align-self: flex-start;
+  }
+}
+
+// the ForgeAI card keeps ForgeAI's orange
+.forge {
+  border-color: color-mix(in srgb, var(--ft-brand-forge) 35%, var(--ft-border));
+
+  > mat-icon {
+    color: var(--ft-brand-forge);
+  }
+
+  a {
+    --mat-button-outlined-label-text-color: var(--ft-brand-forge);
+    --mat-button-outlined-outline-color: var(--ft-brand-forge);
+  }
+}

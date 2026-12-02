@@ -9,16 +9,6 @@ section {
   scroll-margin-top: 72px;   // so "Explore Our Projects" doesn't hide the title under the sticky top bar
 }
 
-.eyebrow {
-  margin: 0 0 8px;
-  font-family: var(--ft-brand-store-font);
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: var(--ft-primary);
-}
-
 h2 {
   font-size: clamp(1.6rem, 3.5vw, 2.3rem);
 }
@@ -87,29 +77,9 @@ h2 {
   gap: 20px;
 }
 
+// the look comes from .ft-card (styles.scss); here only the hover lift
 .card {
-  padding: 28px;
-  border: 1px solid var(--ft-border);
-  border-radius: 14px;
-  background: var(--ft-surface);
   transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
-
-  mat-icon {
-    width: 44px;
-    height: 44px;
-    font-size: 44px;
-    color: var(--ft-primary);
-    margin-bottom: 12px;
-  }
-
-  h3 {
-    font-size: 1.1rem;
-  }
-
-  p {
-    margin: 0;
-    color: var(--ft-text-muted);
-  }
 
   &:hover {
     border-color: var(--ft-primary);
@@ -122,7 +92,7 @@ h2 {
 .forge {
   --forge: var(--ft-brand-forge);
 
-  .eyebrow {
+  .ft-eyebrow {
     color: var(--forge);
     font-family: var(--ft-brand-forge-font);
   }
@@ -160,11 +130,95 @@ h2 {
   }
 }
 
-.showcase-title {
+.sub-title {
   font-family: var(--ft-brand-forge-font);
   font-size: 1.1rem;
   color: var(--ft-text-muted);
   margin-bottom: 14px;
+}
+
+/* How ForgeAI works: three numbered steps in ForgeAI's orange */
+.steps {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 48px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 18px;
+}
+
+.step {
+  position: relative;
+  padding: 24px;
+  border: 1px solid color-mix(in srgb, var(--ft-brand-forge) 30%, var(--ft-border));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ft-brand-forge) 5%, var(--ft-surface));
+
+  mat-icon {
+    width: 36px;
+    height: 36px;
+    font-size: 36px;
+    color: var(--ft-brand-forge);
+    margin-bottom: 10px;
+  }
+
+  h4 {
+    margin: 0 0 6px;
+    font-family: var(--ft-brand-forge-font);
+    font-size: 1.05rem;
+  }
+
+  p {
+    margin: 0;
+    color: var(--ft-text-muted);
+    font-size: 0.95rem;
+  }
+}
+
+.step-number {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  font-family: var(--ft-brand-forge-font);
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+  color: color-mix(in srgb, var(--ft-brand-forge) 35%, transparent);
+}
+
+/* Closing call to action */
+.closing {
+  text-align: center;
+  padding-top: 56px;
+  padding-bottom: 88px;
+  border-top: 1px solid var(--ft-border);
+  background: radial-gradient(ellipse at 50% 100%, color-mix(in srgb, var(--ft-primary) 12%, transparent), transparent 65%);
+
+  h2 span {
+    color: var(--ft-primary);
+  }
+
+  p {
+    color: var(--ft-text-muted);
+    margin: 0 auto 28px;
+    max-width: 560px;
+  }
+
+  .actions {
+    justify-content: center;
+  }
+}
+
+.forge-button {
+  --mat-button-filled-container-color: var(--ft-brand-forge);
+  --mat-button-filled-label-text-color: #1a0a02;
+  font-family: var(--ft-brand-forge-font);
+
+  img {
+    border-radius: 50%;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
 }
 
 @keyframes float {
@@ -175,6 +229,14 @@ h2 {
 @media (prefers-reduced-motion: reduce) {
   .hero-emblem {
     animation: none;
+  }
+
+  .card {
+    transition: none;
+
+    &:hover {
+      transform: none;
+    }
   }
 }
 

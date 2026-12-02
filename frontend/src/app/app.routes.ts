@@ -9,6 +9,16 @@ export const routes: Routes = [
     loadComponent: () => import('./features/shop/shop.component').then((m) => m.ShopComponent),
     title: 'Shop | FutureTech',
   },
+  {
+    path: 'about',
+    loadComponent: () => import('./features/about/about.component').then((m) => m.AboutComponent),
+    title: 'About Us | FutureTech',
+  },
+  {
+    path: 'contact',
+    loadComponent: () => import('./features/contact/contact.component').then((m) => m.ContactComponent),
+    title: 'Contact Us | FutureTech',
+  },
   // ForgeAI pages switch the whole site to the orange ForgeAI look (ThemeService)
   {
     path: 'build',

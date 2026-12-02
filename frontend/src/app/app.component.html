@@ -5,19 +5,12 @@
   </a>
 
   <nav class="links" aria-label="Main">
-    <!-- Ignoring query params keeps "Shop" highlighted while a category filter is applied. -->
-    <a mat-button routerLink="/shop" routerLinkActive="active"
-       [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }">
-      Shop
-    </a>
-    <button mat-button [matMenuTriggerFor]="computersMenu">
-      Computers <mat-icon iconPositionEnd>expand_more</mat-icon>
-    </button>
-    <button mat-button [matMenuTriggerFor]="partsMenu">
-      PC Parts <mat-icon iconPositionEnd>expand_more</mat-icon>
-    </button>
-    @for (link of extras; track link.slug) {
-      <a mat-button routerLink="/shop" [queryParams]="categoryParams(link.slug)" fragment="shop">{{ link.label }}</a>
+    @for (link of mainLinks; track link.path) {
+      <!-- query params and #fragments are ignored, so "Shop" stays highlighted while a category is chosen -->
+      <a mat-button [routerLink]="link.path" routerLinkActive="active"
+         [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }">
+        {{ link.label }}
+      </a>
     }
   </nav>
 
@@ -33,24 +26,10 @@
   </button>
 </mat-toolbar>
 
-<mat-menu #computersMenu="matMenu">
-  @for (link of computers; track link.slug) {
-    <a mat-menu-item routerLink="/shop" [queryParams]="categoryParams(link.slug)" fragment="shop">{{ link.label }}</a>
-  }
-</mat-menu>
-
-<mat-menu #partsMenu="matMenu">
-  @for (link of pcParts; track link.slug) {
-    <a mat-menu-item routerLink="/shop" [queryParams]="categoryParams(link.slug)" fragment="shop">{{ link.label }}</a>
-  }
-</mat-menu>
-
 <!-- Small screens: the same links in one menu -->
 <mat-menu #mobileMenu="matMenu">
-  <a mat-menu-item routerLink="/">Home</a>
-  <a mat-menu-item routerLink="/shop">Shop</a>
-  @for (link of allCategories; track link.slug) {
-    <a mat-menu-item routerLink="/shop" [queryParams]="categoryParams(link.slug)" fragment="shop">{{ link.label }}</a>
+  @for (link of mainLinks; track link.path) {
+    <a mat-menu-item [routerLink]="link.path">{{ link.label }}</a>
   }
   <a mat-menu-item routerLink="/build"><mat-icon>construction</mat-icon> ForgeAI</a>
 </mat-menu>
@@ -61,6 +40,10 @@
 
 <footer class="footer">
   <span>© {{ year }} FutureTech</span>
+  @for (link of footerLinks; track link.path) {
+    <span class="dot">·</span>
+    <a [routerLink]="link.path">{{ link.label }}</a>
+  }
   <span class="dot">·</span>
   <a routerLink="/build">Build your PC with ForgeAI</a>
 </footer>

@@ -1,0 +1,54 @@
+section {
+  margin-bottom: 48px;
+}
+
+h2 {
+  font-size: 1.5rem;
+  margin-bottom: 18px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px;
+}
+
+// ForgeAI keeps its orange on the green page, like on the home page
+.forge {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  padding: 28px;
+  border: 1px solid color-mix(in srgb, var(--ft-brand-forge) 35%, var(--ft-border));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--ft-brand-forge) 6%, var(--ft-surface));
+
+  img {
+    flex: none;
+    border-radius: 18px;
+  }
+
+  h2 {
+    font-family: var(--ft-brand-forge-font);
+    margin-bottom: 8px;
+  }
+
+  p {
+    color: var(--ft-text-muted);
+    margin: 0 0 16px;
+  }
+
+  a {
+    --mat-button-outlined-label-text-color: var(--ft-brand-forge);
+    --mat-button-outlined-outline-color: var(--ft-brand-forge);
+  }
+
+  @media (max-width: 640px) {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+.contact-line {
+  color: var(--ft-text-muted);
+}

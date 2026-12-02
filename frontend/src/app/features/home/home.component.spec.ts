@@ -44,4 +44,21 @@ describe('HomeComponent (FutureTech introduction)', () => {
     expect(page.querySelector('.forge a[href="/build"]')?.textContent?.trim()).toBe('Start building');
     expect(page.querySelector('.forge app-desktop-showcase')).not.toBeNull();
   });
+
+  it('explains how ForgeAI works in three numbered steps', () => {
+    const page = render();
+
+    const steps = Array.from(page.querySelectorAll('.forge .steps .step'));
+    expect(steps.map((s) => s.querySelector('h4')?.textContent?.trim()))
+      .toEqual(['Pick your parts', 'Instant compatibility check', 'Save or upgrade, smartly']);
+    expect(steps.map((s) => s.querySelector('.step-number')?.textContent?.trim())).toEqual(['1', '2', '3']);
+  });
+
+  it('ends with a call to action: ForgeAI or the store', () => {
+    const page = render();
+
+    const links = Array.from(page.querySelectorAll<HTMLAnchorElement>('.closing .actions a'));
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/build', '/shop']);
+    expect(links.map((a) => a.textContent?.trim())).toEqual(['Start with ForgeAI', 'Browse the store']);
+  });
 });

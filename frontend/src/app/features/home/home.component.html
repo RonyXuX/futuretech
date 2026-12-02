@@ -1,6 +1,6 @@
 <section class="hero">
   <div class="hero-text">
-    <p class="eyebrow">FutureTech</p>
+    <p class="ft-eyebrow">FutureTech</p>
     <h1>Bringing tomorrow's <span>ideas to life</span></h1>
     <p class="lead">
       FutureTech is an innovation-driven technology brand focused on developing intelligent solutions,
@@ -18,7 +18,7 @@
   <h2>What We Do</h2>
   <div class="cards">
     @for (activity of activities; track activity.title) {
-      <article class="card">
+      <article class="card ft-card">
         <mat-icon>{{ activity.icon }}</mat-icon>
         <h3>{{ activity.title }}</h3>
         <p>{{ activity.text }}</p>
@@ -32,7 +32,7 @@
   <div class="forge-intro">
     <img src="images/forgeai-logo-256.png" alt="ForgeAI" width="140" height="140">
     <div>
-      <p class="eyebrow">Our project</p>
+      <p class="ft-eyebrow">Our project</p>
       <h2>ForgeAI: <span>Build smarter. Build better.</span></h2>
       <p>
         An intelligent PC-building platform designed to help users discover components, build custom
@@ -42,6 +42,29 @@
     </div>
   </div>
 
-  <h3 class="showcase-title">FutureTech Forge desktops</h3>
+  <h3 class="sub-title">How ForgeAI works</h3>
+  <ol class="steps">
+    @for (step of forgeSteps; track step.title; let i = $index) {
+      <li class="step">
+        <span class="step-number">{{ i + 1 }}</span>
+        <mat-icon>{{ step.icon }}</mat-icon>
+        <h4>{{ step.title }}</h4>
+        <p>{{ step.text }}</p>
+      </li>
+    }
+  </ol>
+
+  <h3 class="sub-title">FutureTech Forge desktops</h3>
   <app-desktop-showcase />
+</section>
+
+<section class="closing">
+  <h2>Ready to <span>build</span>?</h2>
+  <p>Start your own PC with ForgeAI, or find a laptop, desktop or part in the store.</p>
+  <div class="actions">
+    <a mat-flat-button class="forge-button" routerLink="/build">
+      <img src="images/forgeai-logo-64.png" alt="" width="24" height="24"> Start with ForgeAI
+    </a>
+    <a mat-stroked-button routerLink="/shop">Browse the store</a>
+  </div>
 </section>

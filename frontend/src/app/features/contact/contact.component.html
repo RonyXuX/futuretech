@@ -1,0 +1,34 @@
+<header class="ft-page-header">
+  <div class="ft-page-header-inner">
+    <div>
+      <p class="ft-eyebrow">Contact us</p>
+      <h1>Get in touch</h1>
+      <p class="ft-page-intro">Questions about a product, an order or a build? We're happy to help.</p>
+    </div>
+  </div>
+</header>
+
+<div class="ft-page-body">
+  <div class="options">
+    <article class="ft-card">
+      <mat-icon>mail</mat-icon>
+      <h3>Email us</h3>
+      <p>For anything about products, orders or warranties.</p>
+      <a mat-flat-button [href]="'mailto:' + contact.email">{{ contact.email }}</a>
+    </article>
+
+    <article class="ft-card forge">
+      <mat-icon>construction</mat-icon>
+      <h3>Help with a build</h3>
+      <p>Not sure which parts work together? ForgeAI checks every part and suggests where to save or upgrade.</p>
+      <a mat-stroked-button routerLink="/build">Ask ForgeAI</a>
+    </article>
+
+    <article class="ft-card">
+      <mat-icon>storefront</mat-icon>
+      <h3>Looking for something?</h3>
+      <p>Browse laptops, desktops, PC parts and accessories, with live stock.</p>
+      <a mat-stroked-button routerLink="/shop">Go to the shop</a>
+    </article>
+  </div>
+</div>

@@ -28,6 +28,24 @@ export const ACTIVITIES: Activity[] = [
   },
 ];
 
+export const FORGE_STEPS: Activity[] = [
+  {
+    icon: 'inventory_2',
+    title: 'Pick your parts',
+    text: 'Choose a processor, graphics card, memory and the rest from our catalog, or let ForgeAI suggest a build for your budget.',
+  },
+  {
+    icon: 'verified',
+    title: 'Instant compatibility check',
+    text: 'Every part is checked against the others as you go: socket, memory type, case size, power and cooling.',
+  },
+  {
+    icon: 'auto_awesome',
+    title: 'Save or upgrade, smartly',
+    text: 'ForgeAI shows where you can save with almost no loss in speed, and where a little more buys a lot more.',
+  },
+];
+
 /** The FutureTech introduction page: who we are, what we do, and our project ForgeAI. */
 @Component({
   selector: 'app-home',
@@ -37,4 +55,5 @@ export const ACTIVITIES: Activity[] = [
 })
 export class HomeComponent {
   readonly activities = ACTIVITIES;
+  readonly forgeSteps = FORGE_STEPS;
 }

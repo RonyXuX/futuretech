@@ -10,29 +10,15 @@ import { ThemeService, themeOf } from './core/theme/theme.service';
 
 export interface NavLink {
   label: string;
-  slug: string;
+  path: string;
 }
 
-// Matches the category slugs in the database (V2). Grouped so twelve categories fit in one bar.
-export const COMPUTERS: NavLink[] = [
-  { label: 'Laptops', slug: 'laptops' },
-  { label: 'Desktops', slug: 'desktops' },
-];
-
-export const PC_PARTS: NavLink[] = [
-  { label: 'Processors', slug: 'processors' },
-  { label: 'Motherboards', slug: 'motherboards' },
-  { label: 'Memory', slug: 'memory' },
-  { label: 'Graphics Cards', slug: 'graphics-cards' },
-  { label: 'Storage', slug: 'storage' },
-  { label: 'Power Supplies', slug: 'power-supplies' },
-  { label: 'Cases', slug: 'cases' },
-  { label: 'CPU Coolers', slug: 'cpu-coolers' },
-];
-
-export const EXTRAS: NavLink[] = [
-  { label: 'Peripherals', slug: 'peripherals' },
-  { label: 'Accessories', slug: 'accessories' },
+// ForgeAI has its own button at the end of the bar; the shop's categories are on the shop page itself
+export const MAIN_LINKS: NavLink[] = [
+  { label: 'Home', path: '/' },
+  { label: 'Shop', path: '/shop' },
+  { label: 'About Us', path: '/about' },
+  { label: 'Contact Us', path: '/contact' },
 ];
 
 /** The layout around every page: top bar, the page itself, footer. */
@@ -47,10 +33,8 @@ export class AppComponent {
   private readonly router = inject(Router);
   readonly theme = inject(ThemeService);
 
-  readonly computers = COMPUTERS;
-  readonly pcParts = PC_PARTS;
-  readonly extras = EXTRAS;
-  readonly allCategories = [...COMPUTERS, ...PC_PARTS, ...EXTRAS];
+  readonly mainLinks = MAIN_LINKS;
+  readonly footerLinks = MAIN_LINKS.filter((link) => link.path !== '/');
   readonly year = new Date().getFullYear();
 
   constructor() {
@@ -58,10 +42,5 @@ export class AppComponent {
     this.router.events
       .pipe(filter((event) => event instanceof NavigationEnd), takeUntilDestroyed())
       .subscribe(() => this.theme.set(themeOf(this.router.routerState.snapshot.root)));
-  }
-
-  // null removes ?page, so changing category always starts on page 1
-  categoryParams(slug: string) {
-    return { category: slug, page: null };
   }
 }

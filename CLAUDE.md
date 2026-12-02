@@ -265,4 +265,9 @@ Its main feature is **ForgeAI**, a PC-building engine.
     loading fails). No product photos exist yet (slides show an icon).
   - Decided: user approves any extra home sections first. Shop and ForgeAI pages are lazy-loaded; initial
     bundle ~503 kB (mostly Material), warning budget raised to 650 kB. Tests: 26.
+- 2026-12-02 (user): top bar = logo, Home, Shop, About Us, Contact Us, then the ForgeAI button; the categories
+  are only on the shop page (its tabs). Home got "How ForgeAI works" (3 steps) and a closing call to action.
+  Shop: the big banner is gone, a slim header instead. New pages `/about` (only true facts, no invented
+  history) and `/contact` (`CONTACT.email` is a PLACEHOLDER until the owner gives the real details).
+  Shared global styles: `.ft-eyebrow`, `.ft-page-header`, `.ft-card`, `.ft-page-body`. Tests: 29.
 - Next: F1 login & accounts.

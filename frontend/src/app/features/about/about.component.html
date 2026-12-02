@@ -1,0 +1,55 @@
+<header class="ft-page-header">
+  <div class="ft-page-header-inner">
+    <div>
+      <p class="ft-eyebrow">About us</p>
+      <h1>About FutureTech</h1>
+      <p class="ft-page-intro">
+        FutureTech is an innovation-driven technology brand focused on developing intelligent solutions,
+        digital experiences, and tools that bring tomorrow's ideas to life.
+      </p>
+    </div>
+  </div>
+</header>
+
+<div class="ft-page-body">
+  <section>
+    <h2>What we offer</h2>
+    <div class="grid">
+      @for (point of offers; track point.title) {
+        <article class="ft-card">
+          <mat-icon>{{ point.icon }}</mat-icon>
+          <h3>{{ point.title }}</h3>
+          <p>{{ point.text }}</p>
+        </article>
+      }
+    </div>
+  </section>
+
+  <section class="forge">
+    <img src="images/forgeai-logo-256.png" alt="ForgeAI" width="120" height="120">
+    <div>
+      <h2>ForgeAI, our project</h2>
+      <p>
+        ForgeAI is our intelligent PC-building platform. It helps you discover components, put together your own
+        configuration, and check that every part works with the others. Ask it for a build for your budget, or
+        build your own and let it suggest where to save and where to upgrade.
+      </p>
+      <a mat-stroked-button routerLink="/build">Try ForgeAI</a>
+    </div>
+  </section>
+
+  <section>
+    <h2>How we work</h2>
+    <div class="grid">
+      @for (point of principles; track point.title) {
+        <article class="ft-card">
+          <mat-icon>{{ point.icon }}</mat-icon>
+          <h3>{{ point.title }}</h3>
+          <p>{{ point.text }}</p>
+        </article>
+      }
+    </div>
+  </section>
+
+  <p class="contact-line">Questions? <a routerLink="/contact">Contact us</a>.</p>
+</div>
