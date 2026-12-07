@@ -370,7 +370,8 @@ Content-Type: application/json
 
 {
   "items": [ { "productId": 2, "quantity": 1 } ],
-  "shipping": { "fullName": "Lina Haddad", "address": "12 Hamra Street", "city": "Beirut", "phone": "+961 70 000 001" }
+  "shipping": { "fullName": "Lina Haddad", "address": "12 Hamra Street", "city": "Beirut", "phone": "+961 70 000 001" },
+  "payment": { "cardNumber": "4242 4242 4242 4242", "expiry": "12/30", "cvc": "123" }
 }
 
 ### All orders, newest first (add &status=PLACED, SHIPPED, DELIVERED or CANCELLED to filter)

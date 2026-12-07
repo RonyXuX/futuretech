@@ -8,7 +8,8 @@ import { AuthService } from '../../core/auth/auth.service';
 import { CartService } from '../../core/cart/cart.service';
 import { errorInterceptor } from '../../core/errors/error.interceptor';
 import { User } from '../../core/models/auth';
-import { CheckoutComponent, DEMO_CARD, notExpired } from './checkout.component';
+import { cardNumber, notExpired, passesLuhn } from './card-checks';
+import { CheckoutComponent, DEMO_CARD } from './checkout.component';
 import { FormControl } from '@angular/forms';
 
 const USER: User = { id: 4, email: 'sara@example.com', firstName: 'Sara', lastName: 'Mansour', phone: '+961 70 123 456',
@@ -71,7 +72,7 @@ describe('CheckoutComponent (/checkout)', () => {
     expect(component.card.valid).toBe(true);
   });
 
-  it('sends only the items and the trimmed address (no prices, no card), then empties the cart and opens the order', () => {
+  it('sends the items, the trimmed address and the card to check (no prices, no name on card), then empties the cart and opens the order', () => {
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
     fillAddress();
@@ -83,8 +84,9 @@ describe('CheckoutComponent (/checkout)', () => {
     expect(request.request.body).toEqual({
       items: [{ productId: 3, quantity: 1 }, { productId: 9, quantity: 2 }],
       shipping: { fullName: 'Sara Mansour', address: '12 Hamra Street', city: 'Beirut', phone: '+961 70 123 456' },
+      payment: { cardNumber: '4242 4242 4242 4242', expiry: '12/30', cvc: '123' },
     });
-    expect(JSON.stringify(request.request.body)).not.toContain('4242');
+    expect(JSON.stringify(request.request.body)).not.toContain(DEMO_CARD.name);
     request.flush({ id: 41 });
 
     expect(cart.items()).toEqual([]);
@@ -120,6 +122,57 @@ describe('CheckoutComponent (/checkout)', () => {
 
     expect(component.shipping.controls.city.getError('server')).toBe('City is too long');
     expect(component.error()).toBeNull();
+  });
+
+  it('400 on the card: shows the server\'s message under the card field', () => {
+    fillAddress();
+    component.useDemoCard();
+
+    component.placeOrder();
+    backend.expectOne('/api/orders').flush(
+      { status: 400, detail: 'Some fields are invalid.', errors: { 'payment.cardNumber': 'is not a valid card number' } },
+      { status: 400, statusText: 'Bad Request' });
+    fixture.detectChanges();
+
+    expect(component.card.controls.number.getError('server')).toBe('is not a valid card number');
+    expect(page().querySelector('mat-error')?.textContent).toContain('is not a valid card number');
+  });
+
+  it('a number that fails Luhn is caught before anything is sent', () => {
+    fillAddress();
+    component.useDemoCard();
+    component.card.controls.number.setValue('4242 4242 4242 4241');
+
+    component.placeOrder();
+    fixture.detectChanges();
+
+    backend.expectNone('/api/orders');
+    expect(page().querySelector('mat-error')?.textContent).toContain("This card number isn't valid");
+  });
+});
+
+describe('cardNumber (Luhn)', () => {
+  const check = (value: string) => cardNumber(new FormControl(value));
+
+  it('accepts well-known test numbers, with or without spaces or dashes', () => {
+    for (const n of ['4242424242424242', '4242 4242 4242 4242', '4111-1111-1111-1111', '4222222222222',
+      '5555555555554444', '378282246310005']) {
+      expect(check(n), n).toBeNull();
+    }
+  });
+
+  it('refuses a wrong checksum, the wrong length or letters', () => {
+    expect(check('4242424242424241')).toEqual({ luhn: true });   // last digit mistyped
+    expect(check('4242424242424224')).toEqual({ luhn: true });   // two neighbours swapped
+    expect(check('424242424242')).toEqual({ format: true });     // 12 digits
+    expect(check('42424242424242424242')).toEqual({ format: true });
+    expect(check('4242 4242 4242 424a')).toEqual({ format: true });
+    expect(check('')).toBeNull();   // "required" reports the empty field
+  });
+
+  it('passesLuhn: the classic worked example', () => {
+    expect(passesLuhn('79927398713')).toBe(true);
+    expect(passesLuhn('79927398710')).toBe(false);
   });
 });
 

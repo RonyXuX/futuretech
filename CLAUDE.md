@@ -349,11 +349,17 @@ Its main feature is **ForgeAI**, a PC-building engine.
   - `/cart`: on open, each product is fetched again: new price -> updated + "Price changed from"; not enough stock or
     404 (no longer sold) -> marked and checkout disabled until fixed; "+" stops at the stock. Points = floor(total).
   - `/checkout` (authGuard: a guest logs in and comes back): shipping prefilled with name + phone; the request has
-    only items + trimmed shipping (no prices, no card). Decided (user): FAKE card form for realism, never sent or
-    saved, autocomplete off, demo note, "Use demo card" (4242...). 409 = keeps the cart and lists the problems;
+    items + trimmed shipping + payment (no prices). Decided (user): FAKE card form for realism, autocomplete off,
+    demo note, "Use demo card" (4242...).
+  - Decided 2026-12-08 (user): the card is format-checked on BOTH sides. `POST /api/orders` requires
+    `payment {cardNumber, expiry, cvc}`: `@CardNumber` (13-19 digits, spaces/dashes ok, Luhn), `@CardExpiry` (MM/YY,
+    not past), CVC 3-4 digits; 400 on `payment.x`. Name on card is not sent. The server never saves or logs it
+    (`OrderService` ignores it, `Payment.toString()` hidden). Frontend `features/checkout/card-checks.ts` same rules.
+  - `spring.mvc.log-resolved-exception=false`: DevTools had Spring log refused requests WITH rejected values
+    (weak passwords, card numbers). Verified 2026-12-08: neither appears in the log now. 409 = keeps the cart and lists the problems;
     400 `shipping.x` field errors shown on the field. Success: cart cleared, `AuthService.reloadUser()` (points), then the order page.
   - `/orders/:id?placed=true` (authGuard): thank-you + points, items with warranty end dates, total, address;
     someone else's order = "not found" (backend 404).
   - Tests: Node's own disabled `localStorage` hides the browser one in Vitest, so cart specs use
-    `vi.stubGlobal('localStorage', memoryStorage())` (`app/testing/memory-storage.ts`). Frontend tests: 129.
+    `vi.stubGlobal('localStorage', memoryStorage())` (`app/testing/memory-storage.ts`). Tests: frontend 134, backend 405.
 - Next: F4 my account (order history, profile, points, warranties).

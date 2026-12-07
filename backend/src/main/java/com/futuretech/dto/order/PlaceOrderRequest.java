@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /** No prices here on purpose: checkout always uses the server's current prices. */
@@ -16,7 +17,10 @@ public record PlaceOrderRequest(
         List<@Valid @NotNull CartItem> items,
 
         @NotNull @Valid
-        Shipping shipping) {
+        Shipping shipping,
+
+        @NotNull @Valid
+        Payment payment) {
 
     public record CartItem(
             @NotNull Long productId,
@@ -28,5 +32,21 @@ public record PlaceOrderRequest(
             @NotBlank @Size(max = 300) String address,
             @NotBlank @Size(max = 100) String city,
             @NotBlank @Size(max = 30) String phone) {
+    }
+
+    /**
+     * FAKE payment (no real payments in this project): only the format is checked, then it is dropped.
+     * OrderService never reads it, so it is never saved; error replies name the field but never echo the value.
+     */
+    public record Payment(
+            @NotBlank @CardNumber String cardNumber,
+            @NotBlank @CardExpiry String expiry,
+            @NotBlank @Pattern(regexp = "\\d{3,4}", message = "must be 3 or 4 digits") String cvc) {
+
+        /** Records print every field by default; this keeps card details out of any log line. */
+        @Override
+        public String toString() {
+            return "Payment[hidden]";
+        }
     }
 }

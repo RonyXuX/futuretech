@@ -1,8 +1,10 @@
 package com.futuretech.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -46,7 +48,8 @@ class OrderControllerTest {
 
     private static final String VALID_ORDER = """
             {"items": [{"productId": 1, "quantity": 2}],
-             "shipping": {"fullName": "Lina Haddad", "address": "12 Hamra Street", "city": "Beirut", "phone": "+961 70 000 001"}}""";
+             "shipping": {"fullName": "Lina Haddad", "address": "12 Hamra Street", "city": "Beirut", "phone": "+961 70 000 001"},
+             "payment": {"cardNumber": "4242 4242 4242 4242", "expiry": "12/30", "cvc": "123"}}""";
 
     @Test
     void placeOrder_withoutLogin_returns401() throws Exception {
@@ -79,12 +82,49 @@ class OrderControllerTest {
     @Test
     void placeOrder_emptyCart_returns400() throws Exception {
         String body = """
-                {"items": [], "shipping": {"fullName": "L", "address": "A", "city": "B", "phone": "1"}}""";
+                {"items": [], "shipping": {"fullName": "L", "address": "A", "city": "B", "phone": "1"},
+                 "payment": {"cardNumber": "4242424242424242", "expiry": "12/30", "cvc": "123"}}""";
 
         mockMvc.perform(post("/api/orders").with(jwt().jwt(j -> j.subject("5")))
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.items").exists());
+    }
+
+    @Test
+    void placeOrder_cardFailsLuhn_returns400WithoutEchoingTheNumber() throws Exception {
+        String body = VALID_ORDER.replace("4242 4242 4242 4242", "4242 4242 4242 4241");
+
+        String response = mockMvc.perform(post("/api/orders").with(jwt().jwt(j -> j.subject("5")))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors['payment.cardNumber']").value("is not a valid card number"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(response).doesNotContain("4241");
+        verifyNoInteractions(orderService);
+    }
+
+    @Test
+    void placeOrder_expiredCardAndBadCvc_returns400ForEachField() throws Exception {
+        String body = VALID_ORDER.replace("\"12/30\"", "\"01/20\"").replace("\"123\"", "\"12\"");
+
+        mockMvc.perform(post("/api/orders").with(jwt().jwt(j -> j.subject("5")))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors['payment.expiry']").exists())
+                .andExpect(jsonPath("$.errors['payment.cvc']").exists());
+    }
+
+    @Test
+    void placeOrder_withoutPayment_returns400() throws Exception {
+        String body = """
+                {"items": [{"productId": 1, "quantity": 2}],
+                 "shipping": {"fullName": "Lina Haddad", "address": "12 Hamra Street", "city": "Beirut", "phone": "+961"}}""";
+
+        mockMvc.perform(post("/api/orders").with(jwt().jwt(j -> j.subject("5")))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.payment").exists());
     }
 
     @Test

@@ -48,6 +48,8 @@ class OrderServiceTest {
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 13);
     private static final PlaceOrderRequest.Shipping SHIPPING =
             new PlaceOrderRequest.Shipping(" Lina Haddad ", "12 Hamra Street", "Beirut", "+961 70 000 001");
+    private static final PlaceOrderRequest.Payment PAYMENT =
+            new PlaceOrderRequest.Payment("4242 4242 4242 4242", "12/30", "123");
 
     @Mock private OrderRepository orderRepository;
     @Mock private ProductRepository productRepository;
@@ -194,7 +196,7 @@ class OrderServiceTest {
     }
 
     private static PlaceOrderRequest request(CartItem... items) {
-        return new PlaceOrderRequest(List.of(items), SHIPPING);
+        return new PlaceOrderRequest(List.of(items), SHIPPING, PAYMENT);
     }
 
     private static Product product(Long id, String name, String price, int stock, int warrantyMonths) {

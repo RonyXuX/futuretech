@@ -13,6 +13,8 @@ export interface Shipping {
 export interface PlaceOrderRequest {
   items: { productId: number; quantity: number }[];
   shipping: Shipping;
+  /** Fake card: the server checks the format (Luhn, MM/YY, CVC) and drops it, never saved. */
+  payment: { cardNumber: string; expiry: string; cvc: string };
 }
 
 export interface OrderLine {
