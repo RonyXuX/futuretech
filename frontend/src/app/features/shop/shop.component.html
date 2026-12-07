@@ -54,14 +54,10 @@
     @if (category() === forgeModels) {
       <app-forge-models [page]="page()" />
     } @else {
-      <div class="results">
-          <div class="search">
-            <mat-icon aria-hidden="true">search</mat-icon>
-            <input type="search" [formControl]="searchBox" autocomplete="off" placeholder="Search products or brands"
-                   aria-label="Search products or brands">
-          </div>
-
+      <div class="layout" [class.filters-open]="filtersOpen()">
+        <aside class="sidebar" id="shop-filters">
           <app-shop-filters
+            [categories]="categories()"
             [category]="category()"
             [brand]="brand()"
             [minPrice]="minPrice()"
@@ -69,6 +65,20 @@
             [inStock]="inStock()"
             [sort]="sort()"
             (changed)="update($event)" />
+        </aside>
+
+        <div class="results">
+          <div class="toolbar">
+            <div class="search">
+              <mat-icon aria-hidden="true">search</mat-icon>
+              <input type="search" [formControl]="searchBox" autocomplete="off" placeholder="Search products or brands"
+                     aria-label="Search products or brands">
+            </div>
+            <button type="button" class="filters-toggle" aria-controls="shop-filters"
+                    [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
+              <mat-icon>tune</mat-icon> Filters
+            </button>
+          </div>
 
           @let s = state();
           @if (s.status === 'loading') {
@@ -133,6 +143,7 @@
             }
           }
         </div>
+      </div>
     }
   </section>
 </main>

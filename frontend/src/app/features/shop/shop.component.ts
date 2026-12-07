@@ -98,6 +98,8 @@ export class ShopComponent {
   });
 
   readonly searchBox = new FormControl('', { nonNullable: true });
+  /** Narrow screens: the filter column is folded away behind a "Filters" button. */
+  readonly filtersOpen = signal(false);
 
   readonly justAdded = signal<number | null>(null);
   private addedTimer?: ReturnType<typeof setTimeout>;
@@ -135,8 +137,8 @@ export class ShopComponent {
     this.update({ search: null, brand: null, minPrice: null, maxPrice: null, inStock: null });
   }
 
-  // Changing category drops the filters that belong to the old one (its brands and prices),
-  // keeps search, stock and sort.
+  // Changing category drops the filters that belong to the old one (its brand and prices),
+  // keeps search, stock and sort. (Picking a brand from the All tab's list sets category + brand together.)
   categoryParams(slug: string | null) {
     return { category: slug, page: null, brand: null, minPrice: null, maxPrice: null };
   }

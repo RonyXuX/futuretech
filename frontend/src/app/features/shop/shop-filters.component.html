@@ -1,57 +1,89 @@
-<div class="bar" role="group" aria-label="Filters">
-  <button type="button" class="pill brand" [class.on]="brand()" [matMenuTriggerFor]="brandMenu">
-    {{ brand() ? 'Brand: ' + brand() : 'Brand' }}
-    <mat-icon>expand_more</mat-icon>
-  </button>
-  <mat-menu #brandMenu="matMenu">
-    <button mat-menu-item type="button" (click)="changed.emit({ brand: null })">
-      <mat-icon>{{ brand() ? '' : 'check' }}</mat-icon> All brands
+<div class="filters">
+  <div class="head">
+    <h2>Filters</h2>
+    @if (anyActive()) {
+      <button type="button" class="clear" (click)="clearAll()"><mat-icon>close</mat-icon> Clear all</button>
+    }
+  </div>
+
+  <section>
+    <h3>Sort by</h3>
+    <button type="button" class="pill sort" [matMenuTriggerFor]="sortMenu">
+      {{ sortLabel() }} <mat-icon>expand_more</mat-icon>
     </button>
-    @for (b of brands(); track b) {
-      <button mat-menu-item type="button" (click)="changed.emit({ brand: b })">
-        <mat-icon>{{ brand() === b ? 'check' : '' }}</mat-icon> {{ b }}
-      </button>
+    <mat-menu #sortMenu="matMenu">
+      @for (o of sortOptions; track o.value) {
+        <button mat-menu-item type="button" (click)="chooseSort(o.value)">
+          <mat-icon>{{ (sort() ?? 'NEWEST') === o.value ? 'check' : '' }}</mat-icon> {{ o.label }}
+        </button>
+      }
+    </mat-menu>
+  </section>
+
+  <section>
+    <h3>Brand</h3>
+    @if (category()) {
+      <div class="chips">
+        <button type="button" class="pill" [class.on]="!brand()" (click)="changed.emit({ brand: null })">All</button>
+        @for (b of brands(); track b) {
+          <button type="button" class="pill" [class.on]="brand() === b" (click)="changed.emit({ brand: b })">{{ b }}</button>
+        }
+      </div>
+    } @else {
+      <!-- All tab: ~100 brands would be too many at once, so they are listed per category -->
+      @if (brand(); as chosen) {
+        <div class="chips">
+          <button type="button" class="pill on" (click)="changed.emit({ brand: null })">
+            {{ chosen }} <mat-icon>close</mat-icon>
+          </button>
+        </div>
+      }
+      <ul class="groups">
+        @for (c of categories(); track c.slug) {
+          <li>
+            <button type="button" class="group" [attr.aria-expanded]="openGroup() === c.slug" (click)="toggleGroup(c.slug)">
+              <mat-icon>{{ openGroup() === c.slug ? 'expand_more' : 'chevron_right' }}</mat-icon> {{ c.name }}
+            </button>
+            @if (openGroup() === c.slug) {
+              <div class="chips nested">
+                @for (b of groupBrands()[c.slug] ?? []; track b) {
+                  <button type="button" class="pill" (click)="changed.emit({ category: c.slug, brand: b })">{{ b }}</button>
+                } @empty {
+                  <span class="muted">Loading…</span>
+                }
+              </div>
+            }
+          </li>
+        }
+      </ul>
     }
-  </mat-menu>
+  </section>
 
-  <form class="pill price" [class.on]="priceActive()" [class.wrong]="priceRangeWrong" [formGroup]="price"
-        (ngSubmit)="applyPrice()" novalidate>
-    <span aria-hidden="true">$</span>
-    <input type="number" min="0" inputmode="decimal" formControlName="min" placeholder="Min" aria-label="Minimum price">
-    <span aria-hidden="true">–</span>
-    <input type="number" min="0" inputmode="decimal" formControlName="max" placeholder="Max" aria-label="Maximum price">
-    <button type="submit" class="go" aria-label="Apply price range"><mat-icon>arrow_forward</mat-icon></button>
-  </form>
-
-  <button type="button" class="pill" [class.on]="inStock()" [attr.aria-pressed]="inStock()"
-          (click)="changed.emit({ inStock: inStock() ? null : true })">
-    @if (inStock()) {
-      <mat-icon>check</mat-icon>
+  <section>
+    <h3>Price</h3>
+    <form class="pill price" [class.on]="priceActive()" [class.wrong]="priceRangeWrong" [formGroup]="price"
+          (ngSubmit)="applyPrice()" novalidate>
+      <span aria-hidden="true">$</span>
+      <input type="number" min="0" inputmode="decimal" formControlName="min" placeholder="Min" aria-label="Minimum price">
+      <span aria-hidden="true">–</span>
+      <input type="number" min="0" inputmode="decimal" formControlName="max" placeholder="Max" aria-label="Maximum price">
+      <button type="submit" class="go" aria-label="Apply price range"><mat-icon>arrow_forward</mat-icon></button>
+    </form>
+    @if (priceRangeWrong) {
+      <p class="hint" role="alert">Min must be lower than max.</p>
+    } @else if (price.invalid && price.touched) {
+      <p class="hint" role="alert">Prices can't be negative.</p>
     }
-    In stock
-  </button>
+  </section>
 
-  <button type="button" class="pill sort" [matMenuTriggerFor]="sortMenu">
-    Sort: {{ sortLabel() }}
-    <mat-icon>expand_more</mat-icon>
-  </button>
-  <mat-menu #sortMenu="matMenu">
-    @for (o of sortOptions; track o.value) {
-      <button mat-menu-item type="button" (click)="chooseSort(o.value)">
-        <mat-icon>{{ (sort() ?? 'NEWEST') === o.value ? 'check' : '' }}</mat-icon> {{ o.label }}
-      </button>
-    }
-  </mat-menu>
-
-  @if (anyActive()) {
-    <button type="button" class="clear" (click)="clearAll()">
-      <mat-icon>close</mat-icon> Clear filters
+  <section>
+    <h3>Availability</h3>
+    <button type="button" class="pill" [class.on]="inStock()" [attr.aria-pressed]="inStock()"
+            (click)="changed.emit({ inStock: inStock() ? null : true })">
+      @if (inStock()) {
+        <mat-icon>check</mat-icon>
+      }
+      In stock only
     </button>
-  }
+  </section>
 </div>
-
-@if (priceRangeWrong) {
-  <p class="hint" role="alert">Min must be lower than max.</p>
-} @else if (price.invalid && price.touched) {
-  <p class="hint" role="alert">Prices can't be negative.</p>
-}

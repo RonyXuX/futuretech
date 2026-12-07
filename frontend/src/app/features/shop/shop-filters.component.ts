@@ -1,15 +1,15 @@
-import { Component, computed, effect, inject, input, output } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { catchError, of, switchMap } from 'rxjs';
 import { ProductService } from '../../core/api/product.service';
-import { ProductSort } from '../../core/models/product';
+import { Category, ProductSort } from '../../core/models/product';
 
-/** URL changes the filter bar asks for; null removes that parameter from the URL. */
-export type FilterChange =
-  Partial<Record<'brand' | 'minPrice' | 'maxPrice' | 'inStock' | 'sort', string | number | boolean | null>>;
+/** URL changes the filters ask for; null removes that parameter from the URL. */
+export type FilterChange = Partial<Record<'category' | 'brand' | 'minPrice' | 'maxPrice' | 'inStock' | 'sort',
+  string | number | boolean | null>>;
 
 export const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
   { value: 'NEWEST', label: 'Newest' },
@@ -20,8 +20,8 @@ export const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
 ];
 
 /**
- * The row of pill-shaped filters above the products. It never filters anything itself: it tells the
- * shop page which URL parameters to change, and the shop page (which reads the URL) loads the products.
+ * The filter column on the left of the shop. It never filters anything itself: it tells the shop page
+ * which URL parameters to change, and the shop page (which reads the URL) loads the products.
  */
 @Component({
   selector: 'app-shop-filters',
@@ -32,6 +32,8 @@ export const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
 export class ShopFiltersComponent {
   private readonly productService = inject(ProductService);
 
+  /** The shop's categories, for the "All" tab's brand list (grouped by category). */
+  readonly categories = input<Category[]>([]);
   readonly category = input<string>();
   readonly brand = input<string>();
   readonly minPrice = input<number>();
@@ -44,13 +46,32 @@ export class ShopFiltersComponent {
   readonly sortOptions = SORT_OPTIONS;
   readonly sortLabel = computed(() => SORT_OPTIONS.find((o) => o.value === (this.sort() ?? 'NEWEST'))!.label);
 
-  // Only the brands of the open category (a CPU tab lists AMD and Intel, not Logitech)
+  // In a category: only its brands (Processors lists AMD and Intel, not Logitech).
+  // On "All" nothing is loaded here: the whole store has ~100 brands, so they are shown per category instead.
   readonly brands = toSignal(
     toObservable(this.category).pipe(
-      switchMap((category) => this.productService.getBrands(category).pipe(catchError(() => of([])))),
+      switchMap((category) => category
+        ? this.productService.getBrands(category).pipe(catchError(() => of([])))
+        : of([])),
     ),
     { initialValue: [] as string[] },
   );
+
+  /** "All" tab: the category opened in the brand list, and the brands loaded so far (each loaded once). */
+  readonly openGroup = signal<string | null>(null);
+  readonly groupBrands = signal<Record<string, string[]>>({});
+
+  toggleGroup(slug: string): void {
+    if (this.openGroup() === slug) {
+      this.openGroup.set(null);
+      return;
+    }
+    this.openGroup.set(slug);
+    if (!this.groupBrands()[slug]) {
+      this.productService.getBrands(slug).pipe(catchError(() => of([])))
+        .subscribe((brands) => this.groupBrands.update((all) => ({ ...all, [slug]: brands })));
+    }
+  }
 
   readonly price = new FormGroup({
     min: new FormControl<number | null>(null, [Validators.min(0)]),
@@ -58,7 +79,7 @@ export class ShopFiltersComponent {
   });
 
   constructor() {
-    // Keep the boxes in step with the URL (Back button, "Clear filters", a shared link)
+    // Keep the boxes in step with the URL (Back button, "Clear all", a shared link)
     effect(() => this.price.setValue({ min: this.minPrice() ?? null, max: this.maxPrice() ?? null }));
   }
 

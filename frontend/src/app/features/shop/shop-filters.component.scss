@@ -1,23 +1,55 @@
-// Same pill shape and colors as the category tabs above, so the bar reads as part of the page
-.bar {
+// No box around the column: thin lines between sections and pills like the category tabs,
+// so it reads as part of the page rather than a separate form
+.filters {
+  display: flex;
+  flex-direction: column;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  padding-bottom: 12px;
+
+  h2 {
+    font-size: 0.95rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+}
+
+section {
+  padding: 16px 0;
+  border-top: 1px solid var(--ft-border);
+}
+
+h3 {
+  margin: 0 0 10px;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ft-text-muted);
+}
+
+.chips {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 38px;
+  height: 34px;
   padding: 0 14px;
   border: 1px solid var(--ft-border);
   border-radius: 999px;
   background: var(--ft-surface);
   color: var(--ft-text-muted);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;
   transition: border-color 0.15s, color 0.15s;
@@ -42,12 +74,59 @@
   }
 }
 
+.sort {
+  width: 100%;
+  justify-content: space-between;
+}
+
+// "All" tab: categories that open to show their brands
+.groups {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 360px;
+  overflow-y: auto;
+}
+.group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 6px 0;
+  border: none;
+  background: none;
+  color: var(--ft-text-muted);
+  font: inherit;
+  font-size: 0.92rem;
+  text-align: left;
+  cursor: pointer;
+
+  mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+  &:hover,
+  &[aria-expanded='true'] {
+    color: var(--ft-text);
+  }
+}
+.nested {
+  padding: 4px 0 10px 24px;
+}
+.muted {
+  color: var(--ft-text-muted);
+  font-size: 0.85rem;
+}
+
 .price {
+  width: 100%;
   padding-right: 4px;
   cursor: default;
 
   input {
-    width: 64px;
+    flex: 1;
+    min-width: 0;
     border: none;
     background: transparent;
     color: var(--ft-text);
@@ -73,8 +152,9 @@
 .go {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  flex: none;
+  width: 28px;
+  height: 28px;
   border: none;
   border-radius: 50%;
   background: transparent;
@@ -95,7 +175,7 @@
   background: none;
   color: var(--ft-text-muted);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   cursor: pointer;
 
   mat-icon {

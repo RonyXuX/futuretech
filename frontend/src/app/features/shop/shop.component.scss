@@ -71,14 +71,33 @@
   color: #1a0a02;
 }
 
-// Rounded like the tabs and filter pills, so the whole top of the shop is one family
+// Filters on the left, search and products on the right
+.layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+.sidebar {
+  position: sticky;
+  top: 80px;   // stays in view under the top bar while the products scroll
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
+}
+
+.toolbar {
+  display: flex;
+  gap: 10px;
+}
+
+// Rounded like the tabs and filter pills, so the whole shop is one family
 .search {
+  flex: 1;
   display: flex;
   align-items: center;
   gap: 10px;
   height: 46px;
   padding: 0 18px;
-  margin-bottom: 14px;
   border: 1px solid var(--ft-border);
   border-radius: 999px;
   background: var(--ft-surface);
@@ -101,6 +120,54 @@
     }
   }
 }
+.filters-toggle {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px;
+  border: 1px solid var(--ft-border);
+  border-radius: 999px;
+  background: var(--ft-surface);
+  color: var(--ft-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &[aria-expanded='true'] {
+    border-color: var(--ft-primary);
+    color: var(--ft-primary);
+  }
+}
+
+// Narrow screens: one column; the filters open above the products with the "Filters" button
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .sidebar {
+    display: none;
+    position: static;
+    max-height: none;
+    order: 1;   // below the search row
+  }
+  .filters-open .sidebar {
+    display: block;
+  }
+  // display: contents lets the filters sit between the search row (order 0) and the products (order 2)
+  .results {
+    display: contents;
+  }
+  .results > * {
+    order: 2;
+  }
+  .results > .toolbar {
+    order: 0;
+  }
+  .filters-toggle {
+    display: inline-flex;
+  }
+}
+
 .count {
   margin: 14px 0;
   color: var(--ft-text-muted);
@@ -159,11 +226,6 @@
 }
 .card h3 {
   font-size: 1.05rem;
-}
-.card ul {
-  color: var(--ft-text-muted);
-  font-size: 0.88rem;
-  padding-left: 18px;
 }
 .foot {
   margin-top: auto;

@@ -321,14 +321,16 @@ Its main feature is **ForgeAI**, a PC-building engine.
   - Frontend: "Forgot password?" link on login, `/forgot-password` (guests), `/reset-password?token=` (no guard,
     so the link works while logged in). Password rules shared in `features/auth/password-rules.ts`.
   - Tests: backend 386, frontend 77.
-- 2026-12-07: F2 done (store). Decided (user, changed the same day): filters in a TOP BAR, not a sidebar (the
-  sidebar looked out of place). Under a full-width rounded search box, one row of pills styled like the
-  category tabs: Brand menu, inline $ Min - Max pill, In stock toggle, Sort menu, Clear filters. Wraps on phones.
+- 2026-12-07: F2 done (store). Decided (user, final after trying a top bar): filters in a LEFT COLUMN, blended
+  (no box: thin lines between sections, pills like the category tabs): Sort menu, Brand pills, $ Min - Max pill,
+  In stock only, Clear all. Search box above the products. Under 900 px the column opens with a "Filters" button.
+  - Decided (user): on the All tab the Brand section lists CATEGORIES (~100 brands at once was overwhelming);
+    opening one loads its brands (once) as pills; picking one sets category + brand together.
   - The URL is the single source of truth: `/shop?category=&search=&brand=&minPrice=&maxPrice=&inStock=&sort=&page=`
     (read as component inputs). Any filter change -> `ShopComponent.update()` merges into the URL and resets
     paging; search waits 300 ms and replaces the history entry. Bad hand-edited values (unknown sort, negative
     price) are ignored. Changing category drops brand and price, keeps search, stock and sort.
-  - `ShopFiltersComponent` (the filter bar): brands of the open category (`/api/products/brands`), price min-max
+  - `ShopFiltersComponent` (the filter column): brands of the open category (`/api/products/brands`), price min-max
     (min > max refused), In stock, sort (default Newest kept out of the URL), Clear filters. It only emits URL
     changes; it never loads products.
   - Product page `/shop/product/:id` (`features/product`): price, stock ("only N left" at <= 5), warranty, score,
