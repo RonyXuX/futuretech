@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { ForgeModelService } from '../../core/api/forge-model.service';
+import { AddToCartService } from '../../core/cart/add-to-cart.service';
 import { isApiError } from '../../core/errors/api-error';
 import { ForgeModelDetail, ForgeModelSummary } from '../../core/models/forge-model';
 import { PageResponse } from '../../core/models/page';
@@ -27,6 +28,7 @@ type ModelsState =
 })
 export class ForgeModelsComponent {
   private readonly forgeModelService = inject(ForgeModelService);
+  private readonly cart = inject(AddToCartService);
 
   /** 0-based, from the shop's ?page= */
   readonly page = input(0);
@@ -61,6 +63,18 @@ export class ForgeModelsComponent {
       }
     }
     this.open.set(open);
+  }
+
+  addAllToCart(model: ForgeModelSummary): void {
+    const loaded = this.details()[model.id];
+    if (loaded) {
+      this.cart.addBuild(loaded.items);
+      return;
+    }
+    this.forgeModelService.get(model.id).subscribe((detail) => {
+      this.details.update((all) => ({ ...all, [model.id]: detail }));
+      this.cart.addBuild(detail.items);
+    });
   }
 
   pageParams(page: number) {

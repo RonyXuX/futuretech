@@ -7,6 +7,8 @@ import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { catchError, map, of, startWith, switchMap, tap } from 'rxjs';
 import { ProductService } from '../../core/api/product.service';
+import { AddToCartService } from '../../core/cart/add-to-cart.service';
+import { MAX_PER_PRODUCT, toCartProduct } from '../../core/cart/cart.service';
 import { isApiError } from '../../core/errors/api-error';
 import { ProductDetail, ProductType } from '../../core/models/product';
 import { productIcon } from '../shop/product-icon';
@@ -40,7 +42,10 @@ export class ProductDetailComponent {
   readonly state = toSignal(
     toObservable(this.request).pipe(
       switchMap(({ id }) => this.productService.getProduct(id).pipe(
-        tap((product) => this.title.setTitle(`${product.name} | FutureTech`)),
+        tap((product) => {
+          this.title.setTitle(`${product.name} | FutureTech`);
+          this.quantity.set(1);   // the page is reused when going from one product to another
+        }),
         map((product): ProductState => ({ status: 'ready', product })),
         catchError((error: unknown) => of<ProductState>(
           // a hidden product is a 404 too, so customers can't tell it ever existed
@@ -59,6 +64,23 @@ export class ProductDetailComponent {
   });
 
   readonly productIcon = productIcon;
+
+  private readonly cart = inject(AddToCartService);
+  /** How many to add: 1 up to the stock, and never more than one order allows (10). */
+  readonly quantity = signal(1);
+
+  maxQuantity(product: ProductDetail): number {
+    return Math.min(MAX_PER_PRODUCT, product.stockQuantity);
+  }
+
+  changeQuantity(product: ProductDetail, by: number): void {
+    this.quantity.set(Math.max(1, Math.min(this.maxQuantity(product), this.quantity() + by)));
+  }
+
+  addToCart(product: ProductDetail): void {
+    this.cart.add(toCartProduct(product), this.quantity());
+    this.quantity.set(1);
+  }
 
   isPcPart(product: ProductDetail): boolean {
     return PC_PARTS.includes(product.productType);

@@ -1,0 +1,87 @@
+<main class="ft-page-body cart-page">
+  <h1>Your cart</h1>
+
+  @if (cart.items().length === 0) {
+    <section class="empty">
+      <mat-icon>shopping_cart</mat-icon>
+      <p>Your cart is empty.</p>
+      <a mat-flat-button routerLink="/shop">Go to the shop</a>
+    </section>
+  } @else {
+    <div class="layout">
+      <ul class="lines">
+        @for (item of cart.items(); track item.productId) {
+          @let c = check(item);
+          <li class="line" [class.problem]="c.kind === 'gone' || (c.kind === 'short' && item.quantity > c.stock)">
+            <a class="thumb" [routerLink]="['/shop/product', item.productId]" tabindex="-1" aria-hidden="true">
+              @if (item.imageUrl) {
+                <img [src]="item.imageUrl" alt="">
+              } @else {
+                {{ productIcon(item.productType) }}
+              }
+            </a>
+
+            <div class="info">
+              <a class="name" [routerLink]="['/shop/product', item.productId]">{{ item.name }}</a>
+              @if (item.brand) {
+                <span class="brand">{{ item.brand }}</span>
+              }
+              <span class="unit">{{ item.price | currency }} each</span>
+
+              @switch (c.kind) {
+                @case ('gone') {
+                  <p class="note bad"><mat-icon>block</mat-icon> No longer sold. Please remove it.</p>
+                }
+                @case ('short') {
+                  @if (c.stock === 0) {
+                    <p class="note bad"><mat-icon>remove_shopping_cart</mat-icon> Sold out. Please remove it.</p>
+                  } @else if (item.quantity > c.stock) {
+                    <p class="note bad"><mat-icon>inventory_2</mat-icon> Only {{ c.stock }} left. Lower the quantity.</p>
+                  }
+                }
+                @case ('price-changed') {
+                  <p class="note"><mat-icon>info</mat-icon> Price changed from {{ c.was | currency }}.</p>
+                }
+              }
+            </div>
+
+            <div class="qty" role="group" [attr.aria-label]="'Quantity of ' + item.name">
+              <button type="button" aria-label="One less" [disabled]="item.quantity <= 1" (click)="change(item, -1)">
+                <mat-icon>remove</mat-icon>
+              </button>
+              <span>{{ item.quantity }}</span>
+              <button type="button" aria-label="One more" [disabled]="item.quantity >= maxFor(item)" (click)="change(item, 1)">
+                <mat-icon>add</mat-icon>
+              </button>
+            </div>
+
+            <span class="line-total">{{ item.price * item.quantity | currency }}</span>
+
+            <button type="button" class="remove" [attr.aria-label]="'Remove ' + item.name" (click)="cart.remove(item.productId)">
+              <mat-icon>close</mat-icon>
+            </button>
+          </li>
+        }
+      </ul>
+
+      <aside class="summary">
+        <h2>Summary</h2>
+        <div class="row"><span>Items</span><span>{{ cart.count() }}</span></div>
+        <div class="row total"><span>Total</span><span>{{ cart.total() | currency }}</span></div>
+        <p class="points"><mat-icon>stars</mat-icon> You'll earn {{ points() }} points</p>
+
+        @if (checking()) {
+          <p class="muted">Checking prices and stock…</p>
+        } @else if (blocked()) {
+          <p class="note bad">Fix the items marked above to check out.</p>
+        }
+        <!-- Material's [disabled] on a link: greyed out, not focusable, clicks blocked, aria-disabled set -->
+        <a mat-flat-button class="checkout" routerLink="/checkout" [disabled]="checking() || blocked()">
+          Go to checkout
+        </a>
+        <p class="muted small">Prices are checked again when you place the order.</p>
+        <a class="continue" routerLink="/shop">Continue shopping</a>
+      </aside>
+    </div>
+  }
+</main>

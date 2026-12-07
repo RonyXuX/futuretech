@@ -84,6 +84,56 @@
   }
 }
 
+.buy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+
+  .add {
+    height: 46px;
+    padding: 0 24px;
+    border-radius: 999px;
+    font-weight: 700;
+  }
+}
+
+// − 1 + in a pill, like the shop's other rounded controls
+.qty {
+  display: inline-flex;
+  align-items: center;
+  height: 46px;
+  border: 1px solid var(--ft-border);
+  border-radius: 999px;
+  background: var(--ft-surface);
+
+  span {
+    min-width: 32px;
+    text-align: center;
+    font-weight: 700;
+  }
+  button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: var(--ft-text);
+    cursor: pointer;
+
+    &:disabled {
+      color: var(--ft-text-muted);
+      opacity: 0.4;
+      cursor: default;
+    }
+    &:not(:disabled):hover {
+      color: var(--ft-primary);
+    }
+  }
+}
+
 // The way into ForgeAI wears ForgeAI's orange, like everywhere else
 .forge-link {
   display: inline-flex;

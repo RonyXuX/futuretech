@@ -58,8 +58,8 @@
         <div class="foot">
           <span class="price">{{ model.totalPrice | currency }}</span>
           <div class="actions">
-            <!-- arrive with the cart (F3) and the builder (F5) -->
-            <button mat-flat-button disabled title="Coming soon with the cart">Add all parts to cart</button>
+            <!-- "Open in builder" arrives with the builder (F5) -->
+            <button mat-flat-button type="button" (click)="addAllToCart(model)">Add all parts to cart</button>
             <button mat-stroked-button disabled title="Coming soon with the ForgeAI builder">Open in builder</button>
           </div>
         </div>

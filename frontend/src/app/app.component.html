@@ -21,6 +21,12 @@
     <span>Forge<strong>AI</strong></span>
   </a>
 
+  <a mat-icon-button routerLink="/cart" class="cart-link" routerLinkActive="active"
+     [attr.aria-label]="cart.count() === 1 ? 'Cart, 1 item' : 'Cart, ' + cart.count() + ' items'">
+    <mat-icon aria-hidden="true" [matBadge]="cart.count()" [matBadgeHidden]="cart.count() === 0" matBadgeSize="small"
+              matBadgeOverlap="true">shopping_cart</mat-icon>
+  </a>
+
   @if (auth.user(); as user) {
     <button mat-button class="account" [matMenuTriggerFor]="accountMenu" aria-label="Your account">
       <mat-icon>account_circle</mat-icon>
@@ -52,6 +58,7 @@
     <a mat-menu-item [routerLink]="link.path">{{ link.label }}</a>
   }
   <a mat-menu-item routerLink="/build"><mat-icon>construction</mat-icon> ForgeAI</a>
+  <a mat-menu-item routerLink="/cart"><mat-icon>shopping_cart</mat-icon> Cart ({{ cart.count() }})</a>
   @if (auth.isLoggedIn()) {
     <button mat-menu-item (click)="auth.logout()"><mat-icon>logout</mat-icon> Log out</button>
   } @else {

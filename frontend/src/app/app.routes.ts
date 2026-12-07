@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { guestGuard } from './core/auth/auth.guards';
+import { authGuard, guestGuard } from './core/auth/auth.guards';
 import { HomeComponent } from './features/home/home.component';
 
 // Only the home page is in the first download; other pages load when first opened (keeps the start fast)
@@ -56,6 +56,24 @@ export const routes: Routes = [
     path: 'reset-password',
     loadComponent: () => import('./features/auth/reset-password.component').then((m) => m.ResetPasswordComponent),
     title: 'New password | FutureTech',
+  },
+  {
+    path: 'cart',
+    loadComponent: () => import('./features/cart/cart.component').then((m) => m.CartComponent),
+    title: 'Cart | FutureTech',
+  },
+  {
+    // guests are sent to log in and come back here (returnUrl)
+    path: 'checkout',
+    loadComponent: () => import('./features/checkout/checkout.component').then((m) => m.CheckoutComponent),
+    canActivate: [authGuard],
+    title: 'Checkout | FutureTech',
+  },
+  {
+    path: 'orders/:id',
+    loadComponent: () => import('./features/orders/order-detail.component').then((m) => m.OrderDetailComponent),
+    canActivate: [authGuard],
+    title: 'Order | FutureTech',
   },
   { path: '**', redirectTo: '' },
 ];

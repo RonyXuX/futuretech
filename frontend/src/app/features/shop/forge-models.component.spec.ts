@@ -1,7 +1,9 @@
+import { memoryStorage } from '../../testing/memory-storage';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { CartService } from '../../core/cart/cart.service';
 import { ForgeModelsComponent } from './forge-models.component';
 
 const MODELS = [
@@ -77,12 +79,32 @@ describe('ForgeModelsComponent (shop tab)', () => {
     expect(page().querySelector('.parts')).not.toBeNull();
   });
 
-  it('cart and builder buttons wait for the cart and builder steps', () => {
+  it('"Add all parts to cart" loads the parts and adds the ones still sold', () => {
+    vi.stubGlobal('localStorage', memoryStorage());
     answer();
+    const cart = TestBed.inject(CartService);
+    const add = Array.from(page().querySelectorAll<HTMLButtonElement>('.model .actions button'))
+      .find((b) => b.textContent?.trim() === 'Add all parts to cart')!;
 
-    const buttons = Array.from(page().querySelectorAll<HTMLButtonElement>('.model .actions button'));
-    expect(buttons.map((b) => b.textContent?.trim())).toContain('Add all parts to cart');
-    expect(buttons.every((b) => b.disabled)).toBe(true);
+    add.click();
+    backend.expectOne('/api/models/7').flush({
+      id: 7, name: 'Forge Elite', author: 'Omar K.', useCase: 'gaming', available: false, sharedAt: '',
+      items: [
+        { productId: 3, sku: 'FT-CPU-003', name: 'AMD Ryzen 7 9800X3D', productType: 'CPU', quantity: 1,
+          unitPrice: 451.99, lineTotal: 451.99, available: true },
+        { productId: 9, sku: 'FT-RAM-004', name: 'Corsair 32GB', productType: 'RAM', quantity: 2,
+          unitPrice: 100, lineTotal: 200, available: false },
+      ],
+    });
+
+    expect(cart.items().map((i) => [i.productId, i.quantity])).toEqual([[3, 1]]);
+  });
+
+  it('"Open in builder" waits for the builder step', () => {
+    answer();
+    const open = Array.from(page().querySelectorAll<HTMLButtonElement>('.model .actions button'))
+      .find((b) => b.textContent?.trim() === 'Open in builder')!;
+    expect(open.disabled).toBe(true);
   });
 
   it('no shared builds yet: invites the customer to build and share one', () => {

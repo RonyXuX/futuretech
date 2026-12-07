@@ -1,0 +1,70 @@
+<main class="ft-page-body order-page">
+  @let s = state();
+  @switch (s.status) {
+    @case ('loading') {
+      <p class="muted">Loading your order…</p>
+    }
+    @case ('not-found') {
+      <section class="center">
+        <h1>Order not found</h1>
+        <p class="muted">This order doesn't exist or belongs to another account.</p>
+        <a mat-flat-button routerLink="/shop">Back to the shop</a>
+      </section>
+    }
+    @case ('error') {
+      <p class="error" role="alert">{{ s.message }}</p>
+    }
+    @case ('ready') {
+      @let o = s.order;
+      @if (placed()) {
+        <section class="thanks">
+          <mat-icon>check_circle</mat-icon>
+          <div>
+            <h1>Thank you, your order is placed!</h1>
+            <p>Order #{{ o.id }} · You earned <strong>{{ o.pointsEarned }} points</strong>.</p>
+          </div>
+        </section>
+      } @else {
+        <h1>Order #{{ o.id }}</h1>
+      }
+
+      <div class="meta">
+        <span class="status" [attr.data-status]="o.status">{{ statusText() }}</span>
+        <span>{{ o.createdAt | date: 'medium' }}</span>
+      </div>
+
+      <div class="layout">
+        <section class="block">
+          <h2>Items</h2>
+          <ul class="items">
+            @for (line of o.items; track line.productId) {
+              <li>
+                <div>
+                  <a [routerLink]="['/shop/product', line.productId]">{{ line.name }}</a>
+                  <span class="muted">{{ line.quantity }} × {{ line.unitPrice | currency }}</span>
+                  @if (line.warrantyExpiresOn) {
+                    <span class="warranty"><mat-icon>verified_user</mat-icon> Warranty until {{ line.warrantyExpiresOn | date: 'mediumDate' }}</span>
+                  }
+                </div>
+                <span class="line-total">{{ line.lineTotal | currency }}</span>
+              </li>
+            }
+          </ul>
+          <div class="total"><span>Total</span><span>{{ o.totalAmount | currency }}</span></div>
+        </section>
+
+        <section class="block">
+          <h2>Delivery to</h2>
+          <p class="address">
+            {{ o.shipping.fullName }}<br>
+            {{ o.shipping.address }}<br>
+            {{ o.shipping.city }}<br>
+            {{ o.shipping.phone }}
+          </p>
+        </section>
+      </div>
+
+      <a mat-flat-button routerLink="/shop" class="continue">Continue shopping</a>
+    }
+  }
+</main>

@@ -58,6 +58,23 @@
             }
           </ul>
 
+          @if (p.inStock) {
+            <div class="buy">
+              <div class="qty" role="group" aria-label="Quantity">
+                <button type="button" aria-label="One less" [disabled]="quantity() <= 1" (click)="changeQuantity(p, -1)">
+                  <mat-icon>remove</mat-icon>
+                </button>
+                <span aria-live="polite">{{ quantity() }}</span>
+                <button type="button" aria-label="One more" [disabled]="quantity() >= maxQuantity(p)" (click)="changeQuantity(p, 1)">
+                  <mat-icon>add</mat-icon>
+                </button>
+              </div>
+              <button mat-flat-button type="button" class="add" (click)="addToCart(p)">
+                <mat-icon>add_shopping_cart</mat-icon> Add to cart
+              </button>
+            </div>
+          }
+
           @if (isPcPart(p)) {
             <!-- ?add= is read by the ForgeAI builder (F5) to start a build with this part -->
             <a class="forge-link" routerLink="/build" [queryParams]="{ add: p.id }">

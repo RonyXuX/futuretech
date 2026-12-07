@@ -341,4 +341,19 @@ Its main feature is **ForgeAI**, a PC-building engine.
     description, spec table from `spec-rows.ts` (labels, units, 2000 GB -> 2 TB); hidden/unknown = "not found";
     PC parts link to `/build?add=<id>` (for F5 to read). Tab title = product name.
   - Cards link to the product page. The cart button is still the F3 placeholder. Tests: frontend 94.
-- Next: F3 cart & checkout.
+- 2026-12-07: F3 done (cart & checkout), `core/cart`, `features/cart|checkout|orders`.
+  - `CartService`: browser only, saved in localStorage (`futuretech.cart`, bad saved lines dropped); same limits as
+    the backend: max 10 of one product, 50 different products. Prices in it are only for display.
+  - `AddToCartService`: every "Add to cart" (shop cards, product page with a quantity picker, ForgeAI Models "Add all
+    parts to cart" = the parts still sold) shows a pop-up with "View cart". Top bar: cart icon with a count badge.
+  - `/cart`: on open, each product is fetched again: new price -> updated + "Price changed from"; not enough stock or
+    404 (no longer sold) -> marked and checkout disabled until fixed; "+" stops at the stock. Points = floor(total).
+  - `/checkout` (authGuard: a guest logs in and comes back): shipping prefilled with name + phone; the request has
+    only items + trimmed shipping (no prices, no card). Decided (user): FAKE card form for realism, never sent or
+    saved, autocomplete off, demo note, "Use demo card" (4242...). 409 = keeps the cart and lists the problems;
+    400 `shipping.x` field errors shown on the field. Success: cart cleared, `AuthService.reloadUser()` (points), then the order page.
+  - `/orders/:id?placed=true` (authGuard): thank-you + points, items with warranty end dates, total, address;
+    someone else's order = "not found" (backend 404).
+  - Tests: Node's own disabled `localStorage` hides the browser one in Vitest, so cart specs use
+    `vi.stubGlobal('localStorage', memoryStorage())` (`app/testing/memory-storage.ts`). Frontend tests: 129.
+- Next: F4 my account (order history, profile, points, warranties).

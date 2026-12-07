@@ -54,6 +54,14 @@ export class AuthService {
     return this.http.post<void>('/api/auth/forgot-password', { email }, { context: noPopup() });
   }
 
+  /** Fetches the user again, e.g. after an order so the points in the top bar are up to date. */
+  reloadUser(): void {
+    this.http.get<User>('/api/me', { context: noPopup() }).subscribe({
+      next: (user) => this.session.update((s) => s && { ...s, user }),
+      error: () => undefined,   // only the points shown would be a little old; not worth an error
+    });
+  }
+
   /** The server logs the account out on every device, so this browser's session ends too. */
   resetPassword(token: string, newPassword: string): Observable<void> {
     return this.http.post<void>('/api/auth/reset-password', { token, newPassword }, { context: noPopup() })

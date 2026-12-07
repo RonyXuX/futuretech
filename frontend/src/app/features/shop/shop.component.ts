@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, DestroyRef, effect, inject, input, numberAttribute, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, numberAttribute, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,6 +7,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, debounceTime, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
 import { ProductService } from '../../core/api/product.service';
+import { AddToCartService } from '../../core/cart/add-to-cart.service';
+import { toCartProduct } from '../../core/cart/cart.service';
 import { isApiError } from '../../core/errors/api-error';
 import { PageResponse } from '../../core/models/page';
 import { ProductSort, ProductSummary } from '../../core/models/product';
@@ -42,6 +44,7 @@ function knownSort(value: unknown): ProductSort | undefined {
 export class ShopComponent {
   private readonly productService = inject(ProductService);
   private readonly router = inject(Router);
+  private readonly cart = inject(AddToCartService);
   readonly forgeModels = FORGEAI_MODELS;
   readonly productIcon = productIcon;
 
@@ -101,8 +104,6 @@ export class ShopComponent {
   /** Narrow screens: the filter column is folded away behind a "Filters" button. */
   readonly filtersOpen = signal(false);
 
-  readonly justAdded = signal<number | null>(null);
-  private addedTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
     // URL -> box (Back button, "Clear filters"); box -> URL after a short pause in typing
@@ -116,8 +117,6 @@ export class ShopComponent {
       .pipe(debounceTime(300), map((v) => v.trim()), distinctUntilChanged(), takeUntilDestroyed())
       // replaceUrl: one history entry per search, not one per pause in typing
       .subscribe((search) => this.update({ search: search || null }, true));
-
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.addedTimer));
   }
 
   /** Changes some URL parameters and keeps the rest. Any filter change goes back to page 1. */
@@ -147,11 +146,8 @@ export class ShopComponent {
     return { page: page === 0 ? null : page };
   }
 
-  // TODO (F3): no cart exists yet. This only shows a brief "Added ✓" on the button.
   addToCart(product: ProductSummary): void {
-    clearTimeout(this.addedTimer);
-    this.justAdded.set(product.id);
-    this.addedTimer = setTimeout(() => this.justAdded.set(null), 1200);
+    this.cart.add(toCartProduct(product));
   }
 }
 

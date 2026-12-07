@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatBadgeModule } from '@angular/material/badge';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
@@ -7,6 +8,7 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from './core/auth/auth.service';
+import { CartService } from './core/cart/cart.service';
 import { ThemeService, themeOf } from './core/theme/theme.service';
 
 export interface NavLink {
@@ -26,13 +28,14 @@ export const MAIN_LINKS: NavLink[] = [
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, MatToolbarModule, MatButtonModule, MatIconModule,
-    MatMenuModule],
+    MatMenuModule, MatBadgeModule],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
 })
 export class AppComponent {
   readonly router = inject(Router);
   readonly auth = inject(AuthService);
+  readonly cart = inject(CartService);
   readonly theme = inject(ThemeService);
 
   readonly mainLinks = MAIN_LINKS;

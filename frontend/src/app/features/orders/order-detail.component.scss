@@ -1,0 +1,160 @@
+.order-page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 32px 32px 80px;
+
+  h1 {
+    font-size: 1.7rem;
+  }
+}
+
+.thanks {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px;
+  border: 1px solid var(--ft-primary);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--ft-primary) 10%, var(--ft-surface));
+
+  > mat-icon {
+    flex: none;
+    font-size: 44px;
+    width: 44px;
+    height: 44px;
+    color: var(--ft-primary);
+  }
+  p {
+    margin: 6px 0 0;
+  }
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 18px 0 24px;
+  color: var(--ft-text-muted);
+}
+
+.status {
+  padding: 4px 12px;
+  border: 1px solid var(--ft-primary);
+  border-radius: 999px;
+  color: var(--ft-primary);
+  font-weight: 700;
+  font-size: 0.85rem;
+
+  &[data-status='CANCELLED'] {
+    border-color: var(--ft-text-muted);
+    color: var(--ft-text-muted);
+  }
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 24px;
+  align-items: start;
+}
+
+.block {
+  padding: 22px;
+  border: 1px solid var(--ft-border);
+  border-radius: 16px;
+  background: var(--ft-surface);
+
+  h2 {
+    font-size: 1.05rem;
+    margin-bottom: 14px;
+  }
+}
+
+.items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--ft-border);
+
+    div {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    a {
+      color: var(--ft-text);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    a:hover {
+      color: var(--ft-primary);
+    }
+  }
+}
+
+.warranty {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--ft-success);
+
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.line-total {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 14px;
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.address {
+  margin: 0;
+  line-height: 1.7;
+  color: var(--ft-text-muted);
+}
+
+.continue {
+  margin-top: 28px;
+  border-radius: 999px;
+}
+
+.muted {
+  color: var(--ft-text-muted);
+  font-size: 0.88rem;
+}
+.error {
+  color: var(--ft-error-text);
+}
+.center {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+@media (max-width: 800px) {
+  .order-page {
+    padding: 24px 16px 60px;
+  }
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}

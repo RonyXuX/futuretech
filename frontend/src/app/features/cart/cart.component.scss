@@ -1,0 +1,265 @@
+.cart-page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px 32px 80px;
+
+  h1 {
+    font-size: 1.8rem;
+    margin-bottom: 24px;
+  }
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 32px;
+  align-items: start;
+}
+
+.lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px;
+  border: 1px solid var(--ft-border);
+  border-radius: 14px;
+  background: var(--ft-surface);
+
+  &.problem {
+    border-color: var(--ft-danger);
+  }
+}
+
+.thumb {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--ft-surface-raised), var(--ft-surface));
+  font-size: 1.8rem;
+  text-decoration: none;
+
+  img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.name {
+  color: var(--ft-text);
+  font-weight: 700;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--ft-primary);
+  }
+}
+.brand,
+.unit {
+  color: var(--ft-text-muted);
+  font-size: 0.85rem;
+}
+
+.note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  color: var(--ft-text-muted);
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+  &.bad {
+    color: var(--ft-error-text);
+  }
+}
+
+// − 1 + in a pill, like the product page
+.qty {
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  border: 1px solid var(--ft-border);
+  border-radius: 999px;
+
+  span {
+    min-width: 26px;
+    text-align: center;
+    font-weight: 700;
+  }
+  button {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: var(--ft-text);
+    cursor: pointer;
+
+    mat-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+    }
+    &:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+    &:not(:disabled):hover {
+      color: var(--ft-primary);
+    }
+  }
+}
+
+.line-total {
+  min-width: 90px;
+  text-align: right;
+  font-weight: 800;
+}
+
+.remove {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--ft-text-muted);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ft-error-text);
+  }
+}
+
+.summary {
+  position: sticky;
+  top: 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px;
+  border: 1px solid var(--ft-border);
+  border-radius: 16px;
+  background: var(--ft-surface);
+
+  h2 {
+    font-size: 1.1rem;
+    margin-bottom: 4px;
+  }
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ft-text-muted);
+
+  &.total {
+    padding-top: 10px;
+    border-top: 1px solid var(--ft-border);
+    color: var(--ft-text);
+    font-size: 1.2rem;
+    font-weight: 800;
+  }
+}
+.points {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--ft-primary);
+  font-weight: 600;
+}
+.checkout {
+  height: 48px;
+  border-radius: 999px;
+  font-weight: 700;
+}
+.continue {
+  text-align: center;
+  color: var(--ft-text-muted);
+}
+.muted {
+  margin: 0;
+  color: var(--ft-text-muted);
+}
+.small {
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 60px 0;
+  color: var(--ft-text-muted);
+
+  mat-icon {
+    font-size: 56px;
+    width: 56px;
+    height: 56px;
+  }
+}
+
+@media (max-width: 900px) {
+  .cart-page {
+    padding: 24px 16px 60px;
+  }
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .summary {
+    position: static;
+  }
+  // phone: picture + name on top, quantity / total / remove underneath
+  .line {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'thumb info remove'
+      'thumb qty total';
+  }
+  .thumb {
+    grid-area: thumb;
+    width: 56px;
+    height: 56px;
+  }
+  .info {
+    grid-area: info;
+  }
+  .qty {
+    grid-area: qty;
+    justify-self: start;
+  }
+  .line-total {
+    grid-area: total;
+  }
+  .remove {
+    grid-area: remove;
+  }
+}

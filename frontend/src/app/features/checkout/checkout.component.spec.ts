@@ -1,0 +1,139 @@
+import { memoryStorage } from '../../testing/memory-storage';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
+import { CartService } from '../../core/cart/cart.service';
+import { errorInterceptor } from '../../core/errors/error.interceptor';
+import { User } from '../../core/models/auth';
+import { CheckoutComponent, DEMO_CARD, notExpired } from './checkout.component';
+import { FormControl } from '@angular/forms';
+
+const USER: User = { id: 4, email: 'sara@example.com', firstName: 'Sara', lastName: 'Mansour', phone: '+961 70 123 456',
+  role: 'CUSTOMER', pointsBalance: 120 };
+
+describe('CheckoutComponent (/checkout)', () => {
+  let fixture: ComponentFixture<CheckoutComponent>;
+  let component: CheckoutComponent;
+  let backend: HttpTestingController;
+  let cart: CartService;
+  let reloadUser: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', memoryStorage());
+    reloadUser = vi.fn();
+    TestBed.configureTestingModule({
+      imports: [CheckoutComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(withInterceptors([errorInterceptor])),
+        provideHttpClientTesting(),
+        { provide: AuthService, useValue: { user: signal(USER), reloadUser } },
+      ],
+    });
+    backend = TestBed.inject(HttpTestingController);
+    cart = TestBed.inject(CartService);
+    cart.add({ productId: 3, name: 'Ryzen 7', brand: 'AMD', productType: 'CPU', imageUrl: null, price: 451.99 }, 1);
+    cart.add({ productId: 9, name: 'Corsair 32GB', brand: 'Corsair', productType: 'RAM', imageUrl: null, price: 100 }, 2);
+    fixture = TestBed.createComponent(CheckoutComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  function page(): HTMLElement {
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  function fillAddress(): void {
+    component.shipping.patchValue({ address: '  12 Hamra Street ', city: 'Beirut' });
+  }
+
+  it('fills in the name and phone from the account, and shows the total and points', () => {
+    expect(component.shipping.getRawValue()).toEqual({ fullName: 'Sara Mansour', address: '', city: '', phone: '+961 70 123 456' });
+    expect(page().querySelector('.summary')?.textContent).toContain('$651.99');
+    expect(page().querySelector('.points')?.textContent).toContain('651 points');
+  });
+
+  it('sends nothing until both forms are valid', () => {
+    component.placeOrder();
+
+    backend.expectNone('/api/orders');
+    expect(component.shipping.controls.address.touched).toBe(true);
+    expect(component.card.controls.number.touched).toBe(true);
+  });
+
+  it('"Use demo card" fills a card that passes the checks', () => {
+    page().querySelector<HTMLButtonElement>('button.demo')!.click();
+
+    expect(component.card.getRawValue()).toEqual(DEMO_CARD);
+    expect(component.card.valid).toBe(true);
+  });
+
+  it('sends only the items and the trimmed address (no prices, no card), then empties the cart and opens the order', () => {
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    fillAddress();
+    component.useDemoCard();
+
+    component.placeOrder();
+    const request = backend.expectOne('/api/orders');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({
+      items: [{ productId: 3, quantity: 1 }, { productId: 9, quantity: 2 }],
+      shipping: { fullName: 'Sara Mansour', address: '12 Hamra Street', city: 'Beirut', phone: '+961 70 123 456' },
+    });
+    expect(JSON.stringify(request.request.body)).not.toContain('4242');
+    request.flush({ id: 41 });
+
+    expect(cart.items()).toEqual([]);
+    expect(reloadUser).toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith(['/orders', 41], { queryParams: { placed: true }, replaceUrl: true });
+  });
+
+  it('409: keeps the cart and lists what can\'t be ordered', () => {
+    fillAddress();
+    component.useDemoCard();
+
+    component.placeOrder();
+    backend.expectOne('/api/orders').flush(
+      { status: 409, detail: "Some items in your cart can't be ordered.", problems: ['Ryzen 7: only 0 left'] },
+      { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+
+    expect(cart.items()).toHaveLength(2);
+    const alert = page().querySelector('.form-error')!;
+    expect(alert.textContent).toContain("Some items in your cart can't be ordered.");
+    expect(alert.textContent).toContain('Ryzen 7: only 0 left');
+    expect(component.busy()).toBe(false);
+  });
+
+  it('400: shows the server\'s message next to the field', () => {
+    fillAddress();
+    component.useDemoCard();
+
+    component.placeOrder();
+    backend.expectOne('/api/orders').flush(
+      { status: 400, detail: 'Invalid request', errors: { 'shipping.city': 'City is too long' } },
+      { status: 400, statusText: 'Bad Request' });
+
+    expect(component.shipping.controls.city.getError('server')).toBe('City is too long');
+    expect(component.error()).toBeNull();
+  });
+});
+
+describe('notExpired (card expiry MM/YY)', () => {
+  const check = (value: string) => notExpired(new FormControl(value));
+  const now = new Date();
+  const thisMonth = `${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getFullYear() % 100).padStart(2, '0')}`;
+
+  it('accepts this month and later, refuses the past and bad formats', () => {
+    expect(check(thisMonth)).toBeNull();
+    expect(check('12/99')).toBeNull();
+    expect(check('01/20')).toEqual({ expired: true });
+    expect(check('13/30')).toEqual({ format: true });
+    expect(check('1230')).toEqual({ format: true });
+    expect(check('')).toBeNull();   // "required" reports the empty field
+  });
+});
