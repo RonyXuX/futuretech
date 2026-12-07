@@ -1,0 +1,13 @@
+{
+  "name": "futuretech-product-images",
+  "private": true,
+  "description": "Turns the product photos in data_import/product-photos into small WebP files for the store.",
+  "type": "module",
+  "scripts": {
+    "build": "node build_product_images.mjs",
+    "migration": "node build_product_images.mjs --migration"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.6"
+  }
+}

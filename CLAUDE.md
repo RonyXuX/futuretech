@@ -390,4 +390,11 @@ Its main feature is **ForgeAI**, a PC-building engine.
   - `?add=<id>` (product page) adds a part; `?model=<id>` ("Open in builder" on ForgeAI Models) copies a shared build
     (asks first if the builder has parts; unavailable parts skipped). Both params are removed from the URL after use.
   - "Add all to cart" (`AddToCartService.addParts`, also used by ForgeAI Models). Tests: frontend 173.
-- Next: F5b (Optimize + Ask ForgeAI), then F5c (save, My builds panel, sharing).
+- Decided 2026-12-08 (user): F5a "looks weak", kept as a prototype for now. FIRST product photos, later maybe a live 3D
+  build view. F5b/F5c wait.
+- Product photos (decided, user): the user collects one photo per product (manufacturer pages), saved as
+  `data_import/product-photos/<SKU>.jpg|png|webp|avif` (git-ignored; `checklist.csv` there lists all 171 products).
+  `tools/images` (`npm install` once; `npm run build`; `npm run migration`): sharp -> 600 px WebP q80 in
+  `frontend/public/images/products/<sku>.webp`; `--migration` writes the next `V<n>__product_images.sql` (UPDATE
+  image_url by SKU). Products without a photo keep their icon. Sources go in `docs/data-sources.md`.
+- Next: photos in, then decide: F5b/F5c, 3D view, or F7 admin.
