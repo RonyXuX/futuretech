@@ -362,4 +362,8 @@ Its main feature is **ForgeAI**, a PC-building engine.
     someone else's order = "not found" (backend 404).
   - Tests: Node's own disabled `localStorage` hides the browser one in Vitest, so cart specs use
     `vi.stubGlobal('localStorage', memoryStorage())` (`app/testing/memory-storage.ts`). Tests: frontend 134, backend 405.
+- 2026-12-08: shop no longer jumps to the top on a filter click (user). The router's scroll restoration is off;
+  `core/scroll/provideScrollHandling` scrolls to the top on a new page, restores the position on Back/Forward, and
+  stays put when the navigation has `state: KEEP_SCROLL` (shop filters, search, category tabs; paging still goes up).
+  While new products load, the old ones stay on screen faded (`refreshing`) instead of a "Loading..." line.
 - Next: F4 my account (order history, profile, points, warranties).

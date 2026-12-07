@@ -5,9 +5,10 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
-import { catchError, debounceTime, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, map, of, scan, startWith, switchMap } from 'rxjs';
 import { ProductService } from '../../core/api/product.service';
 import { AddToCartService } from '../../core/cart/add-to-cart.service';
+import { KEEP_SCROLL } from '../../core/scroll/scroll-handling';
 import { toCartProduct } from '../../core/cart/cart.service';
 import { isApiError } from '../../core/errors/api-error';
 import { PageResponse } from '../../core/models/page';
@@ -19,7 +20,8 @@ import { FilterChange, ShopFiltersComponent, SORT_OPTIONS } from './shop-filters
 type ProductsState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'ready'; page: PageResponse<ProductSummary> };
+  // refreshing: these are the previous results, kept on screen (faded) while the new ones load
+  | { status: 'ready'; page: PageResponse<ProductSummary>; refreshing?: boolean };
 
 const PAGE_SIZE = 12;
 
@@ -46,6 +48,7 @@ export class ShopComponent {
   private readonly router = inject(Router);
   private readonly cart = inject(AddToCartService);
   readonly forgeModels = FORGEAI_MODELS;
+  readonly keepScroll = KEEP_SCROLL;
   readonly productIcon = productIcon;
 
   // The URL (?category=&search=&brand=&minPrice=&maxPrice=&inStock=&sort=&page=) is the single source of
@@ -91,6 +94,9 @@ export class ShopComponent {
           startWith<ProductsState>({ status: 'loading' }),
         ),
       ),
+      // a new filter keeps the current products on screen until the new ones arrive (no blink, no jump)
+      scan((shown: ProductsState, next: ProductsState): ProductsState =>
+        next.status === 'loading' && shown.status === 'ready' ? { ...shown, refreshing: true } : next),
     ),
     { initialValue: { status: 'loading' } as ProductsState },
   );
@@ -125,6 +131,7 @@ export class ShopComponent {
       queryParams: { ...changes, page: null },
       queryParamsHandling: 'merge',
       replaceUrl,
+      state: KEEP_SCROLL,   // the customer stays where they are, next to the filter they just used
     });
   }
 

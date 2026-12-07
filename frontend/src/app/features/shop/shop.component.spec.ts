@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@a
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { ProductSummary } from '../../core/models/product';
+import { KEEP_SCROLL } from '../../core/scroll/scroll-handling';
 import { ShopComponent } from './shop.component';
 
 const GPU: ProductSummary = {
@@ -144,5 +145,33 @@ describe('ShopComponent (store with search, filters and sort)', () => {
 
     answer([GPU]);
     expect(page().querySelectorAll('.card')).toHaveLength(1);
+  });
+
+  it('a filter change keeps the scroll position (no jump to the top)', () => {
+    open();
+    answer([GPU]);
+
+    fixture.componentInstance.update({ inStock: true });
+
+    expect(navigate).toHaveBeenCalledWith(['/shop'], expect.objectContaining({ state: KEEP_SCROLL }));
+  });
+
+  it('keeps the current products on screen, faded, while the new ones load', async () => {
+    open();
+    answer([GPU]);
+
+    fixture.componentRef.setInput('brand', 'MSI');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const results = page().querySelector('.product-results')!;
+    expect(results.classList).toContain('refreshing');
+    expect(results.getAttribute('aria-busy')).toBe('true');
+    expect(page().querySelectorAll('.card')).toHaveLength(1);
+    expect(page().textContent).not.toContain('Loading products');
+
+    answer([]);
+    expect(page().querySelector('.product-results')!.classList).not.toContain('refreshing');
+    expect(page().querySelectorAll('.card')).toHaveLength(0);
   });
 });

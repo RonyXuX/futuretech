@@ -19,6 +19,7 @@
         class="tab"
         role="tab"
         routerLink="/shop"
+        [state]="keepScroll"
         [queryParams]="categoryParams(null)"
         queryParamsHandling="merge"
         [class.active]="!category()"
@@ -30,6 +31,7 @@
           class="tab"
           role="tab"
           routerLink="/shop"
+          [state]="keepScroll"
           [queryParams]="categoryParams(c.slug)"
           queryParamsHandling="merge"
           [class.active]="category() === c.slug"
@@ -42,6 +44,7 @@
             class="tab tab-forge"
             role="tab"
             routerLink="/shop"
+            [state]="keepScroll"
             [queryParams]="{ category: forgeModels }"
             [class.active]="category() === forgeModels"
             [attr.aria-selected]="category() === forgeModels">
@@ -89,58 +92,60 @@
               <button mat-stroked-button type="button" (click)="retry()">Try again</button>
             </div>
           } @else {
-            <p class="count" aria-live="polite">
-              {{ s.page.totalElements }} {{ s.page.totalElements === 1 ? 'product' : 'products' }}
-            </p>
+            <div class="product-results" [class.refreshing]="s.refreshing" [attr.aria-busy]="s.refreshing ? true : null">
+              <p class="count" aria-live="polite">
+                {{ s.page.totalElements }} {{ s.page.totalElements === 1 ? 'product' : 'products' }}
+              </p>
 
-            @if (s.page.content.length === 0) {
-              <div class="status empty">
-                @if (anyFilter()) {
-                  <p>No products match these filters.</p>
-                  <button mat-flat-button type="button" (click)="clearFilters()">Clear filters</button>
-                } @else {
-                  <p>No products in this category yet.</p>
+              @if (s.page.content.length === 0) {
+                <div class="status empty">
+                  @if (anyFilter()) {
+                    <p>No products match these filters.</p>
+                    <button mat-flat-button type="button" (click)="clearFilters()">Clear filters</button>
+                  } @else {
+                    <p>No products in this category yet.</p>
+                  }
+                </div>
+              }
+
+              <div class="grid">
+                @for (product of s.page.content; track product.id) {
+                  <article class="card">
+                    <a class="thumb" [routerLink]="['/shop/product', product.id]" tabindex="-1" aria-hidden="true">
+                      @if (product.imageUrl) {
+                        <img [src]="product.imageUrl" alt="" />
+                      } @else {
+                        {{ productIcon(product.productType) }}
+                      }
+                    </a>
+                    <span class="tag">{{ product.categoryName }}</span>
+                    <h3><a [routerLink]="['/shop/product', product.id]">{{ product.name }}</a></h3>
+                    <p class="brand">{{ product.brand }}</p>
+                    <p class="stock" [class.out]="!product.inStock">
+                      {{ product.inStock ? 'In stock' : 'Out of stock' }}
+                    </p>
+                    <div class="foot">
+                      <span class="price">{{ product.price | currency:'USD':'symbol':'1.2-2' }}</span>
+                      <button class="add" [disabled]="!product.inStock" (click)="addToCart(product)">
+                        Add to cart
+                      </button>
+                    </div>
+                  </article>
                 }
               </div>
-            }
 
-            <div class="grid">
-              @for (product of s.page.content; track product.id) {
-                <article class="card">
-                  <a class="thumb" [routerLink]="['/shop/product', product.id]" tabindex="-1" aria-hidden="true">
-                    @if (product.imageUrl) {
-                      <img [src]="product.imageUrl" alt="" />
-                    } @else {
-                      {{ productIcon(product.productType) }}
-                    }
-                  </a>
-                  <span class="tag">{{ product.categoryName }}</span>
-                  <h3><a [routerLink]="['/shop/product', product.id]">{{ product.name }}</a></h3>
-                  <p class="brand">{{ product.brand }}</p>
-                  <p class="stock" [class.out]="!product.inStock">
-                    {{ product.inStock ? 'In stock' : 'Out of stock' }}
-                  </p>
-                  <div class="foot">
-                    <span class="price">{{ product.price | currency:'USD':'symbol':'1.2-2' }}</span>
-                    <button class="add" [disabled]="!product.inStock" (click)="addToCart(product)">
-                      Add to cart
-                    </button>
-                  </div>
-                </article>
+              @if (s.page.totalPages > 1) {
+                <nav class="pager" aria-label="Pages">
+                  @if (s.page.page > 0) {
+                    <a routerLink="/shop" [queryParams]="pageParams(s.page.page - 1)" queryParamsHandling="merge">← Previous</a>
+                  }
+                  <span>Page {{ s.page.page + 1 }} of {{ s.page.totalPages }}</span>
+                  @if (s.page.page < s.page.totalPages - 1) {
+                    <a routerLink="/shop" [queryParams]="pageParams(s.page.page + 1)" queryParamsHandling="merge">Next →</a>
+                  }
+                </nav>
               }
             </div>
-
-            @if (s.page.totalPages > 1) {
-              <nav class="pager" aria-label="Pages">
-                @if (s.page.page > 0) {
-                  <a routerLink="/shop" [queryParams]="pageParams(s.page.page - 1)" queryParamsHandling="merge">← Previous</a>
-                }
-                <span>Page {{ s.page.page + 1 }} of {{ s.page.totalPages }}</span>
-                @if (s.page.page < s.page.totalPages - 1) {
-                  <a routerLink="/shop" [queryParams]="pageParams(s.page.page + 1)" queryParamsHandling="merge">Next →</a>
-                }
-              </nav>
-            }
           }
         </div>
       </div>

@@ -313,3 +313,13 @@
     padding: 0 18px 80px;
   }
 }
+
+// Previous results stay on screen, faded, while the new ones load (instead of a short "Loading…" line)
+.product-results {
+  transition: opacity 0.15s;
+
+  &.refreshing {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+}
