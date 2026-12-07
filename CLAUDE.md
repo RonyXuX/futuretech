@@ -369,12 +369,12 @@ Its main feature is **ForgeAI**, a PC-building engine.
 - 2026-12-08: F4 done (my account). Decided (user): a POP-UP, not pages: `features/account/account-dialog` (MatDialog,
   tabs Orders / Warranties / Points / Profile, each tab loads when first opened). Opened from the top-bar user menu
   ("My orders", "My account"); its code is lazy-loaded on first open (`AppComponent.openAccount`). Opening an order or
-  product navigates, which closes the dialog.
+  product navigates; the dialog closes itself on NavigationEnd (Material's closeOnNavigation only covers Back/Forward).
   - Orders: newest first -> `/orders/:id`. Order page: "Cancel order" only for PLACED, confirm pop-up
     (`shared/confirm-dialog`, safe button focused), then shows the cancelled order and refreshes the points.
   - Warranties: active first (soonest end on top, "Ends soon" at <= 30 days), then expired. Points: balance + history
     ("Earned from order #", "Order # cancelled", "Adjusted by the store").
   - Profile: name + phone (empty phone = null, email fixed); password change (current + new with the live rules)
     logs out everywhere -> dialog closes, go to /login with a message. `AuthService.updateProfile / changePassword`.
-  - Tests: frontend 155.
+  - Tests: frontend 156.
 - Next: F5 ForgeAI builder (check, optimize, advise, saved builds; `/build?add=<id>`, "Open in builder").
