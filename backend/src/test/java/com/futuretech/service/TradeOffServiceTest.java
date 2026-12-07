@@ -96,6 +96,7 @@ class TradeOffServiceTest {
             return ids.stream().map(products::get).toList();
         });
         lenient().when(catalogPrompt.build()).thenReturn(catalog);
+        lenient().when(optimizer.keepsCapacity(any(), any())).thenReturn(true);
         // by default the optimizer has nothing to add, so these tests see only what the AI gave
         lenient().when(optimizer.optimize(any()))
                 .thenReturn(new OptimizeResponse(new BigDecimal("1390.00"), List.of(), null));
@@ -162,6 +163,15 @@ class TradeOffServiceTest {
                 swap(AiTradeOffs.Kind.UPGRADE, 8, 13));
 
         assertThat(advise(null).tradeOffs()).extracting(t -> t.with().productId()).containsExactly(13L);
+    }
+
+    @Test
+    void anAiSaveWithASmallerDrive_isDropped() {
+        add(24, ProductType.STORAGE, "30.00", 50, 5);   // same score, $50 less, but a smaller drive
+        when(optimizer.keepsCapacity(products.get(4L), products.get(24L))).thenReturn(false);
+        aiSays(swap(AiTradeOffs.Kind.SAVE, 4, 24), swap(AiTradeOffs.Kind.SAVE, 2, 11));
+
+        assertThat(advise(null).tradeOffs()).extracting(t -> t.with().productId()).containsExactly(11L);
     }
 
     @Test

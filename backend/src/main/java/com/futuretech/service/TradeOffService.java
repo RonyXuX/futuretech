@@ -216,6 +216,9 @@ public class TradeOffService {
         if (to.getStockQuantity() < quantity || from.getPerformanceScore() == null || to.getPerformanceScore() == null) {
             return "not enough stock, or no performance score";
         }
+        if (!optimizer.keepsCapacity(from, to)) {
+            return "a smaller RAM kit or drive";
+        }
         // the same limits as the optimizer's own swaps, and the kind the AI said must be the kind it really is
         Swap swap = swapOf(t, catalog, build, inBuild, cap, useCase);
         boolean upgrade = t.kind() == AiTradeOffs.Kind.UPGRADE;

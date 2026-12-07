@@ -72,6 +72,15 @@ class BuildPartsLoader {
         });
     }
 
+    /** Size of a RAM kit (all its sticks) or a drive in GB; null for other parts. Uses preload's cache. */
+    Integer capacityGb(Product p) {
+        return switch (p.getProductType()) {
+            case RAM -> ramSpecs.findById(p.getId()).map(RamSpec::getCapacityGb).orElse(null);
+            case STORAGE -> storageSpecs.findById(p.getId()).map(StorageSpec::getCapacityGb).orElse(null);
+            default -> null;
+        };
+    }
+
     /** Products must already be checked (PC parts only, at most one of each single part). Needs a transaction. */
     BuildParts load(List<Product> products, Map<Long, Integer> quantities) {
         Part<CpuSpec> cpu = null;

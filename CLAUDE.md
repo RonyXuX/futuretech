@@ -405,7 +405,8 @@ Its main feature is **ForgeAI**, a PC-building engine.
   clears the suggestions (they were checked against the old build). 429 = "try again in N min". Source text for
   AI / AI_AND_RULES / RULES. Privacy note under the buttons (Gemini gets parts, use case, budget only).
   - Live 2026-12-08: optimize instant; advise 47 s (AI_AND_RULES, 3 SAVE + 2 UPGRADE), so the page says "up to a minute".
-  - Seen live: the optimizer calls 4 TB -> 1 TB SSD "same performance" (score only, capacity ignored). Not fixed yet.
+  - Fixed 2026-12-08 (user): the optimizer called a 4 TB -> 1 TB SSD "same performance" (score only). Now no swap
+    (optimizer or AI) may make a RAM kit or drive smaller: `BudgetOptimizerService.keepsCapacity` (`BuildPartsLoader.capacityGb`).
   - Tests: frontend 179.
 - Decided 2026-12-08 (user): Unreal Engine 3D viewer = stretch goal AFTER the core (F5c, F6, F7): a separate desktop
   app that reads builds from the REST API (Unreal has no web export; Pixel Streaming needs GPU servers). Photos: the

@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -239,6 +240,19 @@ class BudgetOptimizerServiceTest {
         // ...but the combined build only once
         assertThat(result.optimized().items()).filteredOn(l -> l.productId() == 25L).singleElement()
                 .satisfies(l -> assertThat(l.quantity()).isEqualTo(1));
+    }
+
+    @Test
+    void neverSuggests_aSmallerDriveOrRamKit_evenWithTheSameScore() {
+        add(60, ProductType.STORAGE, "50.00", 50, 5);   // same score, $30 less, but 1 TB instead of 4 TB
+        add(61, ProductType.STORAGE, "60.00", 50, 5);   // same score, $20 less, also 4 TB: fine
+        add(62, ProductType.RAM, "70.00", 60, 5);       // same score, $30 less, but 16 GB instead of 32 GB
+        Map<Long, Integer> capacityGb = Map.of(3L, 32, 4L, 4000, 60L, 1000, 61L, 4000, 62L, 16);
+        when(buildPartsLoader.capacityGb(any())).thenAnswer(call -> capacityGb.get(call.<Product>getArgument(0).getId()));
+
+        OptimizeResponse result = optimizer.optimize(request(null, BUILD));
+
+        assertThat(result.suggestions()).extracting(s -> s.with().productId()).contains(61L).doesNotContain(60L, 62L);
     }
 
     @Test

@@ -159,6 +159,7 @@ public class BudgetOptimizerService {
                 .filter(to -> !build.containsKey(to.getId()))   // e.g. the second RAM kit already in the build
                 .filter(to -> to.getPrice().compareTo(from.getPrice()) != 0)
                 .filter(to -> to.getStockQuantity() >= quantity)
+                .filter(to -> keepsCapacity(from, to))
                 .map(to -> swapOf(from, to, quantity, keyParts, upgradeCap))
                 .filter(swap -> swap != null)
                 .sorted(BEST_FIRST)
@@ -175,6 +176,16 @@ public class BudgetOptimizerService {
             }
         }
         return best;
+    }
+
+    /**
+     * Decided with the user: a swap never makes a RAM kit or a drive smaller. The score only measures speed,
+     * so a 4 TB -> 1 TB SSD looked like "the same performance". TradeOffService checks the AI's swaps with it too.
+     */
+    boolean keepsCapacity(Product from, Product to) {
+        Integer before = buildPartsLoader.capacityGb(from);
+        Integer after = buildPartsLoader.capacityGb(to);
+        return before == null || after == null || after >= before;
     }
 
     /**
