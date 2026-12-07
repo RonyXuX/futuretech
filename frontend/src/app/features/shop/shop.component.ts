@@ -3,10 +3,7 @@ import { Component, computed, DestroyRef, effect, inject, input, numberAttribute
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, debounceTime, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
 import { ProductService } from '../../core/api/product.service';
@@ -15,7 +12,7 @@ import { PageResponse } from '../../core/models/page';
 import { ProductSort, ProductSummary } from '../../core/models/product';
 import { FORGEAI_MODELS, ForgeModelsComponent } from './forge-models.component';
 import { productIcon } from './product-icon';
-import { FilterChange, ShopFiltersComponent } from './shop-filters.component';
+import { FilterChange, ShopFiltersComponent, SORT_OPTIONS } from './shop-filters.component';
 
 type ProductsState =
   | { status: 'loading' }
@@ -23,14 +20,6 @@ type ProductsState =
   | { status: 'ready'; page: PageResponse<ProductSummary> };
 
 const PAGE_SIZE = 12;
-
-export const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
-  { value: 'NEWEST', label: 'Newest' },
-  { value: 'PRICE_ASC', label: 'Price: low to high' },
-  { value: 'PRICE_DESC', label: 'Price: high to low' },
-  { value: 'NAME', label: 'Name (A–Z)' },
-  { value: 'PERFORMANCE', label: 'Performance' },
-];
 
 /** A price from the URL: a number of 0 or more, anything else is ignored (as if not there). */
 function optionalPrice(value: unknown): number | undefined {
@@ -46,7 +35,7 @@ function knownSort(value: unknown): ProductSort | undefined {
 @Component({
   selector: 'app-shop',
   imports: [CurrencyPipe, RouterLink, ReactiveFormsModule, ForgeModelsComponent, ShopFiltersComponent,
-    MatFormFieldModule, MatInputModule, MatSelectModule, MatIconModule, MatButtonModule],
+    MatIconModule, MatButtonModule],
   templateUrl: './shop.component.html',
   styleUrl: './shop.component.scss',
 })
@@ -54,7 +43,6 @@ export class ShopComponent {
   private readonly productService = inject(ProductService);
   private readonly router = inject(Router);
   readonly forgeModels = FORGEAI_MODELS;
-  readonly sortOptions = SORT_OPTIONS;
   readonly productIcon = productIcon;
 
   // The URL (?category=&search=&brand=&minPrice=&maxPrice=&inStock=&sort=&page=) is the single source of
@@ -110,8 +98,6 @@ export class ShopComponent {
   });
 
   readonly searchBox = new FormControl('', { nonNullable: true });
-  /** Phones: the sidebar is folded away behind a "Filters" button. */
-  readonly filtersOpen = signal(false);
 
   readonly justAdded = signal<number | null>(null);
   private addedTimer?: ReturnType<typeof setTimeout>;
@@ -133,7 +119,7 @@ export class ShopComponent {
   }
 
   /** Changes some URL parameters and keeps the rest. Any filter change goes back to page 1. */
-  update(changes: FilterChange | Record<string, string | number | boolean | null>, replaceUrl = false): void {
+  update(changes: FilterChange | { search: string | null }, replaceUrl = false): void {
     void this.router.navigate(['/shop'], {
       queryParams: { ...changes, page: null },
       queryParamsHandling: 'merge',

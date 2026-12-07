@@ -1,25 +1,31 @@
-import { Component, effect, inject, input, output } from '@angular/core';
+import { Component, computed, effect, inject, input, output } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatRadioModule } from '@angular/material/radio';
+import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { catchError, of, switchMap } from 'rxjs';
 import { ProductService } from '../../core/api/product.service';
+import { ProductSort } from '../../core/models/product';
 
-/** URL changes the sidebar asks for; null removes a filter from the URL. */
-export type FilterChange = Partial<Record<'brand' | 'minPrice' | 'maxPrice' | 'inStock', string | number | boolean | null>>;
+/** URL changes the filter bar asks for; null removes that parameter from the URL. */
+export type FilterChange =
+  Partial<Record<'brand' | 'minPrice' | 'maxPrice' | 'inStock' | 'sort', string | number | boolean | null>>;
+
+export const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
+  { value: 'NEWEST', label: 'Newest' },
+  { value: 'PRICE_ASC', label: 'Price: low to high' },
+  { value: 'PRICE_DESC', label: 'Price: high to low' },
+  { value: 'NAME', label: 'Name (A–Z)' },
+  { value: 'PERFORMANCE', label: 'Performance' },
+];
 
 /**
- * The shop's left sidebar. It never filters anything itself: it tells the shop page which URL
- * parameters to change, and the shop page (which reads the URL) loads the products.
+ * The row of pill-shaped filters above the products. It never filters anything itself: it tells the
+ * shop page which URL parameters to change, and the shop page (which reads the URL) loads the products.
  */
 @Component({
   selector: 'app-shop-filters',
-  imports: [ReactiveFormsModule, MatRadioModule, MatCheckboxModule, MatFormFieldModule, MatInputModule,
-    MatButtonModule],
+  imports: [ReactiveFormsModule, MatMenuModule, MatIconModule],
   templateUrl: './shop-filters.component.html',
   styleUrl: './shop-filters.component.scss',
 })
@@ -31,8 +37,12 @@ export class ShopFiltersComponent {
   readonly minPrice = input<number>();
   readonly maxPrice = input<number>();
   readonly inStock = input(false);
+  readonly sort = input<ProductSort>();
 
   readonly changed = output<FilterChange>();
+
+  readonly sortOptions = SORT_OPTIONS;
+  readonly sortLabel = computed(() => SORT_OPTIONS.find((o) => o.value === (this.sort() ?? 'NEWEST'))!.label);
 
   // Only the brands of the open category (a CPU tab lists AMD and Intel, not Logitech)
   readonly brands = toSignal(
@@ -52,6 +62,9 @@ export class ShopFiltersComponent {
     effect(() => this.price.setValue({ min: this.minPrice() ?? null, max: this.maxPrice() ?? null }));
   }
 
+  readonly priceActive = computed(() => this.minPrice() != null || this.maxPrice() != null);
+  readonly anyActive = computed(() => !!this.brand() || this.priceActive() || this.inStock());
+
   get priceRangeWrong(): boolean {
     const { min, max } = this.price.value;
     return min != null && max != null && min > max;
@@ -66,11 +79,11 @@ export class ShopFiltersComponent {
     this.changed.emit({ minPrice: min ?? null, maxPrice: max ?? null });
   }
 
-  clearAll(): void {
-    this.changed.emit({ brand: null, minPrice: null, maxPrice: null, inStock: null });
+  chooseSort(value: ProductSort): void {
+    this.changed.emit({ sort: value === 'NEWEST' ? null : value });   // the default keeps the URL clean
   }
 
-  get anyActive(): boolean {
-    return !!this.brand() || this.minPrice() != null || this.maxPrice() != null || this.inStock();
+  clearAll(): void {
+    this.changed.emit({ brand: null, minPrice: null, maxPrice: null, inStock: null });
   }
 }

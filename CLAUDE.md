@@ -321,14 +321,16 @@ Its main feature is **ForgeAI**, a PC-building engine.
   - Frontend: "Forgot password?" link on login, `/forgot-password` (guests), `/reset-password?token=` (no guard,
     so the link works while logged in). Password rules shared in `features/auth/password-rules.ts`.
   - Tests: backend 386, frontend 77.
-- 2026-12-07: F2 done (store). Decided (user): filters in a LEFT SIDEBAR (folds behind a "Filters" button
-  under 900 px).
+- 2026-12-07: F2 done (store). Decided (user, changed the same day): filters in a TOP BAR, not a sidebar (the
+  sidebar looked out of place). Under a full-width rounded search box, one row of pills styled like the
+  category tabs: Brand menu, inline $ Min - Max pill, In stock toggle, Sort menu, Clear filters. Wraps on phones.
   - The URL is the single source of truth: `/shop?category=&search=&brand=&minPrice=&maxPrice=&inStock=&sort=&page=`
     (read as component inputs). Any filter change -> `ShopComponent.update()` merges into the URL and resets
     paging; search waits 300 ms and replaces the history entry. Bad hand-edited values (unknown sort, negative
     price) are ignored. Changing category drops brand and price, keeps search, stock and sort.
-  - `ShopFiltersComponent` (sidebar): brands of the open category (`/api/products/brands`), price min-max with
-    Apply (min > max refused), In stock only, Clear all. It only emits URL changes; it never loads products.
+  - `ShopFiltersComponent` (the filter bar): brands of the open category (`/api/products/brands`), price min-max
+    (min > max refused), In stock, sort (default Newest kept out of the URL), Clear filters. It only emits URL
+    changes; it never loads products.
   - Product page `/shop/product/:id` (`features/product`): price, stock ("only N left" at <= 5), warranty, score,
     description, spec table from `spec-rows.ts` (labels, units, 2000 GB -> 2 TB); hidden/unknown = "not found";
     PC parts link to `/build?add=<id>` (for F5 to read). Tab title = product name.

@@ -71,33 +71,35 @@
   color: #1a0a02;
 }
 
-// Sidebar on the left, products on the right
-.layout {
-  display: grid;
-  grid-template-columns: 250px minmax(0, 1fr);
-  gap: 28px;
-  align-items: start;
-}
-.sidebar {
-  position: sticky;
-  top: 80px;   // stays in view under the top bar while the products scroll
-}
-
-.toolbar {
+// Rounded like the tabs and filter pills, so the whole top of the shop is one family
+.search {
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
   align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 18px;
+  margin-bottom: 14px;
+  border: 1px solid var(--ft-border);
+  border-radius: 999px;
+  background: var(--ft-surface);
+  color: var(--ft-text-muted);
 
-  .search {
-    flex: 1 1 260px;
+  &:focus-within {
+    border-color: var(--ft-primary);
   }
-  .sort {
-    flex: 0 1 220px;
+  input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    color: var(--ft-text);
+    font: inherit;
+    outline: none;
+
+    &::placeholder {
+      color: var(--ft-text-muted);
+    }
   }
-}
-.filters-toggle {
-  display: none;
 }
 .count {
   margin: 14px 0;
@@ -117,9 +119,6 @@
 .card h3 a:hover {
   color: var(--ft-primary);
 }
-.thumb {
-  text-decoration: none;
-}
 .empty {
   display: flex;
   flex-direction: column;
@@ -127,22 +126,6 @@
   gap: 12px;
 }
 
-// Narrow screens: one column, the sidebar opens with the "Filters" button
-@media (max-width: 900px) {
-  .layout {
-    grid-template-columns: 1fr;
-  }
-  .sidebar {
-    display: none;
-    position: static;
-  }
-  .filters-open .sidebar {
-    display: block;
-  }
-  .filters-toggle {
-    display: inline-flex;
-  }
-}
 .card {
   background: var(--ft-surface);
   border: 1px solid var(--ft-border);
@@ -158,6 +141,7 @@
   border-color: var(--ft-primary);
 }
 .thumb {
+  text-decoration: none;   // the picture is a link to the product page
   height: 130px;
   border-radius: 10px;
   background: linear-gradient(135deg, var(--ft-surface-raised), var(--ft-surface));

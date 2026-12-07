@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FilterChange, ShopFiltersComponent } from './shop-filters.component';
 
-describe('ShopFiltersComponent (shop sidebar)', () => {
+describe('ShopFiltersComponent (filter bar above the products)', () => {
   let fixture: ComponentFixture<ShopFiltersComponent>;
   let backend: HttpTestingController;
   let emitted: FilterChange[];
@@ -25,6 +25,13 @@ describe('ShopFiltersComponent (shop sidebar)', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
+  /** Opens a drop-down; Material puts its items in an overlay at the end of the page, not inside the bar. */
+  function openMenu(trigger: string): HTMLElement[] {
+    page().querySelector<HTMLButtonElement>(trigger)!.click();
+    fixture.detectChanges();
+    return Array.from(document.querySelectorAll<HTMLElement>('.mat-mdc-menu-item'));
+  }
+
   function setPrice(min: string, max: string): void {
     const [minBox, maxBox] = Array.from(page().querySelectorAll<HTMLInputElement>('.price input'));
     minBox.value = min;
@@ -35,14 +42,26 @@ describe('ShopFiltersComponent (shop sidebar)', () => {
     fixture.detectChanges();
   }
 
-  it('lists only the brands of the open category', () => {
+  it('the brand menu lists only the open category\'s brands, and picks one', () => {
     const request = backend.expectOne((r) => r.url === '/api/products/brands');
     expect(request.request.params.get('category')).toBe('processors');
     request.flush(['AMD', 'Intel']);
     fixture.detectChanges();
 
-    const labels = Array.from(page().querySelectorAll('mat-radio-button')).map((b) => b.textContent?.trim());
-    expect(labels).toEqual(['All brands', 'AMD', 'Intel']);
+    const items = openMenu('.pill.brand');
+    expect(items.map((i) => i.textContent?.trim())).toEqual(['check All brands', 'AMD', 'Intel']);
+    items[1].click();
+
+    expect(emitted).toEqual([{ brand: 'AMD' }]);
+  });
+
+  it('a chosen brand shows on its pill, tinted as "on"', () => {
+    fixture.componentRef.setInput('brand', 'AMD');
+    fixture.detectChanges();
+
+    const pill = page().querySelector('.pill.brand')!;
+    expect(pill.textContent).toContain('Brand: AMD');
+    expect(pill.classList).toContain('on');
   });
 
   it('applies a price range', () => {
@@ -58,7 +77,25 @@ describe('ShopFiltersComponent (shop sidebar)', () => {
     expect(page().textContent).toContain('Min must be lower than max.');
   });
 
-  it('"Clear all" appears only when a filter is on, and clears them all', () => {
+  it('"In stock" toggles on and off', () => {
+    const pill = () => page().querySelector<HTMLButtonElement>('.pill[aria-pressed]')!;
+    pill().click();
+    fixture.componentRef.setInput('inStock', true);
+    fixture.detectChanges();
+    pill().click();
+
+    expect(emitted).toEqual([{ inStock: true }, { inStock: null }]);
+  });
+
+  it('sort: the default (Newest) is left out of the URL', () => {
+    const items = openMenu('.pill.sort');
+    items.find((i) => i.textContent?.includes('Price: low to high'))!.click();
+    openMenu('.pill.sort').find((i) => i.textContent?.includes('Newest'))!.click();
+
+    expect(emitted).toEqual([{ sort: 'PRICE_ASC' }, { sort: null }]);
+  });
+
+  it('"Clear filters" appears only when a filter is on, and clears them all', () => {
     expect(page().querySelector('.clear')).toBeNull();
 
     fixture.componentRef.setInput('inStock', true);
