@@ -31,3 +31,71 @@ export interface CompatibilityReport {
   estimatedWattage: number | null;
   totalPrice: number;
 }
+
+/** Backend forge.ai.UseCase: tells the optimizer and the AI which parts matter most. */
+export type UseCase = 'GAMING' | 'EDITING' | 'STREAMING' | 'PROGRAMMING' | 'OFFICE' | 'GENERAL';
+
+export const USE_CASES: { value: UseCase; label: string }[] = [
+  { value: 'GAMING', label: 'Gaming' },
+  { value: 'EDITING', label: 'Video & photo editing' },
+  { value: 'STREAMING', label: 'Gaming + streaming' },
+  { value: 'PROGRAMMING', label: 'Programming' },
+  { value: 'OFFICE', label: 'Office & study' },
+  { value: 'GENERAL', label: 'Everyday use' },
+];
+
+/** POST /api/forge/optimize and /advise. budget only matters for upgrades (at most 10% of it more). */
+export interface ImproveRequest {
+  items: BuildItem[];
+  useCase?: UseCase;
+  budget?: number;
+}
+
+export interface PartInfo {
+  productId: number;
+  name: string;
+  productType: ProductType;
+  price: number;
+  performanceScore: number | null;
+}
+
+/** /optimize (plain Java). saving is negative for WORTH_UPGRADE (the extra cost). */
+export interface OptimizeSuggestion {
+  kind: 'SAME_PERFORMANCE' | 'SMALL_CUT' | 'WORTH_UPGRADE';
+  replace: PartInfo;
+  with: PartInfo;
+  quantity: number;
+  saving: number;
+  scoreChange: number;
+  reason: string;
+}
+
+export interface OptimizeResponse {
+  currentTotal: number;
+  suggestions: OptimizeSuggestion[];
+  /** the best swaps combined and checked together; null when nothing can be saved */
+  optimized: {
+    items: { productId: number; name: string; productType: ProductType; quantity: number; unitPrice: number }[];
+    saving: number;
+    report: CompatibilityReport;
+  } | null;
+}
+
+/** /advise (the AI, checked by the rules). priceChange is negative for SAVE, positive for UPGRADE. */
+export interface TradeOff {
+  kind: 'SAVE' | 'UPGRADE';
+  replace: PartInfo;
+  with: PartInfo;
+  quantity: number;
+  priceChange: number;
+  scoreChange: number;
+  reason: string;
+}
+
+export interface AdviceResponse {
+  currentTotal: number;
+  report: CompatibilityReport;
+  tradeOffs: TradeOff[];
+  /** RULES = the AI couldn't help, so the plain-Java optimizer answered */
+  source: 'AI' | 'AI_AND_RULES' | 'RULES';
+}

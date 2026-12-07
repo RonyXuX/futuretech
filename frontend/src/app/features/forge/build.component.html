@@ -11,54 +11,60 @@
   </header>
 
   <div class="layout">
-    <ol class="slots">
-      @for (slot of slots; track slot.type) {
-        @let parts = partsIn(slot);
-        <li class="slot" [class.missing]="isMissing(slot)" [class.filled]="parts.length > 0">
-          <div class="slot-head">
-            <span class="slot-icon" aria-hidden="true">{{ productIcon(slot.type) }}</span>
-            <h2>{{ slot.label }}</h2>
-            @if (isMissing(slot)) {
-              <span class="tag needed">Needed</span>
-            }
-            <button mat-stroked-button type="button" class="choose" (click)="choose(slot)">
-              {{ parts.length === 0 ? 'Choose' : slot.multiple ? 'Add another' : 'Change' }}
-            </button>
-          </div>
-
-          @for (part of parts; track part.productId) {
-            <div class="part" [class.error]="hasError(part)" [class.warning]="hasWarning(part)">
-              @if (hasError(part)) {
-                <mat-icon class="flag" aria-label="Problem">error</mat-icon>
-              } @else if (hasWarning(part)) {
-                <mat-icon class="flag" aria-label="Warning">warning</mat-icon>
+    <div class="main">
+      <ol class="slots">
+        @for (slot of slots; track slot.type) {
+          @let parts = partsIn(slot);
+          <li class="slot" [class.missing]="isMissing(slot)" [class.filled]="parts.length > 0">
+            <div class="slot-head">
+              <span class="slot-icon" aria-hidden="true">{{ productIcon(slot.type) }}</span>
+              <h2>{{ slot.label }}</h2>
+              @if (isMissing(slot)) {
+                <span class="tag needed">Needed</span>
               }
-              <div class="part-info">
-                <a [routerLink]="['/shop/product', part.productId]">{{ part.name }}</a>
-                @if (part.brand) {
-                  <span class="muted">{{ part.brand }}</span>
-                }
-              </div>
-              @if (slot.multiple) {
-                <div class="qty" role="group" [attr.aria-label]="'Quantity of ' + part.name">
-                  <button type="button" aria-label="One less" [disabled]="part.quantity <= 1" (click)="changeQuantity(part, -1)">
-                    <mat-icon>remove</mat-icon>
-                  </button>
-                  <span>{{ part.quantity }}</span>
-                  <button type="button" aria-label="One more" [disabled]="part.quantity >= maxQuantity" (click)="changeQuantity(part, 1)">
-                    <mat-icon>add</mat-icon>
-                  </button>
-                </div>
-              }
-              <span class="price">{{ part.price * part.quantity | currency }}</span>
-              <button type="button" class="remove" [attr.aria-label]="'Remove ' + part.name" (click)="draft.remove(part.productId)">
-                <mat-icon>close</mat-icon>
+              <button mat-stroked-button type="button" class="choose" (click)="choose(slot)">
+                {{ parts.length === 0 ? 'Choose' : slot.multiple ? 'Add another' : 'Change' }}
               </button>
             </div>
-          }
-        </li>
+
+            @for (part of parts; track part.productId) {
+              <div class="part" [class.error]="hasError(part)" [class.warning]="hasWarning(part)">
+                @if (hasError(part)) {
+                  <mat-icon class="flag" aria-label="Problem">error</mat-icon>
+                } @else if (hasWarning(part)) {
+                  <mat-icon class="flag" aria-label="Warning">warning</mat-icon>
+                }
+                <div class="part-info">
+                  <a [routerLink]="['/shop/product', part.productId]">{{ part.name }}</a>
+                  @if (part.brand) {
+                    <span class="muted">{{ part.brand }}</span>
+                  }
+                </div>
+                @if (slot.multiple) {
+                  <div class="qty" role="group" [attr.aria-label]="'Quantity of ' + part.name">
+                    <button type="button" aria-label="One less" [disabled]="part.quantity <= 1" (click)="changeQuantity(part, -1)">
+                      <mat-icon>remove</mat-icon>
+                    </button>
+                    <span>{{ part.quantity }}</span>
+                    <button type="button" aria-label="One more" [disabled]="part.quantity >= maxQuantity" (click)="changeQuantity(part, 1)">
+                      <mat-icon>add</mat-icon>
+                    </button>
+                  </div>
+                }
+                <span class="price">{{ part.price * part.quantity | currency }}</span>
+                <button type="button" class="remove" [attr.aria-label]="'Remove ' + part.name" (click)="draft.remove(part.productId)">
+                  <mat-icon>close</mat-icon>
+                </button>
+              </div>
+            }
+          </li>
+        }
+      </ol>
+
+      @if (!draft.isEmpty()) {
+        <app-build-improve [hasErrors]="(report()?.errors?.length ?? 0) > 0" />
       }
-    </ol>
+    </div>
 
     <aside class="summary" aria-live="polite">
       <h2>Your build</h2>

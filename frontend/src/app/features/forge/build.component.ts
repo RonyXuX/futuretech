@@ -17,6 +17,7 @@ import { ForgeModelDetail } from '../../core/models/forge-model';
 import { confirmAction } from '../../shared/confirm-dialog.component';
 import { productIcon } from '../shop/product-icon';
 import { BuildDraftService, BuildPart, ChooseResult, MAX_QUANTITY } from './build-draft.service';
+import { BuildImproveComponent } from './build-improve.component';
 import { PART_SLOTS, PartSlot, slotLabel } from './part-slots';
 import { pickPart } from './part-picker.component';
 
@@ -34,7 +35,7 @@ interface CheckState {
  */
 @Component({
   selector: 'app-build',
-  imports: [CurrencyPipe, RouterLink, MatButtonModule, MatIconModule],
+  imports: [CurrencyPipe, RouterLink, MatButtonModule, MatIconModule, BuildImproveComponent],
   templateUrl: './build.component.html',
   styleUrl: './build.component.scss',
 })

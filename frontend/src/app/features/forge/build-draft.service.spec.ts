@@ -48,6 +48,16 @@ describe('BuildDraftService (the build in the builder)', () => {
     expect(draft.isEmpty()).toBe(true);
   });
 
+  it('swap (a suggestion) puts the new part where the old one was, with the given quantity', () => {
+    draft.choose(part(1, 'CPU'));
+    draft.choose(part(10, 'RAM'));
+    draft.choose(part(2, 'GPU'));
+
+    draft.swap(10, part(11, 'RAM'), 2);
+
+    expect(draft.items()).toEqual([{ productId: 1, quantity: 1 }, { productId: 11, quantity: 2 }, { productId: 2, quantity: 1 }]);
+  });
+
   it('remove, replaceAll (keeps PC parts only) and clear', () => {
     draft.choose(part(1, 'CPU'));
     draft.choose(part(2, 'GPU'));

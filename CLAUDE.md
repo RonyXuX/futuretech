@@ -397,4 +397,17 @@ Its main feature is **ForgeAI**, a PC-building engine.
   `tools/images` (`npm install` once; `npm run build`; `npm run migration`): sharp -> 600 px WebP q80 in
   `frontend/public/images/products/<sku>.webp`; `--migration` writes the next `V<n>__product_images.sql` (UPDATE
   image_url by SKU). Products without a photo keep their icon. Sources go in `docs/data-sources.md`.
-- Next: photos in, then decide: F5b/F5c, 3D view, or F7 admin.
+- 2026-12-08: F5b done (improve a build). `features/forge/build-improve` under the slots (only when the builder has
+  parts): optional use case + budget; "Optimize" (`/api/forge/optimize`, guests too, instant) and "Ask ForgeAI"
+  (`/advise`, logged-in; guests see "Log in to ask ForgeAI"). Both disabled while the build has errors (backend 422).
+  Swaps shown the same way (`Swap`: label, price change, score change, old -> new, reason) with "Apply"
+  (`BuildDraftService.swap`, same position); Optimize also "Apply the best swaps together". Any change to the build
+  clears the suggestions (they were checked against the old build). 429 = "try again in N min". Source text for
+  AI / AI_AND_RULES / RULES. Privacy note under the buttons (Gemini gets parts, use case, budget only).
+  - Live 2026-12-08: optimize instant; advise 47 s (AI_AND_RULES, 3 SAVE + 2 UPGRADE), so the page says "up to a minute".
+  - Seen live: the optimizer calls 4 TB -> 1 TB SSD "same performance" (score only, capacity ignored). Not fixed yet.
+  - Tests: frontend 179.
+- Decided 2026-12-08 (user): Unreal Engine 3D viewer = stretch goal AFTER the core (F5c, F6, F7): a separate desktop
+  app that reads builds from the REST API (Unreal has no web export; Pixel Streaming needs GPU servers). Photos: the
+  user collects them meanwhile.
+- Next: F5c (save build, My builds panel on the builder, sharing).

@@ -69,6 +69,17 @@ export class BuildDraftService {
       ? { ...p, quantity: clamped } : p));
   }
 
+  /** Applies a suggestion: the old part goes out, the new one takes its place (same position, given quantity). */
+  swap(oldProductId: number, replacement: CartProduct, quantity: number): void {
+    const clamped = Math.max(1, Math.min(MAX_QUANTITY, quantity));
+    this.list.update((all) => {
+      const without = all.filter((p) => p.productId !== replacement.productId);
+      const index = without.findIndex((p) => p.productId === oldProductId);
+      const part = { ...replacement, quantity: clamped };
+      return index < 0 ? [...without, part] : without.map((p, i) => i === index ? part : p);
+    });
+  }
+
   remove(productId: number): void {
     this.list.update((all) => all.filter((p) => p.productId !== productId));
   }

@@ -1,0 +1,103 @@
+<section class="improve">
+  <h2><mat-icon>auto_awesome</mat-icon> Improve this build</h2>
+
+  <form [formGroup]="form" class="options" novalidate>
+    <label>
+      <span>Used for</span>
+      <select formControlName="useCase">
+        <option value="">Not sure / any</option>
+        @for (u of useCases; track u.value) {
+          <option [value]="u.value">{{ u.label }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      <span>Budget (optional)</span>
+      <input type="number" formControlName="budget" min="1" max="20000" step="50" placeholder="e.g. 1500">
+    </label>
+  </form>
+  @if (form.controls.budget.invalid && form.controls.budget.touched) {
+    <p class="error">The budget must be between $1 and $20,000.</p>
+  }
+  <p class="hint">The use case protects the parts that matter most (for gaming, the graphics card is never cut).
+    A budget allows upgrades of up to 10% of it.</p>
+
+  <div class="actions">
+    <button mat-stroked-button type="button" [disabled]="hasErrors() || busy() !== null" (click)="optimize()">
+      @if (busy() === 'optimize') { <mat-spinner diameter="18"></mat-spinner> } @else { <mat-icon>savings</mat-icon> }
+      Optimize
+    </button>
+    @if (auth.isLoggedIn()) {
+      <button mat-flat-button type="button" [disabled]="hasErrors() || busy() !== null" (click)="advise()">
+        @if (busy() === 'advise') { <mat-spinner diameter="18"></mat-spinner> } @else { <mat-icon>auto_awesome</mat-icon> }
+        Ask ForgeAI
+      </button>
+    } @else {
+      <a mat-flat-button routerLink="/login" [queryParams]="{ returnUrl: router.url }">
+        <mat-icon>login</mat-icon> Log in to ask ForgeAI
+      </a>
+    }
+  </div>
+  @if (hasErrors()) {
+    <p class="hint">Fix the problems in the build first.</p>
+  }
+  <p class="hint small">Optimize is instant and free. Ask ForgeAI sends your parts, use case and budget to Google Gemini
+    (never your name or any personal details) and can take up to a minute; 10 requests per hour.</p>
+
+  @if (busy() === 'advise') {
+    <p class="thinking" role="status"><mat-icon>hourglass_top</mat-icon> ForgeAI is studying your build. This can take up to a minute…</p>
+  }
+
+  @if (error(); as e) {
+    <div class="problem" role="alert">
+      <p>{{ e.message }}</p>
+      @if (e.problems.length > 0) {
+        <ul>
+          @for (p of e.problems; track p) { <li>{{ p }}</li> }
+        </ul>
+      }
+    </div>
+  }
+
+  @if (applied() && !result()) {
+    <p class="done" role="status"><mat-icon>check_circle</mat-icon> Applied. Run Optimize or Ask ForgeAI again for more ideas.</p>
+  }
+
+  @if (result(); as r) {
+    <div class="results">
+      @if (r.swaps.length === 0) {
+        <p class="muted">No better parts found: this build is already good value for what it does.</p>
+      } @else {
+        @if (r.all; as all) {
+          <button mat-flat-button type="button" class="apply-all" (click)="applyAll(all)">
+            <mat-icon>bolt</mat-icon> Apply the best swaps together (save {{ all.saving | currency }})
+          </button>
+        }
+        <ul class="swaps">
+          @for (s of r.swaps; track $index) {
+            <li [class.upgrade]="s.upgrade">
+              <div class="swap-head">
+                <span class="kind">{{ s.label }}</span>
+                <span class="money" [class.plus]="s.priceChange > 0">
+                  {{ s.priceChange > 0 ? '+' + (s.priceChange | currency) : 'Save ' + (-s.priceChange | currency) }}
+                </span>
+                <span class="score" [class.down]="s.scoreChange < 0">
+                  {{ s.scoreChange > 0 ? '+' : '' }}{{ s.scoreChange }} performance
+                </span>
+              </div>
+              <p class="parts">
+                <span class="old">{{ s.replace.name }}</span>
+                <mat-icon aria-label="becomes">arrow_forward</mat-icon>
+                <strong>{{ s.with.name }}</strong>
+                @if (s.quantity > 1) { <span class="muted">× {{ s.quantity }}</span> }
+              </p>
+              <p class="reason">{{ s.reason }}</p>
+              <button mat-stroked-button type="button" (click)="apply(s)">Apply</button>
+            </li>
+          }
+        </ul>
+      }
+      <p class="hint small">{{ r.note }}</p>
+    </div>
+  }
+</section>
