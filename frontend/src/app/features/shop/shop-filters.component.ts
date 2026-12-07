@@ -1,11 +1,13 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { catchError, of, switchMap } from 'rxjs';
+import { MatSliderModule } from '@angular/material/slider';
+import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { ProductService } from '../../core/api/product.service';
 import { Category, ProductSort } from '../../core/models/product';
+import { SliderRange, sliderRange } from './price-range';
 
 /** URL changes the filters ask for; null removes that parameter from the URL. */
 export type FilterChange = Partial<Record<'category' | 'brand' | 'minPrice' | 'maxPrice' | 'inStock' | 'sort',
@@ -25,7 +27,7 @@ export const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
  */
 @Component({
   selector: 'app-shop-filters',
-  imports: [ReactiveFormsModule, MatMenuModule, MatIconModule],
+  imports: [DecimalPipe, MatMenuModule, MatSliderModule, MatIconModule],
   templateUrl: './shop-filters.component.html',
   styleUrl: './shop-filters.component.scss',
 })
@@ -73,31 +75,49 @@ export class ShopFiltersComponent {
     }
   }
 
-  readonly price = new FormGroup({
-    min: new FormControl<number | null>(null, [Validators.min(0)]),
-    max: new FormControl<number | null>(null, [Validators.min(0)]),
-  });
+  /**
+   * The slider's ends: the cheapest and the dearest product of the open category (two one-product
+   * requests, sorted each way). Only the category moves them, so they don't jump while you filter.
+   * undefined = still loading; null = nothing to slide over (empty category, or the prices couldn't load).
+   */
+  readonly range = toSignal(
+    toObservable(this.category).pipe(
+      switchMap((category) => forkJoin([
+        this.productService.searchProducts({ category, sort: 'PRICE_ASC', size: 1 }),
+        this.productService.searchProducts({ category, sort: 'PRICE_DESC', size: 1 }),
+      ]).pipe(
+        map(([cheap, dear]) => cheap.content.length === 0 ? null
+          : sliderRange(cheap.content[0].price, dear.content[0].price)),
+        catchError(() => of(null)),
+      )),
+    ),
+  );   // no initialValue: it starts as undefined ("loading")
+
+  /** Where the two handles are; follows the URL, and moves live while dragging. */
+  readonly low = signal(0);
+  readonly high = signal(0);
 
   constructor() {
-    // Keep the boxes in step with the URL (Back button, "Clear all", a shared link)
-    effect(() => this.price.setValue({ min: this.minPrice() ?? null, max: this.maxPrice() ?? null }));
+    // Back button, "Clear all" or a shared link put the handles back where the URL says
+    effect(() => {
+      const range = this.range();
+      if (range) {
+        this.low.set(clamp(this.minPrice() ?? range.min, range));
+        this.high.set(clamp(this.maxPrice() ?? range.max, range));
+      }
+    });
   }
 
   readonly priceActive = computed(() => this.minPrice() != null || this.maxPrice() != null);
   readonly anyActive = computed(() => !!this.brand() || this.priceActive() || this.inStock());
 
-  get priceRangeWrong(): boolean {
-    const { min, max } = this.price.value;
-    return min != null && max != null && min > max;
-  }
-
+  /** Runs when a handle is let go. A handle left at its end means "no limit on that side". */
   applyPrice(): void {
-    if (this.price.invalid || this.priceRangeWrong) {
-      this.price.markAllAsTouched();
-      return;
-    }
-    const { min, max } = this.price.value;
-    this.changed.emit({ minPrice: min ?? null, maxPrice: max ?? null });
+    const range = this.range()!;
+    this.changed.emit({
+      minPrice: this.low() > range.min ? this.low() : null,
+      maxPrice: this.high() < range.max ? this.high() : null,
+    });
   }
 
   chooseSort(value: ProductSort): void {
@@ -107,4 +127,8 @@ export class ShopFiltersComponent {
   clearAll(): void {
     this.changed.emit({ brand: null, minPrice: null, maxPrice: null, inStock: null });
   }
+}
+
+function clamp(value: number, range: SliderRange): number {
+  return Math.min(range.max, Math.max(range.min, value));
 }

@@ -119,54 +119,6 @@ h3 {
   font-size: 0.85rem;
 }
 
-.price {
-  width: 100%;
-  padding-right: 4px;
-  cursor: default;
-
-  input {
-    flex: 1;
-    min-width: 0;
-    border: none;
-    background: transparent;
-    color: var(--ft-text);
-    font: inherit;
-    outline: none;
-    -moz-appearance: textfield;   // no spinner arrows: they don't fit in a pill
-
-    &::-webkit-outer-spin-button,
-    &::-webkit-inner-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
-    }
-    &::placeholder {
-      color: var(--ft-text-muted);
-    }
-  }
-
-  &.wrong {
-    border-color: var(--ft-danger);
-  }
-}
-
-.go {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-
-  &:hover {
-    background: color-mix(in srgb, var(--ft-primary) 20%, transparent);
-    color: var(--ft-primary);
-  }
-}
-
 .clear {
   display: inline-flex;
   align-items: center;
@@ -188,10 +140,26 @@ h3 {
   }
 }
 
-.hint {
-  margin: 8px 0 0;
-  font-size: 0.85rem;
-  color: var(--ft-error-text);
+// Price: "$200 – $500" above a two-handle slider (Material draws it in the theme's green)
+.price-label {
+  margin: 0;
+  font-weight: 700;
+  color: var(--ft-text);
+
+  &.on {
+    color: var(--ft-primary);
+  }
+}
+.price-slider {
+  display: block;
+  width: auto;
+  margin: 4px 8px 0;   // room for the handles at both ends
+}
+.price-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--ft-text-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {

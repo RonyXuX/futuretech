@@ -34,10 +34,13 @@ describe('ShopComponent (store with search, filters and sort)', () => {
     fixture.detectChanges();
     backend.match('/api/categories').forEach((r) => r.flush([]));
     backend.match((r) => r.url === '/api/products/brands').forEach((r) => r.flush(['ASUS', 'MSI']));
+    // the filter column's price slider asks for one product each way to know its ends
+    backend.match((r) => r.url === '/api/products' && r.params.get('size') === '1')
+      .forEach((r) => r.flush({ content: [{ price: 99 }], page: 0, size: 1, totalElements: 1, totalPages: 1 }));
   }
 
   function productsRequest(): TestRequest {
-    return backend.expectOne((r) => r.url === '/api/products');
+    return backend.expectOne((r) => r.url === '/api/products' && r.params.get('size') === '12');
   }
 
   function answer(content: ProductSummary[]): void {

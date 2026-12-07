@@ -322,8 +322,12 @@ Its main feature is **ForgeAI**, a PC-building engine.
     so the link works while logged in). Password rules shared in `features/auth/password-rules.ts`.
   - Tests: backend 386, frontend 77.
 - 2026-12-07: F2 done (store). Decided (user, final after trying a top bar): filters in a LEFT COLUMN, blended
-  (no box: thin lines between sections, pills like the category tabs): Sort menu, Brand pills, $ Min - Max pill,
-  In stock only, Clear all. Search box above the products. Under 900 px the column opens with a "Filters" button.
+  (no box: thin lines between sections, pills like the category tabs): Sort menu, Brand pills, price slider,
+  In stock only, Clear all.
+  - Decided (user): price = two-handle range slider (MatSlider). Ends = cheapest and dearest product of the open
+    category (two `size=1` requests sorted PRICE_ASC / PRICE_DESC; no backend change). `price-range.ts` picks the
+    step from the spread ($1 / $5 / $10 / $50) and rounds the ends outwards. Applies when a handle is let go;
+    a handle at its end = no limit (kept out of the URL). Search box above the products. Under 900 px the column opens with a "Filters" button.
   - Decided (user): on the All tab the Brand section lists CATEGORIES (~100 brands at once was overwhelming);
     opening one loads its brands (once) as pills; picking one sets category + brand together.
   - The URL is the single source of truth: `/shop?category=&search=&brand=&minPrice=&maxPrice=&inStock=&sort=&page=`

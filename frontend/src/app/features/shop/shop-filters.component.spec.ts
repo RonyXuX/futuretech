@@ -1,5 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Category } from '../../core/models/product';
 import { FilterChange, ShopFiltersComponent } from './shop-filters.component';
@@ -38,13 +38,26 @@ describe('ShopFiltersComponent (filter column on the left)', () => {
     return Array.from(page().querySelectorAll<HTMLButtonElement>('.chips .pill'));
   }
 
-  function setPrice(min: string, max: string): void {
-    const [minBox, maxBox] = Array.from(page().querySelectorAll<HTMLInputElement>('.price input'));
-    minBox.value = min;
-    minBox.dispatchEvent(new Event('input'));
-    maxBox.value = max;
-    maxBox.dispatchEvent(new Event('input'));
-    page().querySelector('form.price')!.dispatchEvent(new Event('submit'));
+  /** The two one-product requests for the slider's ends: cheapest first, then dearest. */
+  function priceRequests(): TestRequest[] {
+    const cheap = backend.expectOne((r) => r.url === '/api/products' && r.params.get('sort') === 'PRICE_ASC');
+    const dear = backend.expectOne((r) => r.url === '/api/products' && r.params.get('sort') === 'PRICE_DESC');
+    return [cheap, dear];
+  }
+
+  function answerPrices([cheap, dear]: TestRequest[], cheapest: number, dearest: number): void {
+    const one = (price: number) => ({ content: [{ price }], page: 0, size: 1, totalElements: 1, totalPages: 1 });
+    cheap.flush(one(cheapest));
+    dear.flush(one(dearest));
+    fixture.detectChanges();
+  }
+
+  /** Moves a slider handle like a user would: the value changes while dragging, then the handle is let go. */
+  function drag(handle: string, value: number): void {
+    const input = page().querySelector<HTMLInputElement>(handle)!;
+    input.value = String(value);
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('change'));
     fixture.detectChanges();
   }
 
@@ -63,18 +76,47 @@ describe('ShopFiltersComponent (filter column on the left)', () => {
       expect(emitted).toEqual([{ brand: 'AMD' }]);
     });
 
-    it('applies a price range', () => {
-      setPrice('100', '400');
+    it('the price slider runs from the category\'s cheapest to its dearest product', () => {
+      const requests = priceRequests();
+      const [cheap] = requests;
+      expect(cheap.request.params.get('category')).toBe('processors');
+      expect(cheap.request.params.get('size')).toBe('1');
+      answerPrices(requests, 54.99, 699.99);
 
-      expect(emitted).toEqual([{ minPrice: 100, maxPrice: 400 }]);
+      // spread $645 -> steps of $5, ends rounded outwards to $50 and $700
+      expect(page().querySelector('.price-label')?.textContent?.trim()).toBe('$50 – $700');
+      expect(page().querySelector('.price-ends')?.textContent).toContain('$700');
     });
 
-    it('a min above the max is not applied, and says why', () => {
-      setPrice('500', '100');
+    it('letting go of a handle filters; a handle left at its end means no limit on that side', () => {
+      const requests = priceRequests();
+      answerPrices(requests, 54.99, 699.99);
 
-      expect(emitted).toEqual([]);
-      expect(page().textContent).toContain('Min must be lower than max.');
+      drag('[matSliderStartThumb]', 200);
+
+      expect(page().querySelector('.price-label')?.textContent?.trim()).toBe('$200 – $700');
+      expect(emitted).toEqual([{ minPrice: 200, maxPrice: null }]);
     });
+
+    it('a price from the URL puts the handles there', () => {
+      fixture.componentRef.setInput('minPrice', 100);
+      fixture.componentRef.setInput('maxPrice', 300);
+      const requests = priceRequests();
+      answerPrices(requests, 54.99, 699.99);
+
+      const label = page().querySelector('.price-label')!;
+      expect(label.textContent?.trim()).toBe('$100 – $300');
+      expect(label.classList).toContain('on');
+    });
+
+    it('an empty category has no slider', () => {
+      priceRequests().forEach((r) => r.flush({ content: [], page: 0, size: 1, totalElements: 0, totalPages: 0 }));
+      fixture.detectChanges();
+
+      expect(page().querySelector('mat-slider')).toBeNull();
+      expect(page().textContent).toContain('No prices to filter here.');
+    });
+
 
     it('"In stock only" toggles on and off', () => {
       const pill = () => page().querySelector<HTMLButtonElement>('.pill[aria-pressed]')!;
