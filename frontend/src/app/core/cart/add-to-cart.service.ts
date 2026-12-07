@@ -33,20 +33,28 @@ export class AddToCartService {
 
   /** ForgeAI Models: every part of a shared build at once (parts no longer sold are skipped). */
   addBuild(lines: BuildLine[]): void {
+    const available = lines.filter((l) => l.available).map((line) => ({
+      product: { productId: line.productId, name: line.name, brand: '', productType: line.productType,
+        imageUrl: null, price: line.unitPrice } satisfies CartProduct,
+      quantity: line.quantity,
+    }));
+    this.addParts(available, lines.length);
+  }
+
+  /** Several parts at once (a build). total = how many parts the build has, sold or not. */
+  addParts(parts: { product: CartProduct; quantity: number }[], total = parts.length): void {
     let added = 0;
-    for (const line of lines.filter((l) => l.available)) {
-      const product: CartProduct = { productId: line.productId, name: line.name, brand: '',
-        productType: line.productType, imageUrl: null, price: line.unitPrice };
-      if (this.cart.add(product, line.quantity) !== 'full') {
+    for (const { product, quantity } of parts) {
+      if (this.cart.add(product, quantity) !== 'full') {
         added++;
       }
     }
     if (added === 0) {
       this.tell('None of these parts could be added: they are unavailable or your cart is at its limit.');
-    } else if (added === lines.length) {
+    } else if (added === total) {
       this.tell(`All ${added} parts added to your cart.`);
     } else {
-      this.tell(`${added} of ${lines.length} parts added to your cart (the others are unavailable or already at the limit).`);
+      this.tell(`${added} of ${total} parts added to your cart (the others are unavailable or already at the limit).`);
     }
   }
 

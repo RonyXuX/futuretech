@@ -100,11 +100,11 @@ describe('ForgeModelsComponent (shop tab)', () => {
     expect(cart.items().map((i) => [i.productId, i.quantity])).toEqual([[3, 1]]);
   });
 
-  it('"Open in builder" waits for the builder step', () => {
+  it('"Open in builder" links to the builder with that model', () => {
     answer();
-    const open = Array.from(page().querySelectorAll<HTMLButtonElement>('.model .actions button'))
-      .find((b) => b.textContent?.trim() === 'Open in builder')!;
-    expect(open.disabled).toBe(true);
+    const open = Array.from(page().querySelectorAll<HTMLAnchorElement>('.model .actions a'))
+      .find((a) => a.textContent?.trim() === 'Open in builder')!;
+    expect(open.getAttribute('href')).toBe('/build?model=7');
   });
 
   it('no shared builds yet: invites the customer to build and share one', () => {

@@ -377,4 +377,17 @@ Its main feature is **ForgeAI**, a PC-building engine.
   - Profile: name + phone (empty phone = null, email fixed); password change (current + new with the live rules)
     logs out everywhere -> dialog closes, go to /login with a message. `AuthService.updateProfile / changePassword`.
   - Tests: frontend 156.
-- Next: F5 ForgeAI builder (check, optimize, advise, saved builds; `/build?add=<id>`, "Open in builder").
+- Decided 2026-12-08 (user): F5 in 3 commits (F5a builder, F5b optimize + Ask ForgeAI, F5c save + My builds). "My builds"
+  is a PANEL ON THE BUILDER PAGE (not in the account pop-up).
+- 2026-12-08: F5a done (builder), `features/forge`. `/build` open to guests, ForgeAI theme.
+  - 8 slots (`part-slots.ts`: type, label, shop category, multiple). RAM and storage take several products, qty 1-8; the
+    other slots hold one part (choosing again swaps it). `BuildDraftService`: the draft in localStorage
+    (`futuretech.build`, bad lines dropped), max 30 products.
+  - Part picker (MatDialog): that category, in stock only, search, sort price/performance, 8 per page.
+  - Live check: every change -> 250 ms pause -> `POST /api/forge/check` (switchMap drops old answers); the last report
+    stays on screen while checking. Summary: server total, watts, verdict (problems / compatible so far / complete),
+    errors + warnings, "Still needed"; parts named in an issue are marked red/amber.
+  - `?add=<id>` (product page) adds a part; `?model=<id>` ("Open in builder" on ForgeAI Models) copies a shared build
+    (asks first if the builder has parts; unavailable parts skipped). Both params are removed from the URL after use.
+  - "Add all to cart" (`AddToCartService.addParts`, also used by ForgeAI Models). Tests: frontend 173.
+- Next: F5b (Optimize + Ask ForgeAI), then F5c (save, My builds panel, sharing).

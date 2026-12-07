@@ -1,8 +1,109 @@
-<!-- Placeholder until F5 (the ForgeAI builder). It already shows the ForgeAI look. -->
-<section class="forge-hero">
-  <img src="images/forgeai-logo-256.png" alt="ForgeAI" width="200" height="200">
-  <h1>Forge your <span>PC</span></h1>
-  <p>Pick your parts and ForgeAI checks every one for compatibility, then suggests where to save
-    and where a little more money buys a lot more speed.</p>
-  <p class="soon">The builder is being forged. Coming soon.</p>
-</section>
+<main class="ft-page-body builder">
+  <header class="intro">
+    <img src="images/forgeai-logo-64.png" alt="" width="56" height="56">
+    <div>
+      <h1>Forge your <span>PC</span></h1>
+      <p>Pick a part for each slot. ForgeAI checks the whole build after every change.</p>
+    </div>
+    @if (!draft.isEmpty()) {
+      <button mat-stroked-button type="button" class="clear" (click)="clear()"><mat-icon>delete_sweep</mat-icon> Clear build</button>
+    }
+  </header>
+
+  <div class="layout">
+    <ol class="slots">
+      @for (slot of slots; track slot.type) {
+        @let parts = partsIn(slot);
+        <li class="slot" [class.missing]="isMissing(slot)" [class.filled]="parts.length > 0">
+          <div class="slot-head">
+            <span class="slot-icon" aria-hidden="true">{{ productIcon(slot.type) }}</span>
+            <h2>{{ slot.label }}</h2>
+            @if (isMissing(slot)) {
+              <span class="tag needed">Needed</span>
+            }
+            <button mat-stroked-button type="button" class="choose" (click)="choose(slot)">
+              {{ parts.length === 0 ? 'Choose' : slot.multiple ? 'Add another' : 'Change' }}
+            </button>
+          </div>
+
+          @for (part of parts; track part.productId) {
+            <div class="part" [class.error]="hasError(part)" [class.warning]="hasWarning(part)">
+              @if (hasError(part)) {
+                <mat-icon class="flag" aria-label="Problem">error</mat-icon>
+              } @else if (hasWarning(part)) {
+                <mat-icon class="flag" aria-label="Warning">warning</mat-icon>
+              }
+              <div class="part-info">
+                <a [routerLink]="['/shop/product', part.productId]">{{ part.name }}</a>
+                @if (part.brand) {
+                  <span class="muted">{{ part.brand }}</span>
+                }
+              </div>
+              @if (slot.multiple) {
+                <div class="qty" role="group" [attr.aria-label]="'Quantity of ' + part.name">
+                  <button type="button" aria-label="One less" [disabled]="part.quantity <= 1" (click)="changeQuantity(part, -1)">
+                    <mat-icon>remove</mat-icon>
+                  </button>
+                  <span>{{ part.quantity }}</span>
+                  <button type="button" aria-label="One more" [disabled]="part.quantity >= maxQuantity" (click)="changeQuantity(part, 1)">
+                    <mat-icon>add</mat-icon>
+                  </button>
+                </div>
+              }
+              <span class="price">{{ part.price * part.quantity | currency }}</span>
+              <button type="button" class="remove" [attr.aria-label]="'Remove ' + part.name" (click)="draft.remove(part.productId)">
+                <mat-icon>close</mat-icon>
+              </button>
+            </div>
+          }
+        </li>
+      }
+    </ol>
+
+    <aside class="summary" aria-live="polite">
+      <h2>Your build</h2>
+      @let r = report();
+      <div class="total">{{ (r?.totalPrice ?? 0) | currency }}</div>
+      @if (r?.estimatedWattage; as watts) {
+        <p class="muted"><mat-icon>bolt</mat-icon> About {{ watts }} W under load</p>
+      }
+
+      @if (check().failed) {
+        <p class="verdict bad" role="alert"><mat-icon>cloud_off</mat-icon> Couldn't check the build right now.</p>
+      } @else if (draft.isEmpty()) {
+        <p class="verdict"><mat-icon>construction</mat-icon> Start with a processor (CPU).</p>
+      } @else if (r) {
+        @if (r.errors.length > 0) {
+          <p class="verdict bad"><mat-icon>error</mat-icon>
+            {{ r.errors.length }} {{ r.errors.length === 1 ? 'problem' : 'problems' }} to fix</p>
+        } @else if (r.complete) {
+          <p class="verdict good"><mat-icon>verified</mat-icon> Compatible and complete</p>
+        } @else {
+          <p class="verdict good"><mat-icon>check_circle</mat-icon> Compatible so far</p>
+        }
+
+        @if (r.errors.length > 0 || r.warnings.length > 0) {
+          <ul class="issues">
+            @for (issue of r.errors; track $index) {
+              <li class="bad"><mat-icon>error</mat-icon> {{ issue.message }}</li>
+            }
+            @for (issue of r.warnings; track $index) {
+              <li class="warn"><mat-icon>warning</mat-icon> {{ issue.message }}</li>
+            }
+          </ul>
+        }
+        @if (r.missingParts.length > 0) {
+          <p class="muted">Still needed: {{ r.missingParts.map(slotLabel).join(', ') }}</p>
+        }
+      }
+      @if (check().checking && !draft.isEmpty()) {
+        <p class="muted checking">Checking…</p>
+      }
+
+      <button mat-flat-button type="button" class="cart" [disabled]="draft.isEmpty()" (click)="addAllToCart()">
+        <mat-icon>add_shopping_cart</mat-icon> Add all to cart
+      </button>
+      <p class="muted small">Compatibility is checked by fixed rules (socket, memory type, power, sizes), not guessed by AI.</p>
+    </aside>
+  </div>
+</main>

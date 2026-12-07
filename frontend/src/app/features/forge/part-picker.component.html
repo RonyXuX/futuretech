@@ -1,0 +1,53 @@
+<div class="head">
+  <h2 mat-dialog-title>Choose {{ slot.label }}</h2>
+  <button mat-icon-button mat-dialog-close aria-label="Close"><mat-icon>close</mat-icon></button>
+</div>
+
+<mat-dialog-content>
+  <div class="tools">
+    <div class="search">
+      <mat-icon>search</mat-icon>
+      <input type="search" [formControl]="searchBox" placeholder="Search by name or brand" aria-label="Search parts">
+    </div>
+    <div class="sorts" role="group" aria-label="Sort">
+      @for (s of sorts; track s.value) {
+        <button type="button" class="pill" [class.active]="sort() === s.value" [attr.aria-pressed]="sort() === s.value"
+                (click)="chooseSort(s.value)">{{ s.label }}</button>
+      }
+    </div>
+  </div>
+
+  @let s = state();
+  @switch (s.status) {
+    @case ('loading') { <p class="muted">Loading…</p> }
+    @case ('error') { <p class="error" role="alert">Couldn't load the parts. Please try again.</p> }
+    @case ('ready') {
+      @if (s.page.content.length === 0) {
+        <p class="muted">No {{ slot.label }} in stock matches that.</p>
+      }
+      <ul class="options">
+        @for (p of s.page.content; track p.id) {
+          <li>
+            <span class="icon" aria-hidden="true">{{ productIcon(p.productType) }}</span>
+            <span class="info">
+              <strong>{{ p.name }}</strong>
+              <span class="muted">{{ p.brand }}
+                @if (p.performanceScore !== null) { · score {{ p.performanceScore }} }
+                @if (p.stockQuantity <= 5) { · only {{ p.stockQuantity }} left }
+              </span>
+            </span>
+            <span class="price">{{ p.price | currency }}</span>
+            <button mat-flat-button type="button" (click)="choose(p)">Choose</button>
+          </li>
+        }
+      </ul>
+      @if (s.page.totalPages > 1) {
+        <nav class="pager" aria-label="Pages">
+          <button mat-button type="button" [disabled]="page() === 0" (click)="page.set(page() - 1)">← Previous</button>
+          <span>Page {{ page() + 1 }} of {{ s.page.totalPages }}</span>
+          <button mat-button type="button" [disabled]="page() >= s.page.totalPages - 1" (click)="page.set(page() + 1)">Next →</button>
+        </nav>
+      }
+    }
+  }
+</mat-dialog-content>
