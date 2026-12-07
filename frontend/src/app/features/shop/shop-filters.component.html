@@ -1,0 +1,46 @@
+<div class="filters">
+  <div class="head">
+    <h2>Filters</h2>
+    @if (anyActive) {
+      <button mat-button type="button" class="clear" (click)="clearAll()">Clear all</button>
+    }
+  </div>
+
+  <section>
+    <h3 id="brand-label">Brand</h3>
+    <mat-radio-group class="brands" aria-labelledby="brand-label" [value]="brand() ?? ''"
+                     (change)="changed.emit({ brand: $event.value || null })">
+      <mat-radio-button value="">All brands</mat-radio-button>
+      @for (b of brands(); track b) {
+        <mat-radio-button [value]="b">{{ b }}</mat-radio-button>
+      }
+    </mat-radio-group>
+  </section>
+
+  <section>
+    <h3>Price ($)</h3>
+    <form class="price" [formGroup]="price" (ngSubmit)="applyPrice()" novalidate>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Min</mat-label>
+        <input matInput type="number" min="0" formControlName="min" inputmode="decimal">
+      </mat-form-field>
+      <span class="dash">–</span>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Max</mat-label>
+        <input matInput type="number" min="0" formControlName="max" inputmode="decimal">
+      </mat-form-field>
+      <button mat-stroked-button type="submit">Apply</button>
+    </form>
+    @if (priceRangeWrong) {
+      <p class="hint error" role="alert">Min must be lower than max.</p>
+    } @else if (price.invalid && price.touched) {
+      <p class="hint error" role="alert">Prices can't be negative.</p>
+    }
+  </section>
+
+  <section>
+    <mat-checkbox [checked]="inStock()" (change)="changed.emit({ inStock: $event.checked || null })">
+      In stock only
+    </mat-checkbox>
+  </section>
+</div>

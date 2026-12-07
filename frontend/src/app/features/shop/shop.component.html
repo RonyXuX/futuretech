@@ -20,7 +20,7 @@
         role="tab"
         routerLink="/shop"
         [queryParams]="categoryParams(null)"
-        fragment="shop"
+        queryParamsHandling="merge"
         [class.active]="!category()"
         [attr.aria-selected]="!category()">
         All
@@ -31,7 +31,7 @@
           role="tab"
           routerLink="/shop"
           [queryParams]="categoryParams(c.slug)"
-          fragment="shop"
+          queryParamsHandling="merge"
           [class.active]="category() === c.slug"
           [attr.aria-selected]="category() === c.slug">
           {{ c.name }}
@@ -42,8 +42,7 @@
             class="tab tab-forge"
             role="tab"
             routerLink="/shop"
-            [queryParams]="categoryParams(forgeModels)"
-            fragment="shop"
+            [queryParams]="{ category: forgeModels }"
             [class.active]="category() === forgeModels"
             [attr.aria-selected]="category() === forgeModels">
             ForgeAI Models
@@ -55,54 +54,104 @@
     @if (category() === forgeModels) {
       <app-forge-models [page]="page()" />
     } @else {
-      @let s = state();
-      @if (s.status === 'loading') {
-        <p class="status">Loading products…</p>
-      } @else if (s.status === 'error') {
-        <p class="status error">{{ s.message }}</p>
-      } @else {
-        @if (s.page.content.length === 0) {
-          <p class="status">No products in this category yet.</p>
-        }
-  
-        <div class="grid">
-          @for (product of s.page.content; track product.id) {
-            <article class="card">
-              <div class="thumb">
-                @if (product.imageUrl) {
-                  <img [src]="product.imageUrl" [alt]="product.name" />
+      <div class="layout" [class.filters-open]="filtersOpen()">
+        <aside class="sidebar" id="shop-filters">
+          <app-shop-filters
+            [category]="category()"
+            [brand]="brand()"
+            [minPrice]="minPrice()"
+            [maxPrice]="maxPrice()"
+            [inStock]="inStock()"
+            (changed)="update($event)" />
+        </aside>
+
+        <div class="results">
+          <div class="toolbar">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+              <mat-icon matPrefix>search</mat-icon>
+              <mat-label>Search products or brands</mat-label>
+              <input matInput type="search" [formControl]="searchBox" autocomplete="off">
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="sort">
+              <mat-label>Sort by</mat-label>
+              <mat-select [value]="sort() ?? 'NEWEST'" (selectionChange)="update({ sort: $event.value === 'NEWEST' ? null : $event.value })">
+                @for (o of sortOptions; track o.value) {
+                  <mat-option [value]="o.value">{{ o.label }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <button mat-stroked-button type="button" class="filters-toggle" aria-controls="shop-filters"
+                    [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
+              <mat-icon>tune</mat-icon> Filters
+            </button>
+          </div>
+
+          @let s = state();
+          @if (s.status === 'loading') {
+            <p class="status">Loading products…</p>
+          } @else if (s.status === 'error') {
+            <div class="status error" role="alert">
+              <p>{{ s.message }}</p>
+              <button mat-stroked-button type="button" (click)="retry()">Try again</button>
+            </div>
+          } @else {
+            <p class="count" aria-live="polite">
+              {{ s.page.totalElements }} {{ s.page.totalElements === 1 ? 'product' : 'products' }}
+            </p>
+
+            @if (s.page.content.length === 0) {
+              <div class="status empty">
+                @if (anyFilter()) {
+                  <p>No products match these filters.</p>
+                  <button mat-flat-button type="button" (click)="clearFilters()">Clear filters</button>
                 } @else {
-                  {{ iconFor(product) }}
+                  <p>No products in this category yet.</p>
                 }
               </div>
-              <span class="tag">{{ product.categoryName }}</span>
-              <h3>{{ product.name }}</h3>
-              <p class="brand">{{ product.brand }}</p>
-              <p class="stock" [class.out]="!product.inStock">
-                {{ product.inStock ? 'In stock' : 'Out of stock' }}
-              </p>
-              <div class="foot">
-                <span class="price">{{ product.price | currency:'USD':'symbol':'1.0-0' }}</span>
-                <button class="add" [disabled]="!product.inStock" (click)="addToCart(product)">
-                  {{ justAdded() === product.id ? 'Added ✓' : 'Add to cart' }}
-                </button>
-              </div>
-            </article>
+            }
+
+            <div class="grid">
+              @for (product of s.page.content; track product.id) {
+                <article class="card">
+                  <a class="thumb" [routerLink]="['/shop/product', product.id]" tabindex="-1" aria-hidden="true">
+                    @if (product.imageUrl) {
+                      <img [src]="product.imageUrl" alt="" />
+                    } @else {
+                      {{ productIcon(product.productType) }}
+                    }
+                  </a>
+                  <span class="tag">{{ product.categoryName }}</span>
+                  <h3><a [routerLink]="['/shop/product', product.id]">{{ product.name }}</a></h3>
+                  <p class="brand">{{ product.brand }}</p>
+                  <p class="stock" [class.out]="!product.inStock">
+                    {{ product.inStock ? 'In stock' : 'Out of stock' }}
+                  </p>
+                  <div class="foot">
+                    <span class="price">{{ product.price | currency:'USD':'symbol':'1.2-2' }}</span>
+                    <button class="add" [disabled]="!product.inStock" (click)="addToCart(product)">
+                      {{ justAdded() === product.id ? 'Added ✓' : 'Add to cart' }}
+                    </button>
+                  </div>
+                </article>
+              }
+            </div>
+
+            @if (s.page.totalPages > 1) {
+              <nav class="pager" aria-label="Pages">
+                @if (s.page.page > 0) {
+                  <a routerLink="/shop" [queryParams]="pageParams(s.page.page - 1)" queryParamsHandling="merge">← Previous</a>
+                }
+                <span>Page {{ s.page.page + 1 }} of {{ s.page.totalPages }}</span>
+                @if (s.page.page < s.page.totalPages - 1) {
+                  <a routerLink="/shop" [queryParams]="pageParams(s.page.page + 1)" queryParamsHandling="merge">Next →</a>
+                }
+              </nav>
+            }
           }
         </div>
-  
-        @if (s.page.totalPages > 1) {
-          <nav class="pager" aria-label="Pages">
-            @if (s.page.page > 0) {
-              <a routerLink="/shop" [queryParams]="pageParams(s.page.page - 1)" queryParamsHandling="merge" fragment="shop">← Previous</a>
-            }
-            <span>Page {{ s.page.page + 1 }} of {{ s.page.totalPages }}</span>
-            @if (s.page.page < s.page.totalPages - 1) {
-              <a routerLink="/shop" [queryParams]="pageParams(s.page.page + 1)" queryParamsHandling="merge" fragment="shop">Next →</a>
-            }
-          </nav>
-        }
-      }
+      </div>
     }
   </section>
 </main>

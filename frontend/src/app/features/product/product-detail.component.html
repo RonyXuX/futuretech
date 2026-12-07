@@ -1,0 +1,94 @@
+<main class="ft-page-body product-page">
+  @let s = state();
+  @switch (s.status) {
+    @case ('loading') {
+      <p class="status">Loading product…</p>
+    }
+    @case ('not-found') {
+      <section class="status">
+        <h1>Product not found</h1>
+        <p>This product doesn't exist or isn't sold any more.</p>
+        <a mat-flat-button routerLink="/shop">Back to the shop</a>
+      </section>
+    }
+    @case ('error') {
+      <section class="status" role="alert">
+        <p class="error">{{ s.message }}</p>
+        <button mat-stroked-button type="button" (click)="retry()">Try again</button>
+      </section>
+    }
+    @case ('ready') {
+      @let p = s.product;
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a routerLink="/shop">Shop</a>
+        <span aria-hidden="true">/</span>
+        <a routerLink="/shop" [queryParams]="{ category: p.category.slug }">{{ p.category.name }}</a>
+      </nav>
+
+      <div class="top">
+        <div class="picture">
+          @if (p.imageUrl) {
+            <img [src]="p.imageUrl" [alt]="p.name">
+          } @else {
+            <span class="icon" aria-hidden="true">{{ productIcon(p.productType) }}</span>
+          }
+        </div>
+
+        <div class="summary">
+          <p class="ft-eyebrow">{{ p.brand }}</p>
+          <h1>{{ p.name }}</h1>
+          <p class="sku">SKU {{ p.sku }}</p>
+
+          <p class="price">{{ p.price | currency:'USD':'symbol':'1.2-2' }}</p>
+
+          <ul class="facts">
+            <li [class.out]="!p.inStock">
+              <mat-icon>{{ p.inStock ? 'check_circle' : 'remove_shopping_cart' }}</mat-icon>
+              @if (!p.inStock) {
+                Out of stock
+              } @else if (p.stockQuantity <= 5) {
+                In stock, only {{ p.stockQuantity }} left
+              } @else {
+                In stock
+              }
+            </li>
+            <li><mat-icon>verified_user</mat-icon> {{ warrantyText(p.warrantyMonths) }} warranty</li>
+            @if (p.performanceScore !== null) {
+              <li><mat-icon>speed</mat-icon> Performance score {{ p.performanceScore }} / 100</li>
+            }
+          </ul>
+
+          @if (isPcPart(p)) {
+            <!-- ?add= is read by the ForgeAI builder (F5) to start a build with this part -->
+            <a class="forge-link" routerLink="/build" [queryParams]="{ add: p.id }">
+              <img src="images/forgeai-logo-64.png" alt="" width="22" height="22"> Use in ForgeAI builder
+            </a>
+          }
+        </div>
+      </div>
+
+      @if (p.description) {
+        <section class="block">
+          <h2>About this product</h2>
+          <p class="description">{{ p.description }}</p>
+        </section>
+      }
+
+      @if (specs().length > 0) {
+        <section class="block">
+          <h2>Specifications</h2>
+          <table class="specs">
+            <tbody>
+              @for (row of specs(); track row.label) {
+                <tr>
+                  <th scope="row">{{ row.label }}</th>
+                  <td>{{ row.value }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
+    }
+  }
+</main>

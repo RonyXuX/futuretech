@@ -71,10 +71,77 @@
   color: #1a0a02;
 }
 
+// Sidebar on the left, products on the right
+.layout {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.sidebar {
+  position: sticky;
+  top: 80px;   // stays in view under the top bar while the products scroll
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+
+  .search {
+    flex: 1 1 260px;
+  }
+  .sort {
+    flex: 0 1 220px;
+  }
+}
+.filters-toggle {
+  display: none;
+}
+.count {
+  margin: 14px 0;
+  color: var(--ft-text-muted);
+  font-size: 0.9rem;
+}
+
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
   gap: 20px;
+}
+.card h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+.card h3 a:hover {
+  color: var(--ft-primary);
+}
+.thumb {
+  text-decoration: none;
+}
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+// Narrow screens: one column, the sidebar opens with the "Filters" button
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .sidebar {
+    display: none;
+    position: static;
+  }
+  .filters-open .sidebar {
+    display: block;
+  }
+  .filters-toggle {
+    display: inline-flex;
+  }
 }
 .card {
   background: var(--ft-surface);

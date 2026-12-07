@@ -1,0 +1,164 @@
+.product-page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px 32px 80px;
+}
+
+.crumbs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+  color: var(--ft-text-muted);
+  font-size: 0.9rem;
+
+  a {
+    color: var(--ft-text-muted);
+  }
+  a:hover {
+    color: var(--ft-primary);
+  }
+}
+
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 40px;
+  align-items: start;
+}
+
+.picture {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--ft-border);
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--ft-surface-raised), var(--ft-surface));
+
+  img {
+    max-width: 90%;
+    max-height: 90%;
+    object-fit: contain;
+  }
+  .icon {
+    font-size: 5rem;
+  }
+}
+
+.summary h1 {
+  font-size: 1.8rem;
+  margin: 4px 0;
+}
+
+.sku {
+  margin: 0;
+  color: var(--ft-text-muted);
+  font-size: 0.85rem;
+}
+
+.price {
+  margin: 20px 0;
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--ft-primary);
+}
+
+.facts {
+  list-style: none;
+  margin: 0 0 24px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  mat-icon {
+    color: var(--ft-success);
+  }
+  .out,
+  .out mat-icon {
+    color: var(--ft-text-muted);
+  }
+}
+
+// The way into ForgeAI wears ForgeAI's orange, like everywhere else
+.forge-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 1px solid var(--ft-brand-forge);
+  border-radius: 999px;
+  color: var(--ft-text);
+  font-family: var(--ft-brand-forge-font);
+  font-weight: 700;
+  text-decoration: none;
+
+  img {
+    border-radius: 50%;
+  }
+  &:hover {
+    background: color-mix(in srgb, var(--ft-brand-forge) 15%, transparent);
+  }
+}
+
+.block {
+  margin-top: 48px;
+
+  h2 {
+    font-size: 1.2rem;
+    margin-bottom: 14px;
+  }
+}
+
+.description {
+  color: var(--ft-text-muted);
+  line-height: 1.7;
+  max-width: 70ch;
+}
+
+.specs {
+  width: 100%;
+  max-width: 720px;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--ft-border);
+    text-align: left;
+  }
+  th {
+    width: 45%;
+    color: var(--ft-text-muted);
+    font-weight: 500;
+  }
+  tr:nth-child(odd) {
+    background: var(--ft-surface);
+  }
+}
+
+.status {
+  padding: 40px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  color: var(--ft-text-muted);
+}
+.error {
+  color: var(--ft-error-text);
+}
+
+@media (max-width: 800px) {
+  .product-page {
+    padding: 24px 16px 60px;
+  }
+  .top {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}

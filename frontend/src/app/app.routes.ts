@@ -11,6 +11,12 @@ export const routes: Routes = [
     title: 'Shop | FutureTech',
   },
   {
+    // the page sets the real title (the product's name) once the product has loaded
+    path: 'shop/product/:id',
+    loadComponent: () => import('./features/product/product-detail.component').then((m) => m.ProductDetailComponent),
+    title: 'Product | FutureTech',
+  },
+  {
     path: 'about',
     loadComponent: () => import('./features/about/about.component').then((m) => m.AboutComponent),
     title: 'About Us | FutureTech',
