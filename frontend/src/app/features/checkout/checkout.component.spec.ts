@@ -9,11 +9,14 @@ import { CartService } from '../../core/cart/cart.service';
 import { errorInterceptor } from '../../core/errors/error.interceptor';
 import { User } from '../../core/models/auth';
 import { cardNumber, notExpired, passesLuhn } from './card-checks';
-import { CheckoutComponent, DEMO_CARD } from './checkout.component';
+import { CheckoutComponent } from './checkout.component';
 import { FormControl } from '@angular/forms';
 
 const USER: User = { id: 4, email: 'sara@example.com', firstName: 'Sara', lastName: 'Mansour', phone: '+961 70 123 456',
   role: 'CUSTOMER', pointsBalance: 120 };
+
+// A well-known test number that passes Luhn
+const TEST_CARD = { number: '4242 4242 4242 4242', name: 'Test Customer', expiry: '12/30', cvc: '123' };
 
 describe('CheckoutComponent (/checkout)', () => {
   let fixture: ComponentFixture<CheckoutComponent>;
@@ -51,6 +54,10 @@ describe('CheckoutComponent (/checkout)', () => {
     component.shipping.patchValue({ address: '  12 Hamra Street ', city: 'Beirut' });
   }
 
+  function fillCard(): void {
+    component.card.setValue(TEST_CARD);
+  }
+
   it('fills in the name and phone from the account, and shows the total and points', () => {
     expect(component.shipping.getRawValue()).toEqual({ fullName: 'Sara Mansour', address: '', city: '', phone: '+961 70 123 456' });
     expect(page().querySelector('.summary')?.textContent).toContain('$651.99');
@@ -65,10 +72,9 @@ describe('CheckoutComponent (/checkout)', () => {
     expect(component.card.controls.number.touched).toBe(true);
   });
 
-  it('"Use demo card" fills a card that passes the checks', () => {
-    page().querySelector<HTMLButtonElement>('button.demo')!.click();
+  it('a test card number passes the checks', () => {
+    fillCard();
 
-    expect(component.card.getRawValue()).toEqual(DEMO_CARD);
     expect(component.card.valid).toBe(true);
   });
 
@@ -76,7 +82,7 @@ describe('CheckoutComponent (/checkout)', () => {
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
     fillAddress();
-    component.useDemoCard();
+    fillCard();
 
     component.placeOrder();
     const request = backend.expectOne('/api/orders');
@@ -86,7 +92,7 @@ describe('CheckoutComponent (/checkout)', () => {
       shipping: { fullName: 'Sara Mansour', address: '12 Hamra Street', city: 'Beirut', phone: '+961 70 123 456' },
       payment: { cardNumber: '4242 4242 4242 4242', expiry: '12/30', cvc: '123' },
     });
-    expect(JSON.stringify(request.request.body)).not.toContain(DEMO_CARD.name);
+    expect(JSON.stringify(request.request.body)).not.toContain(TEST_CARD.name);
     request.flush({ id: 41 });
 
     expect(cart.items()).toEqual([]);
@@ -96,7 +102,7 @@ describe('CheckoutComponent (/checkout)', () => {
 
   it('409: keeps the cart and lists what can\'t be ordered', () => {
     fillAddress();
-    component.useDemoCard();
+    fillCard();
 
     component.placeOrder();
     backend.expectOne('/api/orders').flush(
@@ -113,7 +119,7 @@ describe('CheckoutComponent (/checkout)', () => {
 
   it('400: shows the server\'s message next to the field', () => {
     fillAddress();
-    component.useDemoCard();
+    fillCard();
 
     component.placeOrder();
     backend.expectOne('/api/orders').flush(
@@ -126,7 +132,7 @@ describe('CheckoutComponent (/checkout)', () => {
 
   it('400 on the card: shows the server\'s message under the card field', () => {
     fillAddress();
-    component.useDemoCard();
+    fillCard();
 
     component.placeOrder();
     backend.expectOne('/api/orders').flush(
@@ -140,7 +146,7 @@ describe('CheckoutComponent (/checkout)', () => {
 
   it('a number that fails Luhn is caught before anything is sent', () => {
     fillAddress();
-    component.useDemoCard();
+    fillCard();
     component.card.controls.number.setValue('4242 4242 4242 4241');
 
     component.placeOrder();

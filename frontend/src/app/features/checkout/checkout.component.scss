@@ -41,14 +41,6 @@
   }
 }
 
-.block-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
 .grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

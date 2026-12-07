@@ -14,13 +14,10 @@ import { CartService } from '../../core/cart/cart.service';
 import { isApiError } from '../../core/errors/api-error';
 import { cardNumber, notExpired } from './card-checks';
 
-/** The demo card: filled in by "Use demo card", so nobody needs to type a real card number. */
-export const DEMO_CARD = { number: '4242 4242 4242 4242', name: 'Demo Customer', expiry: '12/30', cvc: '123' };
-
 // The backend's field names for the card -> this page's controls
 const CARD_FIELDS: Record<string, 'number' | 'expiry' | 'cvc'> = { cardNumber: 'number', expiry: 'expiry', cvc: 'cvc' };
 
-/** /checkout (logged-in): shipping details, the demo card, and "Place order". */
+/** /checkout (logged-in): shipping details, a fake card, and "Place order". */
 @Component({
   selector: 'app-checkout',
   imports: [CurrencyPipe, RouterLink, ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatButtonModule,
@@ -63,10 +60,6 @@ export class CheckoutComponent {
   private defaultName(): string {
     const user = this.auth.user();
     return user ? `${user.firstName} ${user.lastName}` : '';
-  }
-
-  useDemoCard(): void {
-    this.card.setValue(DEMO_CARD);
   }
 
   placeOrder(): void {

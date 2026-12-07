@@ -53,14 +53,11 @@
         </section>
 
         <section class="block">
-          <div class="block-head">
-            <h2><mat-icon>credit_card</mat-icon> Payment</h2>
-            <button mat-stroked-button type="button" class="demo" (click)="useDemoCard()">Use demo card</button>
-          </div>
+          <h2><mat-icon>credit_card</mat-icon> Payment</h2>
           <p class="demo-note">
             <mat-icon>science</mat-icon>
             <span>Demo store: no payment is taken. The card is only checked for a valid format and is never
-              saved. Please don't enter a real card. Use the demo card instead.</span>
+              saved. Please don't enter a real card: use a test number such as 4242 4242 4242 4242.</span>
           </p>
           <!-- autocomplete off: the browser must not offer the customer's saved real cards here -->
           <form [formGroup]="card" class="grid" autocomplete="off" novalidate>

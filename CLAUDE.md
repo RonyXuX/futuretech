@@ -350,7 +350,7 @@ Its main feature is **ForgeAI**, a PC-building engine.
     404 (no longer sold) -> marked and checkout disabled until fixed; "+" stops at the stock. Points = floor(total).
   - `/checkout` (authGuard: a guest logs in and comes back): shipping prefilled with name + phone; the request has
     items + trimmed shipping + payment (no prices). Decided (user): FAKE card form for realism, autocomplete off,
-    demo note, "Use demo card" (4242...).
+    demo note suggesting the test number 4242 4242 4242 4242 (the "Use demo card" button was removed, user 2026-12-08).
   - Decided 2026-12-08 (user): the card is format-checked on BOTH sides. `POST /api/orders` requires
     `payment {cardNumber, expiry, cvc}`: `@CardNumber` (13-19 digits, spaces/dashes ok, Luhn), `@CardExpiry` (MM/YY,
     not past), CVC 3-4 digits; 400 on `payment.x`. Name on card is not sent. The server never saves or logs it
