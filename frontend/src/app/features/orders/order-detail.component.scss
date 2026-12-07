@@ -131,9 +131,21 @@
   color: var(--ft-text-muted);
 }
 
-.continue {
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
   margin-top: 28px;
-  border-radius: 999px;
+
+  a,
+  button {
+    border-radius: 999px;
+  }
+}
+
+.cancel {
+  color: var(--ft-error-text);
+  border-color: var(--ft-danger);
 }
 
 .muted {

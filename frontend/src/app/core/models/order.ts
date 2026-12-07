@@ -2,6 +2,10 @@
 
 export type OrderStatus = 'PLACED' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
 
+export const ORDER_STATUS_TEXT: Record<OrderStatus, string> = {
+  PLACED: 'Placed', SHIPPED: 'Shipped', DELIVERED: 'Delivered', CANCELLED: 'Cancelled',
+};
+
 export interface Shipping {
   fullName: string;
   address: string;
@@ -36,4 +40,14 @@ export interface Order {
   createdAt: string;
   shipping: Shipping;
   items: OrderLine[];
+}
+
+/** One row of the customer's order list (backend OrderSummaryDto). */
+export interface OrderSummary {
+  id: number;
+  status: OrderStatus;
+  totalAmount: number;
+  /** number of pieces, not of different products */
+  itemCount: number;
+  createdAt: string;
 }

@@ -3,6 +3,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, finalize, firstValueFrom, map, Observable, of, shareReplay, tap } from 'rxjs';
 import { SHOW_ERRORS_MYSELF } from '../errors/error.interceptor';
+import { UpdateProfileRequest } from '../models/account';
 import { AuthResponse, LoginRequest, RegisterRequest, User } from '../models/auth';
 
 interface Session {
@@ -60,6 +61,22 @@ export class AuthService {
       next: (user) => this.session.update((s) => s && { ...s, user }),
       error: () => undefined,   // only the points shown would be a little old; not worth an error
     });
+  }
+
+  /** Saves name and phone; the top bar shows the new name straight away. */
+  updateProfile(request: UpdateProfileRequest): Observable<User> {
+    return this.http.put<User>('/api/me', request, { context: noPopup() }).pipe(
+      tap((user) => this.session.update((s) => s && { ...s, user })),
+    );
+  }
+
+  /**
+   * Needs the current password. The server then logs the account out on every device (someone who knew
+   * the old password is thrown out too), so this browser's session ends as well.
+   */
+  changePassword(currentPassword: string, newPassword: string): Observable<void> {
+    return this.http.put<void>('/api/me/password', { currentPassword, newPassword }, { context: noPopup() })
+      .pipe(tap(() => this.session.set(null)));
   }
 
   /** The server logs the account out on every device, so this browser's session ends too. */

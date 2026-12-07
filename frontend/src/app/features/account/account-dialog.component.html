@@ -1,0 +1,22 @@
+<div class="head">
+  <h2 mat-dialog-title>My account</h2>
+  <button mat-icon-button mat-dialog-close aria-label="Close"><mat-icon>close</mat-icon></button>
+</div>
+
+<mat-dialog-content>
+  <!-- matTabContent: a tab only loads its data when it is first opened -->
+  <mat-tab-group [selectedIndex]="selectedIndex" mat-stretch-tabs="false" animationDuration="0ms">
+    <mat-tab label="Orders">
+      <ng-template matTabContent><app-account-orders /></ng-template>
+    </mat-tab>
+    <mat-tab label="Warranties">
+      <ng-template matTabContent><app-account-warranties /></ng-template>
+    </mat-tab>
+    <mat-tab label="Points">
+      <ng-template matTabContent><app-account-points /></ng-template>
+    </mat-tab>
+    <mat-tab label="Profile">
+      <ng-template matTabContent><app-account-profile /></ng-template>
+    </mat-tab>
+  </mat-tab-group>
+</mat-dialog-content>

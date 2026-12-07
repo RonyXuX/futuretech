@@ -1,7 +1,11 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
 import { errorInterceptor } from '../../core/errors/error.interceptor';
 import { Order } from '../../core/models/order';
 import { OrderDetailComponent } from './order-detail.component';
@@ -20,11 +24,14 @@ const ORDER: Order = {
 describe('OrderDetailComponent (/orders/:id)', () => {
   let fixture: ComponentFixture<OrderDetailComponent>;
   let backend: HttpTestingController;
+  let reloadUser: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
+    reloadUser = vi.fn();
     TestBed.configureTestingModule({
       imports: [OrderDetailComponent],
-      providers: [provideRouter([]), provideHttpClient(withInterceptors([errorInterceptor])), provideHttpClientTesting()],
+      providers: [provideRouter([]), provideHttpClient(withInterceptors([errorInterceptor])), provideHttpClientTesting(),
+        { provide: AuthService, useValue: { user: signal(null), reloadUser } }],
     });
     backend = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(OrderDetailComponent);
@@ -72,5 +79,65 @@ describe('OrderDetailComponent (/orders/:id)', () => {
     fixture.detectChanges();
 
     expect(page().querySelector('h1')?.textContent).toContain('Order not found');
+  });
+
+  /** Answers the confirm pop-up with yes or no. */
+  function answerConfirm(yes: boolean): void {
+    vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(yes) } as never);
+  }
+
+  function cancelButton(): HTMLButtonElement | null {
+    return page().querySelector<HTMLButtonElement>('button.cancel');
+  }
+
+  it('a placed order can be cancelled after confirming: shows it cancelled and refreshes the points', () => {
+    open('41');
+    backend.expectOne('/api/orders/41').flush(ORDER);
+    fixture.detectChanges();
+    answerConfirm(true);
+
+    cancelButton()!.click();
+    const call = backend.expectOne('/api/orders/41/cancel');
+    expect(call.request.method).toBe('POST');
+    call.flush({ ...ORDER, status: 'CANCELLED', items: ORDER.items.map((i) => ({ ...i, warrantyExpiresOn: null })) });
+    fixture.detectChanges();
+
+    expect(page().querySelector('.status')?.textContent).toContain('Cancelled');
+    expect(page().querySelectorAll('.warranty')).toHaveLength(0);
+    expect(cancelButton()).toBeNull();
+    expect(reloadUser).toHaveBeenCalled();
+  });
+
+  it('saying no in the confirm pop-up sends nothing', () => {
+    open('41');
+    backend.expectOne('/api/orders/41').flush(ORDER);
+    fixture.detectChanges();
+    answerConfirm(false);
+
+    cancelButton()!.click();
+
+    backend.expectNone('/api/orders/41/cancel');
+  });
+
+  it('shipped already (409): says why, in place', () => {
+    open('41');
+    backend.expectOne('/api/orders/41').flush(ORDER);
+    fixture.detectChanges();
+    answerConfirm(true);
+
+    cancelButton()!.click();
+    backend.expectOne('/api/orders/41/cancel').flush(
+      { status: 409, detail: 'Only orders that have not shipped yet can be cancelled' }, { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+
+    expect(page().querySelector('.error')?.textContent).toContain('Only orders that have not shipped yet can be cancelled');
+  });
+
+  it('no cancel button once the order has shipped', () => {
+    open('41');
+    backend.expectOne('/api/orders/41').flush({ ...ORDER, status: 'SHIPPED' });
+    fixture.detectChanges();
+
+    expect(cancelButton()).toBeNull();
   });
 });

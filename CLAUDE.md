@@ -366,4 +366,15 @@ Its main feature is **ForgeAI**, a PC-building engine.
   `core/scroll/provideScrollHandling` scrolls to the top on a new page, restores the position on Back/Forward, and
   stays put when the navigation has `state: KEEP_SCROLL` (shop filters, search, category tabs; paging still goes up).
   While new products load, the old ones stay on screen faded (`refreshing`) instead of a "Loading..." line.
-- Next: F4 my account (order history, profile, points, warranties).
+- 2026-12-08: F4 done (my account). Decided (user): a POP-UP, not pages: `features/account/account-dialog` (MatDialog,
+  tabs Orders / Warranties / Points / Profile, each tab loads when first opened). Opened from the top-bar user menu
+  ("My orders", "My account"); its code is lazy-loaded on first open (`AppComponent.openAccount`). Opening an order or
+  product navigates, which closes the dialog.
+  - Orders: newest first -> `/orders/:id`. Order page: "Cancel order" only for PLACED, confirm pop-up
+    (`shared/confirm-dialog`, safe button focused), then shows the cancelled order and refreshes the points.
+  - Warranties: active first (soonest end on top, "Ends soon" at <= 30 days), then expired. Points: balance + history
+    ("Earned from order #", "Order # cancelled", "Adjusted by the store").
+  - Profile: name + phone (empty phone = null, email fixed); password change (current + new with the live rules)
+    logs out everywhere -> dialog closes, go to /login with a message. `AuthService.updateProfile / changePassword`.
+  - Tests: frontend 155.
+- Next: F5 ForgeAI builder (check, optimize, advise, saved builds; `/build?add=<id>`, "Open in builder").

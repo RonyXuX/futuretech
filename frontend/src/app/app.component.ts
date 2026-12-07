@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatBadgeModule } from '@angular/material/badge';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -10,6 +11,7 @@ import { filter } from 'rxjs';
 import { AuthService } from './core/auth/auth.service';
 import { CartService } from './core/cart/cart.service';
 import { ThemeService, themeOf } from './core/theme/theme.service';
+import type { AccountTab } from './features/account/account-dialog.component';
 
 export interface NavLink {
   label: string;
@@ -37,6 +39,7 @@ export class AppComponent {
   readonly auth = inject(AuthService);
   readonly cart = inject(CartService);
   readonly theme = inject(ThemeService);
+  private readonly dialog = inject(MatDialog);
 
   readonly mainLinks = MAIN_LINKS;
   readonly footerLinks = MAIN_LINKS.filter((link) => link.path !== '/');
@@ -47,5 +50,10 @@ export class AppComponent {
     this.router.events
       .pipe(filter((event) => event instanceof NavigationEnd), takeUntilDestroyed())
       .subscribe(() => this.theme.set(themeOf(this.router.routerState.snapshot.root)));
+  }
+
+  /** My account pop-up. Its code (tabs, forms) is only downloaded the first time it is opened. */
+  openAccount(tab: AccountTab): void {
+    void import('./features/account/account-dialog.component').then((m) => m.openAccountDialog(this.dialog, tab));
   }
 }

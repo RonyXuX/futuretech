@@ -1,0 +1,76 @@
+<section>
+  <h3>Your details</h3>
+  <form [formGroup]="profile" (ngSubmit)="saveProfile()" class="grid" novalidate>
+    <mat-form-field appearance="outline">
+      <mat-label>First name</mat-label>
+      <input matInput formControlName="firstName" autocomplete="given-name">
+      <mat-error>{{ profile.controls.firstName.getError('server') ?? 'Enter your first name.' }}</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Last name</mat-label>
+      <input matInput formControlName="lastName" autocomplete="family-name">
+      <mat-error>{{ profile.controls.lastName.getError('server') ?? 'Enter your last name.' }}</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Phone</mat-label>
+      <input matInput type="tel" formControlName="phone" autocomplete="tel">
+      <mat-error>{{ profile.controls.phone.getError('server') ?? 'At most 30 characters.' }}</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Email</mat-label>
+      <input matInput [value]="email" disabled>
+      <mat-hint>Your email can't be changed.</mat-hint>
+    </mat-form-field>
+
+    <div class="actions wide">
+      <button mat-flat-button type="submit" [disabled]="savingProfile() || profile.pristine">Save changes</button>
+      @if (profileMessage(); as m) {
+        <span [class.ok]="m.ok" [class.error]="!m.ok" role="status">{{ m.text }}</span>
+      }
+    </div>
+  </form>
+</section>
+
+<section>
+  <h3>Change password</h3>
+  <p class="muted">For your safety, this logs you out on every device. You then log in with the new password.</p>
+  @if (passwordError(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+  <form [formGroup]="password" (ngSubmit)="changePassword()" class="grid" novalidate>
+    <mat-form-field appearance="outline">
+      <mat-label>Current password</mat-label>
+      <input matInput [type]="hidePasswords() ? 'password' : 'text'" formControlName="currentPassword"
+             autocomplete="current-password">
+      <mat-error>{{ password.controls.currentPassword.getError('server') ? 'The current password is incorrect.' : 'Enter your current password.' }}</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>New password</mat-label>
+      <input matInput [type]="hidePasswords() ? 'password' : 'text'" formControlName="newPassword"
+             autocomplete="new-password">
+      <button mat-icon-button matSuffix type="button" (click)="hidePasswords.set(!hidePasswords())"
+              [attr.aria-label]="hidePasswords() ? 'Show passwords' : 'Hide passwords'">
+        <mat-icon>{{ hidePasswords() ? 'visibility' : 'visibility_off' }}</mat-icon>
+      </button>
+      @if (password.controls.newPassword.hasError('server')) {
+        <mat-error>{{ password.controls.newPassword.getError('server') }}</mat-error>
+      } @else if (password.controls.newPassword.hasError('maxlength')) {
+        <mat-error>At most 72 characters.</mat-error>
+      } @else {
+        <mat-error>The password doesn't meet the rules below.</mat-error>
+      }
+    </mat-form-field>
+
+    <ul class="rules wide" aria-label="Password rules">
+      @for (rule of rules(); track rule.text) {
+        <li [class.met]="rule.met">
+          <mat-icon>{{ rule.met ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon> {{ rule.text }}
+        </li>
+      }
+    </ul>
+
+    <div class="actions wide">
+      <button mat-stroked-button type="submit" [disabled]="changingPassword()">Change password</button>
+    </div>
+  </form>
+</section>

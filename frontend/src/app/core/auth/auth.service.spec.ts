@@ -135,6 +135,32 @@ describe('AuthService', () => {
     expect(auth.isLoggedIn()).toBe(false);
   });
 
+  it('saving the profile updates the user shown in the top bar', () => {
+    auth.login({ email: 'a@example.com', password: 'secret123' }).subscribe();
+    backend.expectOne('/api/auth/login').flush(authResponse('t'));
+
+    auth.updateProfile({ firstName: 'Sarah', lastName: 'M', phone: null }).subscribe();
+    const call = backend.expectOne('/api/me');
+    expect(call.request.method).toBe('PUT');
+    call.flush({ ...SARA, firstName: 'Sarah', lastName: 'M', phone: null });
+
+    expect(auth.user()?.firstName).toBe('Sarah');
+    expect(auth.isLoggedIn()).toBe(true);
+  });
+
+  it('changing the password ends the session here too (the server logged out every device)', () => {
+    auth.login({ email: 'a@example.com', password: 'secret123' }).subscribe();
+    backend.expectOne('/api/auth/login').flush(authResponse('t'));
+
+    auth.changePassword('secret123', 'New1password').subscribe();
+    const call = backend.expectOne('/api/me/password');
+    expect(call.request.body).toEqual({ currentPassword: 'secret123', newPassword: 'New1password' });
+    call.flush(null, { status: 204, statusText: 'No Content' });
+
+    expect(auth.isLoggedIn()).toBe(false);
+    expect(popups).toEqual([]);
+  });
+
   it('an admin is recognised', () => {
     auth.login({ email: 'admin@example.com', password: 'secret123' }).subscribe();
     backend.expectOne('/api/auth/login').flush(authResponse('t', { ...SARA, role: 'ADMIN' }));

@@ -15,8 +15,8 @@
       <p class="error" role="alert">{{ s.message }}</p>
     }
     @case ('ready') {
-      @let o = s.order;
-      @if (placed()) {
+      @let o = order() ?? s.order;
+      @if (placed() && o.status !== 'CANCELLED') {
         <section class="thanks">
           <mat-icon>check_circle</mat-icon>
           <div>
@@ -64,7 +64,22 @@
         </section>
       </div>
 
-      <a mat-flat-button routerLink="/shop" class="continue">Continue shopping</a>
+      @if (cancelError(); as message) {
+        <p class="error" role="alert">{{ message }}</p>
+      }
+      <div class="actions">
+        <a mat-flat-button routerLink="/shop">Continue shopping</a>
+        @if (o.status === 'PLACED') {
+          <!-- only before shipping (decided, B4); the backend refuses it later anyway -->
+          <button mat-stroked-button type="button" class="cancel" [disabled]="cancelling()" (click)="cancel(o)">
+            @if (cancelling()) {
+              <mat-spinner diameter="18"></mat-spinner>
+            } @else {
+              Cancel order
+            }
+          </button>
+        }
+      </div>
     }
   }
 </main>

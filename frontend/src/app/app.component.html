@@ -48,6 +48,8 @@
       <span class="email">{{ user.email }}</span>
       <span class="points"><mat-icon>stars</mat-icon> {{ user.pointsBalance }} points</span>
     </div>
+    <button mat-menu-item (click)="openAccount('orders')"><mat-icon>receipt_long</mat-icon> My orders</button>
+    <button mat-menu-item (click)="openAccount('profile')"><mat-icon>manage_accounts</mat-icon> My account</button>
     <button mat-menu-item (click)="auth.logout()"><mat-icon>logout</mat-icon> Log out</button>
   }
 </mat-menu>
@@ -60,6 +62,8 @@
   <a mat-menu-item routerLink="/build"><mat-icon>construction</mat-icon> ForgeAI</a>
   <a mat-menu-item routerLink="/cart"><mat-icon>shopping_cart</mat-icon> Cart ({{ cart.count() }})</a>
   @if (auth.isLoggedIn()) {
+    <button mat-menu-item (click)="openAccount('orders')"><mat-icon>receipt_long</mat-icon> My orders</button>
+    <button mat-menu-item (click)="openAccount('profile')"><mat-icon>manage_accounts</mat-icon> My account</button>
     <button mat-menu-item (click)="auth.logout()"><mat-icon>logout</mat-icon> Log out</button>
   } @else {
     <a mat-menu-item routerLink="/login" [queryParams]="{ returnUrl: router.url }"><mat-icon>login</mat-icon> Log in</a>
