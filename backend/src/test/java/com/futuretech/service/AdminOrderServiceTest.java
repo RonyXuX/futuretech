@@ -109,13 +109,13 @@ class AdminOrderServiceTest {
     }
 
     @Test
-    void changeStatus_shippedToDelivered_isAllowed() {
+    void changeStatus_shippedToDelivered_usesDeliver_whichStartsThePointsClock() {
         Order order = order(OrderStatus.SHIPPED);
         when(orderRepository.findWithLockById(50L)).thenReturn(Optional.of(order));
 
         service.changeStatus(50L, OrderStatus.DELIVERED);
 
-        assertThat(order.getStatus()).isEqualTo(OrderStatus.DELIVERED);
+        verify(orderService).deliver(order);
     }
 
     @Test

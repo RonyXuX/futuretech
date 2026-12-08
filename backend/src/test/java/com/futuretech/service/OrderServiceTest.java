@@ -3,7 +3,9 @@ package com.futuretech.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -109,6 +111,45 @@ class OrderServiceTest {
     }
 
     @Test
+    void placeOrder_withPoints_lowersTheTotal_andPointsAreEarnedOnlyOnWhatWasPaid() {
+        when(productRepository.findAllByIdForUpdate(any())).thenReturn(List.of(cpu));
+        when(pointsService.redeem(any(), eq(800))).thenReturn(new BigDecimal("8.00"));
+        // the award sees the order AFTER the discount
+        when(pointsService.awardForOrder(any())).thenAnswer(inv ->
+                ((Order) inv.getArgument(0)).getTotalAmount().intValue());
+
+        OrderDto result = orderService.placeOrder(USER_ID,
+                new PlaceOrderRequest(List.of(new CartItem(1L, 1)), SHIPPING, PAYMENT, 800));
+
+        assertThat(result.subtotalAmount()).isEqualByComparingTo("451.99");
+        assertThat(result.pointsUsed()).isEqualTo(800);
+        assertThat(result.pointsDiscount()).isEqualByComparingTo("8.00");
+        assertThat(result.totalAmount()).isEqualByComparingTo("443.99");
+        assertThat(result.pointsEarned()).isEqualTo(443);
+    }
+
+    @Test
+    void placeOrder_withoutPoints_neverRedeems() {
+        when(productRepository.findAllByIdForUpdate(any())).thenReturn(List.of(cpu));
+
+        OrderDto result = orderService.placeOrder(USER_ID, request(new CartItem(1L, 1)));
+
+        verify(pointsService, never()).redeem(any(), anyInt());
+        assertThat(result.subtotalAmount()).isEqualByComparingTo(result.totalAmount());
+    }
+
+    @Test
+    void deliver_setsTheDate_andStartsThePointsClock() {
+        Order order = order(OrderStatus.SHIPPED, cpu, 1);
+
+        orderService.deliver(order);
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.DELIVERED);
+        assertThat(order.getDeliveredAt()).isEqualTo(java.time.LocalDateTime.of(2026, 11, 13, 10, 0));
+        verify(pointsService).startPendingClock(order);
+    }
+
+    @Test
     void placeOrder_sameProductTwiceInCart_becomesOneLine() {
         when(productRepository.findAllByIdForUpdate(any())).thenReturn(List.of(mouse));
 
@@ -196,7 +237,7 @@ class OrderServiceTest {
     }
 
     private static PlaceOrderRequest request(CartItem... items) {
-        return new PlaceOrderRequest(List.of(items), SHIPPING, PAYMENT);
+        return new PlaceOrderRequest(List.of(items), SHIPPING, PAYMENT, null);
     }
 
     private static Product product(Long id, String name, String price, int stock, int warrantyMonths) {

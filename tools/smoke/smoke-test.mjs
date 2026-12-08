@@ -201,6 +201,15 @@ await section('Order: checkout, history, warranties, points, cancel', async () =
   const points = await customer.call('GET', '/api/me/points');
   check('points history has the order', points.status === 200 && JSON.stringify(points.json).includes(`${orderId}`),
     brief(points));
+  check('points of an undelivered order are pending', points.json.pending > 0
+    && points.json.available + points.json.pending === points.json.balance, brief(points));
+  const usable = await customer.call('GET', '/api/me/points/usable?subtotal=100');
+  check('usable points: 20% cap, minimum 500', usable.status === 200 && usable.json.maxPercent === 20
+    && usable.json.minimumToUse === 500 && usable.json.maxUsable <= 2000, brief(usable));
+  const tooFew = await customer.call('POST', '/api/orders',
+    { items: [{ productId: product.id, quantity: 1 }], shipping, payment: card, pointsToUse: 499 });
+  check('499 points = 400 on pointsToUse', tooFew.status === 400
+    && JSON.stringify(tooFew.json).includes('pointsToUse'), brief(tooFew));
 
   // someone else's order: the demo customer must not see it
   await lina.login('lina.haddad@example.com', 'Demo@2026');

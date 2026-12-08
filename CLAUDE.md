@@ -603,3 +603,19 @@ Its main feature is **ForgeAI**, a PC-building engine.
     called (instant, no internet). Default `ai`. /forge shows "ForgeAI's AI wasn't available this time, so our rule engine picked
     these parts..." for RULES. Smoke test: rule build = quota unchanged + a NOTE line.
   - Live: real catalog, 8 budgets/use cases, 0.07-0.9 s each, all compatible + complete, no warnings. Tests: backend 455, frontend 278.
+- Decided 2026-12-08 (user): points can be SPENT at checkout (brings this part of the rewards system into scope; tiers,
+  catalog, vouchers stay future work). Rules: 100 points = $1; points earned only on the amount actually paid (not on the
+  part paid with points); earned points stay PENDING until 30 days after delivery (configurable for the demo); at most 20%
+  of an order's items can be paid with points; minimum 500 points to use them. Expiry, category earn rates and the
+  "points owed" liability go in the report as real-store practice.
+- 2026-12-08: B11 done (spend points, backend). Migration V12: orders.subtotal_amount (items), points_used, points_discount,
+  delivered_at (total_amount = what was PAID); point_transactions.available_at (null = pending; old rows usable). Reasons REDEEMED,
+  REDEEM_REFUNDED. All rules in `PointsService` (POINTS_PER_DOLLAR 100, MIN_POINTS_TO_USE 500, MAX_PERCENT 20,
+  `futuretech.points.pending-days` = POINTS_PENDING_DAYS, default 30, 0 for a live demo).
+  - `POST /api/orders` optional `pointsToUse` (redeem locks the user row; 400 on pointsToUse: under 500, more than available, over
+    20% of the subtotal); points earned on the paid total, pending. Admin DELIVERED -> `OrderService.deliver` sets delivered_at and
+    `startPendingClock` (usable delivered + N days). Cancel: earned taken back (pending row released), spent given back.
+  - `GET /api/me/points` -> balance, available, pending, nextAvailableAt, history (+availableAt). `GET /api/me/points/usable?subtotal=`
+    -> available, maxUsable, maxDiscount, minimumToUse, maxPercent, pointsPerDollar (the checkout shows it; rules stay on the server).
+  - Live 2026-12-08: 3292 points on a $699.99 order -> $667.07, earned 667 pending; cancel gave all back; delivery -> usable 30 days
+    later. Smoke test 80/80 (new: pending, usable, 499 = 400). Tests: backend 468.

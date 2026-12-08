@@ -11,10 +11,14 @@ import com.futuretech.entity.OrderItem;
 import com.futuretech.entity.Warranty;
 import com.futuretech.entity.enums.OrderStatus;
 
+/** totalAmount = what was paid: subtotalAmount (the items) minus pointsDiscount. */
 public record OrderDto(
         Long id,
         OrderStatus status,
         BigDecimal totalAmount,
+        BigDecimal subtotalAmount,
+        int pointsUsed,
+        BigDecimal pointsDiscount,
         int pointsEarned,
         LocalDateTime createdAt,
         PlaceOrderRequest.Shipping shipping,
@@ -29,7 +33,8 @@ public record OrderDto(
         List<Line> lines = o.getItems().stream().map(i -> line(i, warrantiesByItemId.get(i.getId()))).toList();
         PlaceOrderRequest.Shipping shipping = new PlaceOrderRequest.Shipping(
                 o.getShippingFullName(), o.getShippingAddress(), o.getShippingCity(), o.getShippingPhone());
-        return new OrderDto(o.getId(), o.getStatus(), o.getTotalAmount(), pointsEarned, o.getCreatedAt(), shipping, lines);
+        return new OrderDto(o.getId(), o.getStatus(), o.getTotalAmount(), o.getSubtotalAmount(), o.getPointsUsed(),
+                o.getPointsDiscount(), pointsEarned, o.getCreatedAt(), shipping, lines);
     }
 
     private static Line line(OrderItem i, Warranty warranty) {

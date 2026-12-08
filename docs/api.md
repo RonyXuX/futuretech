@@ -47,7 +47,8 @@ Lists are paged: `?page=0&size=20` (max 100) and answer
 | GET | `/api/me` | U | the logged-in user (incl. `role`, `pointsBalance`) |
 | PUT | `/api/me` | U | `{firstName, lastName, phone}` (email can't change) |
 | PUT | `/api/me/password` | U | `{currentPassword, newPassword}`; logs out every device |
-| GET | `/api/me/points` | U | balance + history |
+| GET | `/api/me/points` | U | `balance`, `available`, `pending`, `nextAvailableAt`, `history` (each entry with `availableAt`) |
+| GET | `/api/me/points/usable?subtotal=` | U | what the checkout may offer: `available`, `maxUsable`, `maxDiscount`, `minimumToUse`, `maxPercent`, `pointsPerDollar` |
 | GET | `/api/me/warranties` | U | ACTIVE first, with days left |
 
 Passwords: 8-72 characters, at least one letter and one digit.
@@ -71,19 +72,24 @@ Passwords: 8-72 characters, at least one letter and one digit.
 | POST | `/api/orders` | C | see below -> 201; stock, warranties and points in one transaction |
 | GET | `/api/orders` | U | my orders, newest first |
 | GET | `/api/orders/{id}` | U | one of my orders with warranty end dates |
-| POST | `/api/orders/{id}/cancel` | U | only while PLACED: stock back, warranties removed, points taken back |
+| POST | `/api/orders/{id}/cancel` | U | only while PLACED: stock back, warranties removed, earned points taken back, spent points given back |
 
 ```json
 {
   "items": [{ "productId": 12, "quantity": 2 }],
   "shipping": { "fullName": "Lina Haddad", "address": "12 Hamra Street", "city": "Beirut", "phone": "+961 70 123 456" },
-  "payment": { "cardNumber": "4242 4242 4242 4242", "expiry": "12/30", "cvc": "123" }
+  "payment": { "cardNumber": "4242 4242 4242 4242", "expiry": "12/30", "cvc": "123" },
+  "pointsToUse": 1850
 }
 ```
 
 Prices come from the database, never from the request. The card is only format-checked (Luhn, MM/YY not in
-the past, 3-4 digit CVC) and never stored. Max 10 of one product, 50 different products. Points: 1 per
-whole dollar of the total.
+the past, 3-4 digit CVC) and never stored. Max 10 of one product, 50 different products.
+
+Points: 1 per whole dollar **paid**. `pointsToUse` is optional: 100 points = $1, at least 500, at most 20% of
+the items, only available points (400 on `pointsToUse` otherwise). Earned points are pending until
+`POINTS_PENDING_DAYS` (default 30) after the admin marks the order DELIVERED. Orders return `subtotalAmount`
+(the items), `pointsUsed`, `pointsDiscount` and `totalAmount` (what was paid).
 
 ## ForgeAI
 

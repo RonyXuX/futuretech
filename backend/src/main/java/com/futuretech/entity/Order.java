@@ -34,8 +34,21 @@ public class Order {
     @Column(nullable = false)
     private OrderStatus status = OrderStatus.PLACED;
 
+    // What the customer paid: subtotalAmount - pointsDiscount
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal totalAmount;
+
+    // The items at checkout prices
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal subtotalAmount;
+
+    @Column(nullable = false)
+    private int pointsUsed;
+
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal pointsDiscount = BigDecimal.ZERO;
+
+    private LocalDateTime deliveredAt;
 
     // Shipping details are copied at checkout so old orders never change
     @Column(nullable = false)

@@ -20,7 +20,10 @@ public record PlaceOrderRequest(
         Shipping shipping,
 
         @NotNull @Valid
-        Payment payment) {
+        Payment payment,
+
+        // optional; the rules (minimum, 20% cap, available points) are checked by PointsService
+        @Min(0) Integer pointsToUse) {
 
     public record CartItem(
             @NotNull Long productId,

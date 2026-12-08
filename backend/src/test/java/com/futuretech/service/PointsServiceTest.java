@@ -10,14 +10,19 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.futuretech.dto.account.PointsHistoryDto;
+import com.futuretech.dto.account.PointsUsableDto;
 import com.futuretech.entity.Order;
 import com.futuretech.entity.PointTransaction;
 import com.futuretech.entity.User;
@@ -32,7 +37,16 @@ class PointsServiceTest {
 
     @Mock private PointTransactionRepository transactions;
     @Mock private UserRepository userRepository;
-    @InjectMocks private PointsService pointsService;
+    private PointsService pointsService;
+
+    /** 2026-12-08 10:00 */
+    private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 8, 10, 0);
+
+    @BeforeEach
+    void setUp() {
+        Clock clock = Clock.fixed(NOW.toInstant(ZoneOffset.UTC), ZoneOffset.UTC);
+        pointsService = new PointsService(transactions, userRepository, clock, 30);
+    }
 
     @Test
     void onePointPerWholeDollar_roundedDown() {
@@ -53,12 +67,123 @@ class PointsServiceTest {
         assertThat(saved.getValue().getPoints()).isEqualTo(611);
         assertThat(saved.getValue().getReason()).isEqualTo(PointReason.EARNED_PURCHASE);
         verify(userRepository).addPoints(5L, 611);
+        assertThat(saved.getValue().getAvailableAt()).isNull();   // pending until the order is delivered
+    }
+
+    // ---------- spending points (100 points = $1, at least 500, at most 20% of the order) ----------
+
+    @Test
+    void pointValueAndCap() {
+        assertThat(PointsService.discountFor(1850)).isEqualByComparingTo("18.50");
+        assertThat(PointsService.capFor(new BigDecimal("1249.99"))).isEqualTo(24999);   // $249.99 = 20%
+        assertThat(PointsService.capFor(new BigDecimal("30.00"))).isEqualTo(600);
+    }
+
+    @Test
+    void redeem_writesANegativeEntry_andReturnsTheDiscount() {
+        when(userRepository.lockPointsBalance(5L)).thenReturn(1000);
+        when(transactions.sumPending(5L, NOW)).thenReturn(0);
+
+        BigDecimal discount = pointsService.redeem(order("1000.00"), 800);
+
+        assertThat(discount).isEqualByComparingTo("8.00");
+        ArgumentCaptor<PointTransaction> saved = ArgumentCaptor.forClass(PointTransaction.class);
+        verify(transactions).save(saved.capture());
+        assertThat(saved.getValue().getPoints()).isEqualTo(-800);
+        assertThat(saved.getValue().getReason()).isEqualTo(PointReason.REDEEMED);
+        verify(userRepository).addPoints(5L, -800);
+    }
+
+    @Test
+    void redeem_underTheMinimum_isRefused() {
+        when(userRepository.lockPointsBalance(5L)).thenReturn(1000);
+
+        assertThatThrownBy(() -> pointsService.redeem(order("1000.00"), 499))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessageContaining("at least 500")
+                .extracting("field").isEqualTo("pointsToUse");
+        verify(transactions, never()).save(any());
+    }
+
+    @Test
+    void redeem_pendingPointsCantBeSpent() {
+        when(userRepository.lockPointsBalance(5L)).thenReturn(1000);
+        when(transactions.sumPending(5L, NOW)).thenReturn(600);   // from an order not delivered yet
+
+        assertThatThrownBy(() -> pointsService.redeem(order("1000.00"), 500))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessageContaining("400 points you can use now");
+    }
+
+    @Test
+    void redeem_moreThan20PercentOfTheOrder_isRefused() {
+        when(userRepository.lockPointsBalance(5L)).thenReturn(5000);
+
+        assertThatThrownBy(() -> pointsService.redeem(order("30.00"), 700))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessageContaining("20%").hasMessageContaining("600 points");
+    }
+
+    @Test
+    void usable_isTheSmallerOfAvailableAndTheCap_orNothingUnderTheMinimum() {
+        User user = user(2000);
+        when(userRepository.findById(5L)).thenReturn(java.util.Optional.of(user));
+        when(transactions.sumPending(5L, NOW)).thenReturn(500);
+
+        PointsUsableDto forFifty = pointsService.usable(5L, new BigDecimal("50.00"));
+        assertThat(forFifty.available()).isEqualTo(1500);
+        assertThat(forFifty.maxUsable()).isEqualTo(1000);        // 20% of $50
+        assertThat(forFifty.maxDiscount()).isEqualByComparingTo("10.00");
+
+        assertThat(pointsService.usable(5L, new BigDecimal("20.00")).maxUsable()).isZero();   // 400 < 500
+        assertThat(pointsService.usable(5L, new BigDecimal("5000")).maxUsable()).isEqualTo(1500);
+    }
+
+    @Test
+    void history_splitsAvailableAndPending() {
+        when(userRepository.findById(5L)).thenReturn(java.util.Optional.of(user(900)));
+        when(transactions.sumPending(5L, NOW)).thenReturn(300);
+        when(transactions.nextAvailableAt(5L, NOW)).thenReturn(NOW.plusDays(12));
+
+        PointsHistoryDto history = pointsService.getHistory(5L);
+
+        assertThat(history.balance()).isEqualTo(900);
+        assertThat(history.available()).isEqualTo(600);
+        assertThat(history.pending()).isEqualTo(300);
+        assertThat(history.nextAvailableAt()).isEqualTo(NOW.plusDays(12));
+    }
+
+    @Test
+    void delivery_makesTheEarnedPointsUsable30DaysLater() {
+        Order order = order("100.00");
+        order.setDeliveredAt(NOW);
+
+        pointsService.startPendingClock(order);
+
+        verify(transactions).makeEarnedAvailableAt(50L, NOW.plusDays(30));
+    }
+
+    @Test
+    void reverseForOrder_alsoGivesBackThePointsSpentOnIt() {
+        Order order = order("992.00");
+        order.setPointsUsed(800);
+        when(transactions.sumEarnedForOrder(50L)).thenReturn(992);
+        when(userRepository.lockPointsBalance(5L)).thenReturn(2000);
+
+        pointsService.reverseForOrder(order);
+
+        ArgumentCaptor<PointTransaction> saved = ArgumentCaptor.forClass(PointTransaction.class);
+        verify(transactions, org.mockito.Mockito.times(2)).save(saved.capture());
+        assertThat(saved.getAllValues()).extracting(PointTransaction::getPoints, PointTransaction::getReason)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple(-992, PointReason.ORDER_CANCELLED),
+                        org.assertj.core.groups.Tuple.tuple(800, PointReason.REDEEM_REFUNDED));
+        verify(transactions).makeEarnedAvailableAt(50L, NOW);   // the pending row no longer counts as pending
     }
 
     @Test
     void reverseForOrder_takesBackWhatTheOrderIsStillWorth() {
         Order order = order("611.97");
-        when(transactions.sumForOrder(50L)).thenReturn(611);
+        when(transactions.sumEarnedForOrder(50L)).thenReturn(611);
         when(userRepository.lockPointsBalance(5L)).thenReturn(900);
 
         pointsService.reverseForOrder(order);
@@ -69,7 +194,7 @@ class PointsServiceTest {
     @Test
     void reverseForOrder_neverMakesTheBalanceNegative() {
         // earned 100, then an admin already removed 70 by hand: only the 30 left are taken back
-        when(transactions.sumForOrder(50L)).thenReturn(100);
+        when(transactions.sumEarnedForOrder(50L)).thenReturn(100);
         when(userRepository.lockPointsBalance(5L)).thenReturn(30);
 
         pointsService.reverseForOrder(order("100.00"));
@@ -83,7 +208,7 @@ class PointsServiceTest {
 
     @Test
     void reverseForOrder_balanceAlreadyZero_takesNothing() {
-        when(transactions.sumForOrder(50L)).thenReturn(100);
+        when(transactions.sumEarnedForOrder(50L)).thenReturn(100);
         when(userRepository.lockPointsBalance(5L)).thenReturn(0);
 
         pointsService.reverseForOrder(order("100.00"));
@@ -94,7 +219,7 @@ class PointsServiceTest {
 
     @Test
     void reverseForOrder_nothingLeft_doesNothing() {
-        when(transactions.sumForOrder(50L)).thenReturn(0);
+        when(transactions.sumEarnedForOrder(50L)).thenReturn(0);
 
         pointsService.reverseForOrder(order("10.00"));
 
@@ -151,6 +276,7 @@ class PointsServiceTest {
         order.setId(50L);
         order.setUser(user);
         order.setTotalAmount(new BigDecimal(total));
+        order.setSubtotalAmount(new BigDecimal(total));
         return order;
     }
 }

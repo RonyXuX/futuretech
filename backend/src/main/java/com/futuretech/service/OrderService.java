@@ -3,6 +3,7 @@ package com.futuretech.service;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -53,7 +54,7 @@ public class OrderService {
         this.clock = clock;
     }
 
-    /** One transaction: lock products, check stock, snapshot prices, reduce stock, warranties, points. */
+    /** One transaction: lock products, check stock, snapshot prices, reduce stock, points spent, warranties, points earned. */
     @Transactional
     public OrderDto placeOrder(Long userId, PlaceOrderRequest request) {
         User user = userRepository.findById(userId)
@@ -91,8 +92,18 @@ public class OrderService {
             product.setStockQuantity(product.getStockQuantity() - quantity);
             total = total.add(item.getLineTotal());
         }
+        order.setSubtotalAmount(total);
         order.setTotalAmount(total);
         orderRepository.save(order);  // cascades to the items and gives them ids
+
+        int pointsToUse = request.pointsToUse() == null ? 0 : request.pointsToUse();
+        if (pointsToUse > 0) {
+            // a broken points rule throws, and the whole checkout (stock included) is rolled back
+            BigDecimal discount = pointsService.redeem(order, pointsToUse);
+            order.setPointsUsed(pointsToUse);
+            order.setPointsDiscount(discount);
+            order.setTotalAmount(total.subtract(discount));
+        }
 
         List<Warranty> warranties = createWarranties(order);
         int points = pointsService.awardForOrder(order);
@@ -126,7 +137,7 @@ public class OrderService {
     }
 
     /**
-     * Restores stock, removes the warranties and takes the points back. Shared by the customer's
+     * Restores stock, removes the warranties, takes the earned points back and gives the spent ones back. Shared by the customer's
      * cancel and the admin's status change, so both undo an order in exactly the same way.
      * The caller must have locked the order row and checked that it may be cancelled.
      */
@@ -141,6 +152,16 @@ public class OrderService {
         order.setStatus(OrderStatus.CANCELLED);
         warrantyRepository.deleteByOrderItemOrderId(order.getId());
         pointsService.reverseForOrder(order);
+    }
+
+    /**
+     * Marks the order delivered and starts the clock on its earned points. Used by AdminOrderService;
+     * the caller must have locked the order row and checked the move.
+     */
+    void deliver(Order order) {
+        order.setStatus(OrderStatus.DELIVERED);
+        order.setDeliveredAt(LocalDateTime.now(clock));
+        pointsService.startPendingClock(order);
     }
 
     /** Collects every problem first, so the customer can fix the whole cart at once. */

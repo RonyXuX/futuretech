@@ -1,5 +1,6 @@
 package com.futuretech.controller;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
@@ -9,9 +10,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.futuretech.dto.account.PointsHistoryDto;
+import com.futuretech.dto.account.PointsUsableDto;
 import com.futuretech.dto.account.WarrantyDto;
 import com.futuretech.dto.auth.ChangePasswordRequest;
 import com.futuretech.dto.auth.UpdateProfileRequest;
@@ -57,6 +60,12 @@ public class MeController {
     @GetMapping("/points")
     public PointsHistoryDto points(@AuthenticationPrincipal Jwt jwt) {
         return pointsService.getHistory(userId(jwt));
+    }
+
+    @GetMapping("/points/usable")
+    public PointsUsableDto usablePoints(@AuthenticationPrincipal Jwt jwt,
+                                        @RequestParam BigDecimal subtotal) {
+        return pointsService.usable(userId(jwt), subtotal);
     }
 
     @GetMapping("/warranties")

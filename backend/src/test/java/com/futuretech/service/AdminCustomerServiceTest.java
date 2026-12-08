@@ -69,8 +69,8 @@ class AdminCustomerServiceTest {
         when(userRepository.findById(5L)).thenReturn(Optional.of(user(5L, Role.CUSTOMER, 451)));
         when(orderService.getMyOrders(5L)).thenReturn(List.of(
                 new OrderSummaryDto(50L, OrderStatus.DELIVERED, new BigDecimal("451.99"), 1, LocalDateTime.now())));
-        when(pointsService.getHistory(5L)).thenReturn(new PointsHistoryDto(451, List.of(
-                new PointsHistoryDto.Entry(451, PointReason.EARNED_PURCHASE, 50L, LocalDateTime.now()))));
+        when(pointsService.getHistory(5L)).thenReturn(new PointsHistoryDto(451, 451, 0, null, List.of(
+                new PointsHistoryDto.Entry(451, PointReason.EARNED_PURCHASE, 50L, LocalDateTime.now(), null))));
 
         AdminCustomerDto result = service.getCustomer(5L);
 
@@ -100,7 +100,7 @@ class AdminCustomerServiceTest {
         User before = user(5L, Role.CUSTOMER, 100);
         User after = user(5L, Role.CUSTOMER, 150);
         when(userRepository.findById(5L)).thenReturn(Optional.of(before)).thenReturn(Optional.of(after));
-        when(pointsService.getHistory(5L)).thenReturn(new PointsHistoryDto(150, List.of()));
+        when(pointsService.getHistory(5L)).thenReturn(new PointsHistoryDto(150, 150, 0, null, List.of()));
 
         AdminCustomerDto result = service.adjustPoints(5L, 50);
 

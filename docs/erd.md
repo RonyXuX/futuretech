@@ -16,6 +16,7 @@ GitHub and VS Code (with a Mermaid extension) render this diagram.
 | V9 | `password_reset_tokens` |
 | V10 | `users.enabled` (staff accounts can be disabled) |
 | V11 | New description for the Desktops category |
+| V12 | Spending points: `orders.subtotal_amount`, `points_used`, `points_discount`, `delivered_at`; `point_transactions.available_at` |
 
 Enum-like columns are `VARCHAR` holding the Java enum name:
 
@@ -23,7 +24,7 @@ Enum-like columns are `VARCHAR` holding the Java enum name:
 - `orders.status`: PLACED, SHIPPED, DELIVERED, CANCELLED
 - `saved_builds.source`: MANUAL, AI
 - `saved_builds.visibility`: PRIVATE, ANONYMOUS, NAMED
-- `point_transactions.reason`: EARNED_PURCHASE, ORDER_CANCELLED, ADMIN_ADJUSTMENT
+- `point_transactions.reason`: EARNED_PURCHASE, ORDER_CANCELLED, ADMIN_ADJUSTMENT, REDEEMED, REDEEM_REFUNDED
 
 Tokens (refresh and password reset) are stored only as SHA-256 hashes, never as the token itself.
 Products are never deleted (only hidden with `active = false`), so old orders and builds keep their parts.
@@ -183,12 +184,16 @@ erDiagram
         bigint id PK
         bigint user_id FK
         varchar status
+        numeric subtotal_amount
+        int points_used
+        numeric points_discount
         numeric total_amount
         varchar shipping_full_name
         varchar shipping_address
         varchar shipping_city
         varchar shipping_phone
         timestamp created_at
+        timestamp delivered_at
     }
     order_items {
         bigint id PK
@@ -226,6 +231,7 @@ erDiagram
         bigint order_id FK
         int points
         varchar reason
+        timestamp available_at
         timestamp created_at
     }
 ```

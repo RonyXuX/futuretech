@@ -38,6 +38,9 @@ public class PointTransaction {
     @Column(nullable = false)
     private PointReason reason;
 
+    // when earned points can be spent; null = pending until the order is delivered (see PointsService)
+    private LocalDateTime availableAt;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

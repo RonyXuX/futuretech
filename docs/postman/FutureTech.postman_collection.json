@@ -185,6 +185,19 @@
           }
         },
         {
+          "name": "Me - points usable for a checkout",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/me/points/usable?subtotal=1249.99"
+          }
+        },
+        {
           "name": "Me - warranties (active first)",
           "request": {
             "method": "GET",

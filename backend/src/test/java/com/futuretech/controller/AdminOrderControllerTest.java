@@ -149,7 +149,7 @@ class AdminOrderControllerTest {
     }
 
     private static AdminOrderDto detail(OrderStatus status) {
-        OrderDto order = new OrderDto(50L, status, new BigDecimal("451.99"), 451, LocalDateTime.of(2026, 11, 13, 10, 0),
+        OrderDto order = new OrderDto(50L, status, new BigDecimal("451.99"), new BigDecimal("451.99"), 0, BigDecimal.ZERO, 451, LocalDateTime.of(2026, 11, 13, 10, 0),
                 new PlaceOrderRequest.Shipping("Lina Haddad", "12 Hamra Street", "Beirut", "+961 70 000 001"),
                 List.of());
         return new AdminOrderDto(order, new OrderCustomerDto(5L, "lina.haddad@example.com", "Lina", "Haddad"));

@@ -54,6 +54,8 @@ public class AdminOrderService {
 
         if (newStatus == OrderStatus.CANCELLED) {
             orderService.cancel(order);
+        } else if (newStatus == OrderStatus.DELIVERED) {
+            orderService.deliver(order);
         } else {
             order.setStatus(newStatus);
         }

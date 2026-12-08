@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -26,6 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.futuretech.config.SecurityConfig;
 import com.futuretech.dto.account.PointsHistoryDto;
+import com.futuretech.dto.account.PointsUsableDto;
 import com.futuretech.dto.account.WarrantyDto;
 import com.futuretech.dto.auth.ChangePasswordRequest;
 import com.futuretech.dto.auth.UserDto;
@@ -104,9 +106,20 @@ class MeControllerTest {
     }
 
     @Test
+    void usablePoints_forTheCheckout() throws Exception {
+        when(pointsService.usable(5L, new BigDecimal("1249.99"))).thenReturn(
+                new PointsUsableDto(1850, 1850, new BigDecimal("18.50"), 500, 20, 100));
+
+        mockMvc.perform(get("/api/me/points/usable").param("subtotal", "1249.99").with(jwt().jwt(j -> j.subject("5"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.maxUsable").value(1850))
+                .andExpect(jsonPath("$.maxDiscount").value(18.50));
+    }
+
+    @Test
     void points_returnsBalanceAndHistory() throws Exception {
-        when(pointsService.getHistory(5L)).thenReturn(new PointsHistoryDto(1634, List.of(
-                new PointsHistoryDto.Entry(1635, PointReason.EARNED_PURCHASE, 2L, LocalDateTime.now()))));
+        when(pointsService.getHistory(5L)).thenReturn(new PointsHistoryDto(1634, 1634, 0, null, List.of(
+                new PointsHistoryDto.Entry(1635, PointReason.EARNED_PURCHASE, 2L, LocalDateTime.now(), LocalDateTime.now()))));
 
         mockMvc.perform(get("/api/me/points").with(jwt().jwt(j -> j.subject("5"))))
                 .andExpect(status().isOk())

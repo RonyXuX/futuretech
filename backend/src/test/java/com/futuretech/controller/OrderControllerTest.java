@@ -171,7 +171,7 @@ class OrderControllerTest {
     }
 
     private static OrderDto order(Long id) {
-        return new OrderDto(id, OrderStatus.PLACED, new BigDecimal("903.98"), 903, LocalDateTime.now(),
+        return new OrderDto(id, OrderStatus.PLACED, new BigDecimal("903.98"), new BigDecimal("903.98"), 0, BigDecimal.ZERO, 903, LocalDateTime.now(),
                 new PlaceOrderRequest.Shipping("Lina Haddad", "12 Hamra Street", "Beirut", "+961"), List.of());
     }
 }

@@ -57,3 +57,7 @@ demo-orders script once, on the day.
 If the smoke test prints `NOTE Gemini did not answer`, the Gemini free tier is busy. ForgeAI still works:
 the rule engine builds the PC. To skip Gemini for the whole demo (instant answers, no internet needed),
 add `FORGE_AI_MODE=rules` to `.env` and restart the backend; remove it afterwards.
+
+Points: the demo customers' existing points can be spent at checkout right away (100 points = $1, at most 20% of
+an order, from 500 points). Points from new orders wait 30 days after delivery; to show the whole cycle live,
+set `POINTS_PENDING_DAYS=0` in `.env` (then they become usable as soon as the admin marks the order delivered).
