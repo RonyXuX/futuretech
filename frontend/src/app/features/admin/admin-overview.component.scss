@@ -1,0 +1,44 @@
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 18px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 22px;
+  border: 1px solid var(--ft-border);
+  border-radius: 16px;
+  background: var(--ft-surface);
+  color: var(--ft-text);
+  text-decoration: none;
+  transition: border-color 0.15s;
+
+  &[href]:hover,
+  &[href]:focus-visible {
+    border-color: var(--ft-primary);
+  }
+  mat-icon {
+    color: var(--ft-primary);
+  }
+}
+
+.number {
+  font-size: 2.2rem;
+  font-weight: 800;
+}
+
+.label {
+  font-weight: 700;
+}
+
+.hint {
+  color: var(--ft-text-muted);
+  font-size: 0.85rem;
+}
+
+.error {
+  color: var(--ft-error-text);
+}

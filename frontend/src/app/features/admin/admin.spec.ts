@@ -1,0 +1,188 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Type } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
+import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { errorInterceptor } from '../../core/errors/error.interceptor';
+import { AdminOrder, AdminOrderSummary } from '../../core/models/admin';
+import { PageResponse } from '../../core/models/page';
+import { AdminOrderDetailComponent } from './admin-order-detail.component';
+import { AdminOrdersComponent } from './admin-orders.component';
+import { AdminOverviewComponent } from './admin-overview.component';
+
+const SARA = { id: 3, email: 'sara.mansour@example.com', firstName: 'Sara', lastName: 'Mansour' };
+
+const ORDER: AdminOrder = {
+  customer: SARA,
+  order: {
+    id: 41, status: 'PLACED', totalAmount: 651.99, pointsEarned: 651, createdAt: '2026-12-07T21:00:00',
+    shipping: { fullName: 'Sara Mansour', address: '12 Hamra Street', city: 'Beirut', phone: '+961 70 123 456' },
+    items: [{ productId: 3, sku: 'FT-CPU-003', name: 'Ryzen 7', quantity: 1, unitPrice: 651.99, lineTotal: 651.99,
+      warrantyExpiresOn: '2029-12-07' }],
+  },
+};
+
+function pageOf<T>(content: T[], totalElements = content.length, page = 0, totalPages = 1): PageResponse<T> {
+  return { content, page, size: 20, totalElements, totalPages };
+}
+
+function row(id: number, status: AdminOrderSummary['order']['status']): AdminOrderSummary {
+  return { customer: SARA, order: { id, status, totalAmount: 100, itemCount: 2, createdAt: '2026-12-07T21:00:00' } };
+}
+
+function setUp<T>(component: Type<T>): { fixture: ComponentFixture<T>; backend: HttpTestingController } {
+  TestBed.configureTestingModule({
+    imports: [component],
+    providers: [provideRouter([]), provideHttpClient(withInterceptors([errorInterceptor])), provideHttpClientTesting()],
+  });
+  return { fixture: TestBed.createComponent(component), backend: TestBed.inject(HttpTestingController) };
+}
+
+function text(fixture: ComponentFixture<unknown>): string {
+  return (fixture.nativeElement as HTMLElement).textContent!;
+}
+
+describe('AdminOverviewComponent (/admin)', () => {
+  it('shows the three counts from one-row pages, and "orders to ship" opens the placed orders', () => {
+    const { fixture, backend } = setUp(AdminOverviewComponent);
+    fixture.detectChanges();
+
+    backend.expectOne((r) => r.url === '/api/admin/orders' && r.params.get('status') === 'PLACED'
+      && r.params.get('size') === '1').flush(pageOf([], 4));
+    backend.expectOne((r) => r.url === '/api/admin/products' && r.params.get('active') === 'false').flush(pageOf([], 5));
+    backend.expectOne('/api/admin/customers?size=1').flush(pageOf([], 12));
+    fixture.detectChanges();
+
+    const numbers = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.number'))
+      .map((n) => n.textContent!.trim());
+    expect(numbers).toEqual(['4', '5', '12']);
+    expect((fixture.nativeElement as HTMLElement).querySelector('a.card')?.getAttribute('href'))
+      .toBe('/admin/orders?status=PLACED');
+  });
+});
+
+describe('AdminOrdersComponent (/admin/orders)', () => {
+  it('lists the orders of every customer with status, customer and total', () => {
+    const { fixture, backend } = setUp(AdminOrdersComponent);
+    fixture.detectChanges();
+
+    backend.expectOne('/api/admin/orders?page=0&size=20').flush(pageOf([row(41, 'PLACED'), row(40, 'CANCELLED')]));
+    fixture.detectChanges();
+
+    const rows = (fixture.nativeElement as HTMLElement).querySelectorAll('.list a.row');
+    expect(rows).toHaveLength(2);
+    expect(rows[0].getAttribute('href')).toBe('/admin/orders/41');
+    expect(rows[0].textContent).toContain('Sara Mansour');
+    expect(rows[0].textContent).toContain('Placed');
+    expect(rows[1].textContent).toContain('Cancelled');
+  });
+
+  it('the status and page come from the URL; a made-up status means all', () => {
+    const { fixture, backend } = setUp(AdminOrdersComponent);
+    fixture.componentRef.setInput('status', 'SHIPPED');
+    fixture.componentRef.setInput('page', '2');
+    fixture.detectChanges();
+    backend.expectOne('/api/admin/orders?page=2&size=20&status=SHIPPED').flush(pageOf([row(1, 'SHIPPED')], 41, 2, 3));
+    fixture.detectChanges();
+    expect(text(fixture)).toContain('Page 3 of 3');
+
+    fixture.componentRef.setInput('status', 'LOST');
+    fixture.componentRef.setInput('page', '0');
+    fixture.detectChanges();
+    backend.expectOne('/api/admin/orders?page=0&size=20').flush(pageOf([]));
+    fixture.detectChanges();
+    expect(text(fixture)).toContain('No orders.');
+  });
+});
+
+describe('AdminOrderDetailComponent (/admin/orders/:id)', () => {
+  let fixture: ComponentFixture<AdminOrderDetailComponent>;
+  let backend: HttpTestingController;
+
+  beforeEach(() => {
+    ({ fixture, backend } = setUp(AdminOrderDetailComponent));
+  });
+
+  function open(order: AdminOrder): void {
+    fixture.componentRef.setInput('id', String(order.order.id));
+    fixture.detectChanges();
+    backend.expectOne(`/api/admin/orders/${order.order.id}`).flush(order);
+    fixture.detectChanges();
+  }
+
+  function buttons(): string[] {
+    return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.actions button'))
+      .map((b) => b.textContent!.trim());
+  }
+
+  function click(label: string): void {
+    Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.actions button'))
+      .find((b) => b.textContent!.includes(label))!.click();
+  }
+
+  function answerConfirm(yes: boolean): void {
+    vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(yes) } as never);
+  }
+
+  it('shows the items, the customer and the address', () => {
+    open(ORDER);
+
+    expect(text(fixture)).toContain('Order #41');
+    expect(text(fixture)).toContain('sara.mansour@example.com');
+    expect(text(fixture)).toContain('12 Hamra Street');
+    expect(text(fixture)).toContain('651 points earned');
+  });
+
+  it('only the allowed moves are offered: placed -> ship or cancel, shipped -> delivered, then nothing', () => {
+    open(ORDER);
+    expect(buttons()).toEqual([expect.stringContaining('Mark shipped'), expect.stringContaining('Cancel order')]);
+
+    answerConfirm(true);
+    click('Mark shipped');
+    const call = backend.expectOne('/api/admin/orders/41/status');
+    expect(call.request.method).toBe('PATCH');
+    expect(call.request.body).toEqual({ status: 'SHIPPED' });
+    call.flush({ ...ORDER, order: { ...ORDER.order, status: 'SHIPPED' } });
+    fixture.detectChanges();
+    expect(buttons()).toEqual([expect.stringContaining('Mark delivered')]);
+
+    click('Mark delivered');
+    backend.expectOne('/api/admin/orders/41/status').flush({ ...ORDER, order: { ...ORDER.order, status: 'DELIVERED' } });
+    fixture.detectChanges();
+    expect(buttons()).toEqual([]);
+    expect(text(fixture)).toContain('Delivered is a final status');
+  });
+
+  it('saying no in the confirm pop-up sends nothing', () => {
+    open(ORDER);
+    answerConfirm(false);
+
+    click('Cancel order');
+
+    backend.expectNone('/api/admin/orders/41/status');
+  });
+
+  it('someone changed it first (409): the reason is shown in place', () => {
+    open(ORDER);
+    answerConfirm(true);
+
+    click('Cancel order');
+    backend.expectOne('/api/admin/orders/41/status').flush(
+      { status: 409, detail: "An order can't go from CANCELLED to CANCELLED." }, { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('.error')?.textContent)
+      .toContain("An order can't go from CANCELLED to CANCELLED.");
+  });
+
+  it('an unknown order: "not found"', () => {
+    fixture.componentRef.setInput('id', '999');
+    fixture.detectChanges();
+    backend.expectOne('/api/admin/orders/999').flush({ status: 404 }, { status: 404, statusText: 'Not Found' });
+    fixture.detectChanges();
+
+    expect(text(fixture)).toContain('Order not found');
+  });
+});

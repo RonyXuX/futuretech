@@ -1,0 +1,40 @@
+h1 {
+  margin: 0;
+  font-size: 1.8rem;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 16px;
+    border: 1px solid var(--ft-border);
+    border-radius: 999px;
+    color: var(--ft-text-muted);
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color 0.15s, color 0.15s;
+
+    mat-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+    }
+    &:hover,
+    &:focus-visible {
+      color: var(--ft-text);
+      border-color: color-mix(in srgb, var(--ft-primary) 60%, var(--ft-border));
+    }
+    &.active {
+      border-color: var(--ft-primary);
+      color: var(--ft-primary);
+      background: color-mix(in srgb, var(--ft-primary) 12%, var(--ft-surface));
+    }
+  }
+}

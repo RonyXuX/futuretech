@@ -1,0 +1,83 @@
+<a class="back" routerLink="/admin/orders"><mat-icon>arrow_back</mat-icon> All orders</a>
+
+@let s = state();
+@switch (s.status) {
+  @case ('loading') { <p class="muted">Loading the order…</p> }
+  @case ('not-found') {
+    <h2>Order not found</h2>
+    <p class="muted">There is no order #{{ id() }}.</p>
+  }
+  @case ('error') { <p class="error" role="alert">{{ s.message }}</p> }
+  @case ('ready') {
+    @let a = current() ?? s.value;
+    @let o = a.order;
+    <div class="head">
+      <h2>Order #{{ o.id }}</h2>
+      <span class="status" [attr.data-status]="o.status">{{ statusText[o.status] }}</span>
+      <span class="muted">{{ o.createdAt | date: 'medium' }}</span>
+    </div>
+
+    <div class="layout">
+      <section class="block">
+        <h3>Items</h3>
+        <ul class="items">
+          @for (line of o.items; track line.productId) {
+            <li>
+              <div>
+                <a [routerLink]="['/shop/product', line.productId]">{{ line.name }}</a>
+                <span class="muted">{{ line.sku }} · {{ line.quantity }} × {{ line.unitPrice | currency }}</span>
+                @if (line.warrantyExpiresOn) {
+                  <span class="muted">Warranty until {{ line.warrantyExpiresOn | date: 'mediumDate' }}</span>
+                }
+              </div>
+              <span class="line-total">{{ line.lineTotal | currency }}</span>
+            </li>
+          }
+        </ul>
+        <div class="total"><span>Total</span><span>{{ o.totalAmount | currency }}</span></div>
+        <p class="muted">{{ o.pointsEarned }} points earned</p>
+      </section>
+
+      <div class="side">
+        <section class="block">
+          <h3>Customer</h3>
+          <p class="lines">
+            <strong>{{ a.customer.firstName }} {{ a.customer.lastName }}</strong><br>
+            <span class="muted">{{ a.customer.email }}</span>
+          </p>
+        </section>
+        <section class="block">
+          <h3>Ship to</h3>
+          <p class="lines">
+            {{ o.shipping.fullName }}<br>
+            {{ o.shipping.address }}<br>
+            {{ o.shipping.city }}<br>
+            {{ o.shipping.phone }}
+          </p>
+        </section>
+      </div>
+    </div>
+
+    @if (saveError(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+    @if (next().length > 0) {
+      <div class="actions">
+        @for (to of next(); track to) {
+          @if (to === 'CANCELLED') {
+            <button mat-stroked-button type="button" class="cancel" [disabled]="saving()" (click)="move(a, to)">
+              <mat-icon>{{ moves[to].icon }}</mat-icon> {{ moves[to].label }}
+            </button>
+          } @else {
+            <button mat-flat-button type="button" [disabled]="saving()" (click)="move(a, to)">
+              <mat-icon>{{ moves[to].icon }}</mat-icon> {{ moves[to].label }}
+            </button>
+          }
+        }
+        @if (saving()) { <mat-spinner diameter="22"></mat-spinner> }
+      </div>
+    } @else {
+      <p class="muted final">{{ statusText[o.status] }} is a final status: nothing more to do.</p>
+    }
+  }
+}

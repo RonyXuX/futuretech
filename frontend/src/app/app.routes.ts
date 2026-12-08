@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard } from './core/auth/auth.guards';
+import { adminGuard, authGuard, guestGuard } from './core/auth/auth.guards';
 import { HomeComponent } from './features/home/home.component';
 
 // Only the home page is in the first download; other pages load when first opened (keeps the start fast)
@@ -80,6 +80,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/orders/order-detail.component').then((m) => m.OrderDetailComponent),
     canActivate: [authGuard],
     title: 'Order | FutureTech',
+  },
+  {
+    // customers go home, guests log in first; the admin code is only downloaded by admins
+    path: 'admin',
+    canActivate: [adminGuard],
+    loadChildren: () => import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
   },
   { path: '**', redirectTo: '' },
 ];

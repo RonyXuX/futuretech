@@ -50,6 +50,9 @@
     </div>
     <button mat-menu-item (click)="openAccount('orders')"><mat-icon>receipt_long</mat-icon> My orders</button>
     <button mat-menu-item (click)="openAccount('profile')"><mat-icon>manage_accounts</mat-icon> My account</button>
+    @if (auth.isAdmin()) {
+      <a mat-menu-item routerLink="/admin"><mat-icon>admin_panel_settings</mat-icon> Admin</a>
+    }
     <button mat-menu-item (click)="auth.logout()"><mat-icon>logout</mat-icon> Log out</button>
   }
 </mat-menu>
@@ -65,6 +68,9 @@
   @if (auth.isLoggedIn()) {
     <button mat-menu-item (click)="openAccount('orders')"><mat-icon>receipt_long</mat-icon> My orders</button>
     <button mat-menu-item (click)="openAccount('profile')"><mat-icon>manage_accounts</mat-icon> My account</button>
+    @if (auth.isAdmin()) {
+      <a mat-menu-item routerLink="/admin"><mat-icon>admin_panel_settings</mat-icon> Admin</a>
+    }
     <button mat-menu-item (click)="auth.logout()"><mat-icon>logout</mat-icon> Log out</button>
   } @else {
     <a mat-menu-item routerLink="/login" [queryParams]="{ returnUrl: router.url }"><mat-icon>login</mat-icon> Log in</a>

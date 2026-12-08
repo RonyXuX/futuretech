@@ -1,0 +1,55 @@
+// Bits every admin page uses (pulled in with @use './admin-shared').
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 16px;
+  border: 1px solid var(--ft-border);
+  border-radius: 999px;
+  background: var(--ft-surface);
+  color: var(--ft-text-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.15s, color 0.15s;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--ft-text);
+    border-color: color-mix(in srgb, var(--ft-primary) 60%, var(--ft-border));
+  }
+  &.active {
+    border-color: var(--ft-primary);
+    color: var(--ft-primary);
+    background: color-mix(in srgb, var(--ft-primary) 12%, var(--ft-surface));
+  }
+}
+
+.status {
+  justify-self: start;
+  padding: 3px 12px;
+  border: 1px solid var(--ft-primary);
+  border-radius: 999px;
+  color: var(--ft-primary);
+  font-size: 0.82rem;
+  font-weight: 700;
+
+  &[data-status='PLACED'] {
+    border-color: var(--ft-accent);
+    color: var(--ft-accent);
+  }
+  &[data-status='CANCELLED'] {
+    border-color: var(--ft-text-muted);
+    color: var(--ft-text-muted);
+  }
+}
+
+.muted {
+  color: var(--ft-text-muted);
+  font-size: 0.88rem;
+}
+
+.error {
+  color: var(--ft-error-text);
+}

@@ -459,4 +459,14 @@ Its main feature is **ForgeAI**, a PC-building engine.
     `core/models/forge-model.ts` (the home page no longer pulls the shop's models component into the first download:
     initial 623 -> 614 kB). Test helper `testing/fake-auth.ts`. Titles: /build = "ForgeAI builder".
   - Tests: frontend 210.
-- Next: F7 (admin pages).
+- Decided 2026-12-08 (user): F7 admin in 3 commits: F7a Overview + Orders, F7b Customers (+ points), F7c Products.
+- 2026-12-08: F7a done (admin overview + orders), `features/admin`, `core/api/admin.service.ts`, `core/models/admin.ts`.
+  - `/admin` (adminGuard, lazy `admin.routes.ts`: customers never download it), store look. "Admin" item in the user
+    menu and the mobile menu, only for admins. Layout: header + tabs (Overview, Orders; Customers/Products in F7b/F7c).
+  - Overview: Orders to ship (PLACED), Hidden products, Customers = `totalElements` of a `size=1` page (no new endpoint).
+  - `/admin/orders?status=&page=` (URL holds the filter; unknown status = all; 20 per page): order, date, customer, status, total.
+  - `/admin/orders/:id`: items, customer, address; buttons only for the moves `NEXT_STATUSES` allows (same as
+    `OrderStatus.canChangeTo`): Mark shipped / Cancel order, then Mark delivered. Every move asks first (all final);
+    `confirmAction` got `danger: false` for a non-red button. 409 shown in place.
+  - Live 2026-12-08: counts, list, detail, admin cancel, 409 on a final order, customer token = 403. Tests: frontend 226.
+- Next: F7b (admin customers).

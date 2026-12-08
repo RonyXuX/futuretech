@@ -1,0 +1,53 @@
+<nav class="filters" aria-label="Filter by status">
+  <a class="pill" routerLink="/admin/orders" [queryParams]="statusParams(null)" [class.active]="status() === null"
+     [attr.aria-current]="status() === null ? 'true' : null">All</a>
+  @for (st of statuses; track st) {
+    <a class="pill" routerLink="/admin/orders" [queryParams]="statusParams(st)" [class.active]="status() === st"
+       [attr.aria-current]="status() === st ? 'true' : null">{{ statusText[st] }}</a>
+  }
+</nav>
+
+@let s = state();
+@switch (s.status) {
+  @case ('loading') { <p class="muted">Loading orders…</p> }
+  @case ('error') { <p class="error" role="alert">{{ s.message }}</p> }
+  @case ('ready') {
+    @if (s.page.content.length === 0) {
+      <p class="muted">No {{ status() ? statusText[status()!].toLowerCase() + ' ' : '' }}orders.</p>
+    } @else {
+      <p class="muted count">{{ s.page.totalElements }} {{ s.page.totalElements === 1 ? 'order' : 'orders' }}</p>
+      <ul class="list">
+        @for (row of s.page.content; track row.order.id) {
+          <li>
+            <a class="row" [routerLink]="['/admin/orders', row.order.id]">
+              <span class="grow">
+                <strong>Order #{{ row.order.id }}</strong>
+                <span class="muted">{{ row.order.createdAt | date: 'medium' }} · {{ row.order.itemCount }}
+                  {{ row.order.itemCount === 1 ? 'item' : 'items' }}</span>
+              </span>
+              <span class="customer">
+                {{ row.customer.firstName }} {{ row.customer.lastName }}
+                <span class="muted">{{ row.customer.email }}</span>
+              </span>
+              <span class="status" [attr.data-status]="row.order.status">{{ statusText[row.order.status] }}</span>
+              <span class="amount">{{ row.order.totalAmount | currency }}</span>
+              <mat-icon aria-hidden="true">chevron_right</mat-icon>
+            </a>
+          </li>
+        }
+      </ul>
+
+      @if (s.page.totalPages > 1) {
+        <nav class="pager" aria-label="Pages">
+          @if (s.page.page > 0) {
+            <a routerLink="/admin/orders" [queryParams]="pageParams(s.page.page - 1)" queryParamsHandling="merge">← Previous</a>
+          }
+          <span>Page {{ s.page.page + 1 }} of {{ s.page.totalPages }}</span>
+          @if (s.page.page < s.page.totalPages - 1) {
+            <a routerLink="/admin/orders" [queryParams]="pageParams(s.page.page + 1)" queryParamsHandling="merge">Next →</a>
+          }
+        </nav>
+      }
+    }
+  }
+}

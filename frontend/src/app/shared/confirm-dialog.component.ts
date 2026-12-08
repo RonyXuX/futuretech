@@ -9,6 +9,8 @@ export interface ConfirmOptions {
   confirm: string;
   /** label of the button that does nothing */
   cancel?: string;
+  /** false = a normal (not red) confirm button, for steps that are routine but still final */
+  danger?: boolean;
 }
 
 /** "Are you sure?" before something that can't be undone. Emits true only when confirmed. */
@@ -29,7 +31,7 @@ export function confirmAction(dialog: MatDialog, options: ConfirmOptions): Obser
     <mat-dialog-actions align="end">
       <!-- the safe choice gets the focus, so pressing Enter doesn't do the risky thing -->
       <button mat-button [mat-dialog-close]="false" cdkFocusInitial>{{ data.cancel ?? 'Keep it' }}</button>
-      <button mat-flat-button class="danger" [mat-dialog-close]="true">{{ data.confirm }}</button>
+      <button mat-flat-button [class.danger]="data.danger !== false" [mat-dialog-close]="true">{{ data.confirm }}</button>
     </mat-dialog-actions>
   `,
   styles: `.danger { background: var(--ft-danger); color: #fff; }`,
