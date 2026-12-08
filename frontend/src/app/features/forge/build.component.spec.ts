@@ -7,6 +7,7 @@ import { of } from 'rxjs';
 import { CartService } from '../../core/cart/cart.service';
 import { errorInterceptor } from '../../core/errors/error.interceptor';
 import { CompatibilityReport } from '../../core/models/forge';
+import { fakeAuth, FakeAuth, provideFakeAuth } from '../../testing/fake-auth';
 import { memoryStorage } from '../../testing/memory-storage';
 import { BuildComponent } from './build.component';
 import { BuildDraftService } from './build-draft.service';
@@ -23,12 +24,15 @@ describe('BuildComponent (/build, the ForgeAI builder)', () => {
   let fixture: ComponentFixture<BuildComponent>;
   let backend: HttpTestingController;
   let draft: BuildDraftService;
+  let auth: FakeAuth;
 
   beforeEach(() => {
     vi.stubGlobal('localStorage', memoryStorage());
+    auth = fakeAuth();
     TestBed.configureTestingModule({
       imports: [BuildComponent],
-      providers: [provideRouter([]), provideHttpClient(withInterceptors([errorInterceptor])), provideHttpClientTesting()],
+      providers: [provideRouter([]), provideHttpClient(withInterceptors([errorInterceptor])), provideHttpClientTesting(),
+        provideFakeAuth(auth)],
     });
     backend = TestBed.inject(HttpTestingController);
     draft = TestBed.inject(BuildDraftService);
@@ -175,6 +179,7 @@ describe('BuildComponent (/build, the ForgeAI builder)', () => {
   });
 
   it('shows which saved build is being edited, and when it has unsaved changes', async () => {
+    auth.user.set({ id: 7 });
     draft.choose(CPU);
     draft.markSaved({ id: 5, name: 'Gaming rig', useCase: null, visibility: 'PRIVATE' });
     await open();

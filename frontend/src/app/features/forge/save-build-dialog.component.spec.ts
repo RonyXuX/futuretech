@@ -68,7 +68,7 @@ describe('SaveBuildDialogComponent (the save pop-up)', () => {
   });
 
   it('an open saved build: "Save changes" updates it (PUT), "Save as new" makes another (POST)', () => {
-    open({ opened: { id: 12, name: 'Gaming rig', useCase: null, visibility: 'NAMED', items: [] } });
+    open({ opened: { id: 12, ownerId: 7, name: 'Gaming rig', useCase: null, visibility: 'NAMED', items: [] } });
     expect(fixture.componentInstance.form.getRawValue()).toEqual({ name: 'Gaming rig', useCase: '', visibility: 'NAMED' });
 
     button('Save changes').click();
@@ -79,7 +79,7 @@ describe('SaveBuildDialogComponent (the save pop-up)', () => {
   });
 
   it('a shared build that broke is saved as private, and the pop-up says so', () => {
-    open({ shareable: false, opened: { id: 12, name: 'Gaming rig', useCase: null, visibility: 'NAMED', items: [] } });
+    open({ shareable: false, opened: { id: 12, ownerId: 7, name: 'Gaming rig', useCase: null, visibility: 'NAMED', items: [] } });
 
     expect(fixture.componentInstance.form.controls.visibility.value).toBe('PRIVATE');
     expect(page().textContent).toContain('saving it like this makes it private');

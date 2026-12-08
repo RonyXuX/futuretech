@@ -37,7 +37,7 @@ export const routes: Routes = [
     path: 'build',
     loadComponent: () => import('./features/forge/build.component').then((m) => m.BuildComponent),
     data: { theme: 'forge' },
-    title: 'ForgeAI | FutureTech',
+    title: 'ForgeAI builder | FutureTech',
   },
   {
     path: 'login',

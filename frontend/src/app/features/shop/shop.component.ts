@@ -13,7 +13,8 @@ import { toCartProduct } from '../../core/cart/cart.service';
 import { isApiError } from '../../core/errors/api-error';
 import { PageResponse } from '../../core/models/page';
 import { ProductSort, ProductSummary } from '../../core/models/product';
-import { FORGEAI_MODELS, ForgeModelsComponent } from './forge-models.component';
+import { FORGEAI_MODELS } from '../../core/models/forge-model';
+import { ForgeModelsComponent } from './forge-models.component';
 import { productIcon } from './product-icon';
 import { FilterChange, ShopFiltersComponent, SORT_OPTIONS } from './shop-filters.component';
 

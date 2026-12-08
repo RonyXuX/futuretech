@@ -1,7 +1,7 @@
-import { HttpClient, HttpContext } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { SHOW_ERRORS_MYSELF } from '../errors/error.interceptor';
+import { showErrorsMyself } from '../errors/error.interceptor';
 import { SaveBuildRequest, SavedBuild, SavedBuildSummary } from '../models/saved-build';
 
 /** The logged-in customer's saved builds (/api/builds). Someone else's build answers 404. */
@@ -29,8 +29,4 @@ export class SavedBuildService {
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`/api/builds/${id}`);
   }
-}
-
-function showErrorsMyself(): HttpContext {
-  return new HttpContext().set(SHOW_ERRORS_MYSELF, true);
 }

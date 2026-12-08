@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -17,11 +17,10 @@ import { RecommendationResponse, RecommendedLine, USE_CASES, UseCase } from '../
 import { confirmAction } from '../../shared/confirm-dialog.component';
 import { showFieldErrors } from '../auth/auth-errors';
 import { productIcon } from '../shop/product-icon';
-import { BuildDraftService } from './build-draft.service';
-import { SOURCE_TEXT } from './build-improve.component';
+import { BuildDraftService, toBuildPart } from './build-draft.service';
 import { slotLabel } from './part-slots';
 import { saveBuild } from './save-build-dialog.component';
-import { fromTradeOffs, Swap, SwapListComponent } from './swap-list.component';
+import { fromTradeOffs, SOURCE_TEXT, Swap, SwapListComponent } from './swap-list.component';
 
 export const MAX_WISHES = 500;
 
@@ -32,6 +31,24 @@ interface Shown {
   parts: RecommendedLine[];
   swaps: Swap[];
   applied: boolean;
+}
+
+interface Asked {
+  budget: number | null;
+  useCase: UseCase | null;
+  preferences: string;
+}
+
+/**
+ * The last question and answer, in memory while the app is open (not saved anywhere). Each answer costs an
+ * AI request and about a minute, so opening a part's product page and coming Back must not lose it.
+ * ownerId: someone else logging in on this browser starts with an empty page.
+ */
+@Injectable({ providedIn: 'root' })
+export class LastRecommendation {
+  ownerId: number | undefined;
+  asked: Asked | null = null;
+  readonly shown = signal<Shown | null>(null);
 }
 
 /**
@@ -54,6 +71,7 @@ export class RecommendComponent {
   private readonly snackBar = inject(MatSnackBar);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly last = inject(LastRecommendation);
   readonly auth = inject(AuthService);
 
   readonly useCases = USE_CASES;
@@ -71,10 +89,20 @@ export class RecommendComponent {
   readonly busy = signal(false);
   readonly seconds = signal(0);
   readonly error = signal<{ message: string; problems: string[] } | null>(null);
-  readonly shown = signal<Shown | null>(null);
+  readonly shown = this.last.shown;
   readonly total = computed(() => this.shown()?.parts.reduce((sum, p) => sum + p.lineTotal, 0) ?? 0);
 
   private clock?: Subscription;
+
+  constructor() {
+    if (this.last.ownerId !== this.auth.user()?.id) {
+      this.last.asked = null;
+      this.last.shown.set(null);
+    }
+    if (this.last.asked) {
+      this.form.setValue(this.last.asked);
+    }
+  }
 
   pickUseCase(useCase: UseCase): void {
     this.form.controls.useCase.setValue(useCase);
@@ -87,6 +115,8 @@ export class RecommendComponent {
     }
     const { budget, useCase, preferences } = this.form.getRawValue();
     const wishes = preferences.trim();
+    this.last.asked = { budget, useCase, preferences };
+    this.last.ownerId = this.auth.user()?.id;
     this.busy.set(true);
     this.error.set(null);
     this.shown.set(null);
@@ -130,8 +160,7 @@ export class RecommendComponent {
       return;
     }
     this.askToReplaceDraft().pipe(filter((yes) => yes === true)).subscribe(() => {
-      this.draft.replaceAll(shown.parts.map((p) => ({ productId: p.productId, name: p.name, brand: '',
-        productType: p.productType, imageUrl: null, price: p.unitPrice, quantity: p.quantity })));
+      this.draft.replaceAll(shown.parts.map(toBuildPart));
       this.draft.forgetSaved();
       void this.router.navigateByUrl('/build');
     });

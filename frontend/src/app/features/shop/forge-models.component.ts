@@ -8,11 +8,10 @@ import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { ForgeModelService } from '../../core/api/forge-model.service';
 import { AddToCartService } from '../../core/cart/add-to-cart.service';
 import { isApiError } from '../../core/errors/api-error';
-import { ForgeModelDetail, ForgeModelSummary } from '../../core/models/forge-model';
+import { ForgeModelDetail, ForgeModelSummary, FORGEAI_MODELS } from '../../core/models/forge-model';
+import { slotLabel } from '../forge/part-slots';
 import { PageResponse } from '../../core/models/page';
 
-/** The shop's "ForgeAI Models" category: the tab's ?category= value (it is not a product category). */
-export const FORGEAI_MODELS = 'forgeai-models';
 
 type ModelsState =
   | { status: 'loading' }
@@ -50,19 +49,21 @@ export class ForgeModelsComponent {
   /** The parts of the models whose "See parts" is open, loaded the first time it opens. */
   readonly details = signal<Record<number, ForgeModelDetail>>({});
   readonly open = signal<Set<number>>(new Set());
+  readonly slotLabel = slotLabel;
 
   toggleParts(model: ForgeModelSummary): void {
-    const open = new Set(this.open());
-    if (open.has(model.id)) {
-      open.delete(model.id);
-    } else {
-      open.add(model.id);
-      if (!this.details()[model.id]) {
-        this.forgeModelService.get(model.id).subscribe((detail) =>
-          this.details.update((all) => ({ ...all, [model.id]: detail })));
-      }
+    if (this.open().has(model.id)) {
+      this.setOpen(model.id, false);
+      return;
     }
-    this.open.set(open);
+    this.setOpen(model.id, true);
+    if (!this.details()[model.id]) {
+      this.forgeModelService.get(model.id).subscribe({
+        next: (detail) => this.details.update((all) => ({ ...all, [model.id]: detail })),
+        // the pop-up already said what went wrong; fold the list again instead of "Loading parts…" forever
+        error: () => this.setOpen(model.id, false),
+      });
+    }
   }
 
   addAllToCart(model: ForgeModelSummary): void {
@@ -71,9 +72,24 @@ export class ForgeModelsComponent {
       this.cart.addBuild(loaded.items);
       return;
     }
-    this.forgeModelService.get(model.id).subscribe((detail) => {
-      this.details.update((all) => ({ ...all, [model.id]: detail }));
-      this.cart.addBuild(detail.items);
+    this.forgeModelService.get(model.id).subscribe({
+      next: (detail) => {
+        this.details.update((all) => ({ ...all, [model.id]: detail }));
+        this.cart.addBuild(detail.items);
+      },
+      error: () => undefined,   // errorInterceptor showed the message
+    });
+  }
+
+  private setOpen(id: number, open: boolean): void {
+    this.open.update((ids) => {
+      const next = new Set(ids);
+      if (open) {
+        next.add(id);
+      } else {
+        next.delete(id);
+      }
+      return next;
     });
   }
 

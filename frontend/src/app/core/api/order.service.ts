@@ -1,7 +1,7 @@
-import { HttpClient, HttpContext } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { SHOW_ERRORS_MYSELF } from '../errors/error.interceptor';
+import { showErrorsMyself } from '../errors/error.interceptor';
 import { Order, OrderSummary, PlaceOrderRequest } from '../models/order';
 
 /** The customer's own orders (logged-in only; the auth interceptor adds the token). */
@@ -27,8 +27,4 @@ export class OrderService {
   cancelOrder(id: number): Observable<Order> {
     return this.http.post<Order>(`/api/orders/${id}/cancel`, null, { context: showErrorsMyself() });
   }
-}
-
-function showErrorsMyself(): HttpContext {
-  return new HttpContext().set(SHOW_ERRORS_MYSELF, true);
 }

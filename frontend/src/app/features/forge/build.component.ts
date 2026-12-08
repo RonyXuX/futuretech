@@ -17,7 +17,7 @@ import { CompatibilityReport } from '../../core/models/forge';
 import { ForgeModelDetail } from '../../core/models/forge-model';
 import { confirmAction } from '../../shared/confirm-dialog.component';
 import { productIcon } from '../shop/product-icon';
-import { BuildDraftService, BuildPart, ChooseResult, MAX_QUANTITY } from './build-draft.service';
+import { BuildDraftService, BuildPart, ChooseResult, MAX_QUANTITY, toBuildPart } from './build-draft.service';
 import { BuildImproveComponent } from './build-improve.component';
 import { MyBuildsComponent } from './my-builds.component';
 import { PART_SLOTS, PartSlot, slotLabel } from './part-slots';
@@ -160,24 +160,26 @@ export class BuildComponent {
   /** From the shop's ForgeAI Models: "Open in builder" copies the shared build into the draft. */
   private openModel(id: number): void {
     this.forgetQueryParams();
-    this.forgeModelService.get(id).subscribe((model) => {
-      if (this.draft.isEmpty()) {
-        this.loadModel(model);
-        return;
-      }
-      confirmAction(this.dialog, {
-        title: `Open "${model.name}"?`,
-        message: 'It replaces the parts in your builder now.',
-        confirm: 'Replace my parts',
-        cancel: 'Keep my parts',
-      }).pipe(filter((yes) => yes === true)).subscribe(() => this.loadModel(model));
+    this.forgeModelService.get(id).subscribe({
+      next: (model) => {
+        if (this.draft.isEmpty()) {
+          this.loadModel(model);
+          return;
+        }
+        confirmAction(this.dialog, {
+          title: `Open "${model.name}"?`,
+          message: 'It replaces the parts in your builder now.',
+          confirm: 'Replace my parts',
+          cancel: 'Keep my parts',
+        }).pipe(filter((yes) => yes === true)).subscribe(() => this.loadModel(model));
+      },
+      error: () => undefined,   // errorInterceptor showed the message (e.g. the model is no longer shared)
     });
   }
 
   private loadModel(model: ForgeModelDetail): void {
     const sold = model.items.filter((l) => l.available);
-    this.draft.replaceAll(sold.map((l) => ({ productId: l.productId, name: l.name, brand: '', productType: l.productType,
-      imageUrl: null, price: l.unitPrice, quantity: l.quantity })));
+    this.draft.replaceAll(sold.map(toBuildPart));
     this.draft.forgetSaved();   // someone else's build: saving it makes a new build of your own
     const skipped = model.items.length - sold.length;
     this.snackBar.open(skipped === 0 ? `"${model.name}" is in your builder. Change anything you like.`

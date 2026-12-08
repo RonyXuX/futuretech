@@ -44,7 +44,7 @@
             <ul class="parts">
               @for (line of detail.items; track line.productId) {
                 <li [class.gone]="!line.available">
-                  <span class="type">{{ line.productType }}</span>
+                  <span class="type">{{ slotLabel(line.productType) }}</span>
                   <span class="part">{{ line.quantity > 1 ? line.quantity + ' × ' : '' }}{{ line.name }}</span>
                   <span class="line-price">{{ line.lineTotal | currency }}</span>
                 </li>

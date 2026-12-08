@@ -1,12 +1,21 @@
-import { computed, effect, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal } from '@angular/core';
+import { AuthService } from '../../core/auth/auth.service';
 import { CartProduct } from '../../core/cart/cart.service';
 import { BuildItem } from '../../core/models/forge';
+import { ProductType } from '../../core/models/product';
 import { BuildVisibility } from '../../core/models/saved-build';
 import { slotOf } from './part-slots';
 
 /** One chosen part. The price is for showing; the live check's total uses the server's prices. */
 export interface BuildPart extends CartProduct {
   quantity: number;
+}
+
+/** A part line from the API (saved build, shared model, ForgeAI's build, a swap) as a builder part. */
+export function toBuildPart(line: { productId: number; name: string; productType: ProductType; unitPrice: number;
+  quantity: number }): BuildPart {
+  return { productId: line.productId, name: line.name, brand: '', productType: line.productType, imageUrl: null,
+    price: line.unitPrice, quantity: line.quantity };
 }
 
 // The backend's limits for a build (BuildCheckRequest)
@@ -16,9 +25,13 @@ export const MAX_PARTS = 30;
 const STORAGE_KEY = 'futuretech.build';
 const OPENED_KEY = 'futuretech.build.saved';
 
-/** The saved build the draft came from, so "Save" can update it. items = its parts when last saved or opened. */
+/**
+ * The saved build the draft came from, so "Save" can update it. items = its parts when last saved or opened.
+ * ownerId: the draft stays in this browser across logins, but the build belongs to one account.
+ */
 export interface OpenedBuild {
   id: number;
+  ownerId: number;
   name: string;
   useCase: string | null;
   visibility: BuildVisibility;
@@ -34,16 +47,21 @@ export type ChooseResult = 'added' | 'replaced' | 'more' | 'full' | 'not-a-part'
 @Injectable({ providedIn: 'root' })
 export class BuildDraftService {
   private readonly list = signal<BuildPart[]>(load());
+  private readonly auth = inject(AuthService);
   private readonly openedBuild = signal<OpenedBuild | null>(loadOpened());
 
   readonly parts = this.list.asReadonly();
   /** What the API wants: ids and quantities only. */
   readonly items = computed<BuildItem[]>(() => this.list().map((p) => ({ productId: p.productId, quantity: p.quantity })));
   readonly isEmpty = computed(() => this.list().length === 0);
-  readonly opened = this.openedBuild.asReadonly();
+  /** Only for its owner: after logging in as someone else, the parts stay but "Save" makes a new build. */
+  readonly opened = computed(() => {
+    const opened = this.openedBuild();
+    return opened && opened.ownerId === this.auth.user()?.id ? opened : null;
+  });
   /** Parts that would be lost by opening another build: a new build, or changes since the last save. */
   readonly hasUnsavedChanges = computed(() => {
-    const opened = this.openedBuild();
+    const opened = this.opened();
     return opened ? !sameItems(opened.items, this.items()) : !this.isEmpty();
   });
 
@@ -109,14 +127,14 @@ export class BuildDraftService {
   }
 
   /** A saved build from "My builds": its parts that are still sold, and "Save" will update it. */
-  openSaved(parts: BuildPart[], opened: OpenedBuild): void {
+  openSaved(parts: BuildPart[], opened: Omit<OpenedBuild, 'ownerId'>): void {
     this.replaceAll(parts);
-    this.openedBuild.set(opened);
+    this.remember(opened);
   }
 
   /** Just saved: the draft is now that build, with nothing unsaved. */
-  markSaved(saved: Omit<OpenedBuild, 'items'>): void {
-    this.openedBuild.set({ ...saved, items: this.items() });
+  markSaved(saved: Omit<OpenedBuild, 'items' | 'ownerId'>): void {
+    this.remember({ ...saved, items: this.items() });
   }
 
   /** The parts stay, but "Save" makes a new build (a shared model was opened, or the saved build was deleted). */
@@ -127,6 +145,12 @@ export class BuildDraftService {
   clear(): void {
     this.list.set([]);
     this.openedBuild.set(null);
+  }
+
+  // only a logged-in customer can open or save a build
+  private remember(build: Omit<OpenedBuild, 'ownerId'>): void {
+    const ownerId = this.auth.user()?.id;
+    this.openedBuild.set(ownerId === undefined ? null : { ...build, ownerId });
   }
 }
 
@@ -142,7 +166,8 @@ function load(): BuildPart[] {
 function loadOpened(): OpenedBuild | null {
   try {
     const parsed = JSON.parse(localStorage.getItem(OPENED_KEY) ?? 'null') as OpenedBuild | null;
-    return parsed && Number.isInteger(parsed.id) && typeof parsed.name === 'string' && Array.isArray(parsed.items)
+    return parsed && Number.isInteger(parsed.id) && Number.isInteger(parsed.ownerId) && typeof parsed.name === 'string'
+      && Array.isArray(parsed.items)
       ? parsed : null;
   } catch {
     return null;

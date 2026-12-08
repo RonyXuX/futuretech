@@ -1,7 +1,7 @@
-import { HttpClient, HttpContext } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { SHOW_ERRORS_MYSELF } from '../errors/error.interceptor';
+import { showErrorsMyself } from '../errors/error.interceptor';
 import { PointsHistory, Warranty } from '../models/account';
 
 /** The logged-in customer's points and warranties (profile and password changes are in AuthService). */
@@ -16,9 +16,4 @@ export class AccountService {
   getWarranties(): Observable<Warranty[]> {
     return this.http.get<Warranty[]>('/api/me/warranties', { context: showErrorsMyself() });
   }
-}
-
-/** The account tabs show their own errors in place. */
-function showErrorsMyself(): HttpContext {
-  return new HttpContext().set(SHOW_ERRORS_MYSELF, true);
 }

@@ -2,6 +2,12 @@ import { ProductType } from './product';
 
 // Mirrors the backend DTOs ForgeModelSummaryDto, ForgeModelDto and SavedBuildDto.Line.
 
+/**
+ * The shop's "ForgeAI Models" tab: its ?category= value (it is not a product category). Kept here, not in the
+ * component, so the home page can link to the tab without downloading the shop's code.
+ */
+export const FORGEAI_MODELS = 'forgeai-models';
+
 /** One part line of a build, at today's price. available: false once the product is no longer sold. */
 export interface BuildLine {
   productId: number;

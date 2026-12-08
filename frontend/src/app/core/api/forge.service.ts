@@ -1,7 +1,7 @@
-import { HttpClient, HttpContext } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { SHOW_ERRORS_MYSELF } from '../errors/error.interceptor';
+import { showErrorsMyself } from '../errors/error.interceptor';
 import { AdviceResponse, BuildItem, CompatibilityReport, ImproveRequest, OptimizeResponse, RecommendationResponse,
   RecommendRequest } from '../models/forge';
 
@@ -30,8 +30,4 @@ export class ForgeService {
   recommend(request: RecommendRequest): Observable<RecommendationResponse> {
     return this.http.post<RecommendationResponse>('/api/forge/recommend', request, { context: showErrorsMyself() });
   }
-}
-
-function showErrorsMyself(): HttpContext {
-  return new HttpContext().set(SHOW_ERRORS_MYSELF, true);
 }

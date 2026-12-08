@@ -47,11 +47,14 @@ export class ProductDetailComponent {
           this.quantity.set(1);   // the page is reused when going from one product to another
         }),
         map((product): ProductState => ({ status: 'ready', product })),
-        catchError((error: unknown) => of<ProductState>(
+        catchError((error: unknown) => {
+          // the tab still showed the last product's name (the page is reused from one product to the next)
+          this.title.setTitle('Product | FutureTech');
           // a hidden product is a 404 too, so customers can't tell it ever existed
-          isApiError(error) && (error.status === 404 || error.status === 400)
+          return of<ProductState>(isApiError(error) && (error.status === 404 || error.status === 400)
             ? { status: 'not-found' }
-            : { status: 'error', message: isApiError(error) ? error.message : "Couldn't load this product." })),
+            : { status: 'error', message: isApiError(error) ? error.message : "Couldn't load this product." });
+        }),
         startWith<ProductState>({ status: 'loading' }),
       )),
     ),

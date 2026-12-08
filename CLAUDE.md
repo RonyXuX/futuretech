@@ -436,4 +436,18 @@ Its main feature is **ForgeAI**, a PC-building engine.
     saved build); Save build = the F5c pop-up prefilled (`suggested` name + use case, `source: 'AI'`).
   - Errors: 429 "try again in N min", 503 "unavailable, try again or build it yourself", 400 on the fields, 422 reason.
   - Shared `swap-list` component (the Save/Upgrade cards) used by "Improve this build" and /forge. Tests: frontend 207.
+- 2026-12-08: frontend review F0-F6 (user asked: fix, clean, optimize).
+  - Fixed: the open saved build (`BuildDraftService.opened`) now has an `ownerId`; another account on the same browser
+    (or a guest) gets a new build instead of "Editing <someone else's build>" + 404 on save.
+  - Fixed: /forge keeps the last question + answer in memory (`LastRecommendation`, per account), so a part's product
+    page + Back doesn't throw away a ~1 min AI answer. Not stored anywhere.
+  - Fixed: ForgeAI Models "See parts" folds again if loading fails (was "Loading parts…" forever); HTTP calls without an
+    error handler now have one (the interceptor already shows the message). Part types shown as labels ("Graphics card").
+  - authInterceptor: a 401 that arrives after another request already renewed the token retries with the new token
+    (no second refresh).
+  - Cleanup: one `showErrorsMyself()` (core/errors/error.interceptor) instead of 7 copies; `toBuildPart(line)` in
+    build-draft.service instead of 5 copies; `SOURCE_TEXT` lives in `swap-list`; `FORGEAI_MODELS` in
+    `core/models/forge-model.ts` (the home page no longer pulls the shop's models component into the first download:
+    initial 623 -> 614 kB). Test helper `testing/fake-auth.ts`. Titles: /build = "ForgeAI builder".
+  - Tests: frontend 210.
 - Next: F7 (admin pages).

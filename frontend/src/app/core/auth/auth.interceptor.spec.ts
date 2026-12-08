@@ -91,6 +91,22 @@ describe('authInterceptor', () => {
     expect(done).toHaveLength(3);
   });
 
+  it('a 401 arriving after the token was already renewed is retried with the new token, no second refresh', () => {
+    logIn('old');
+    const done: string[] = [];
+    http.get('/api/orders').subscribe(() => done.push('orders'));
+    http.get('/api/me').subscribe(() => done.push('me'));
+
+    expired('/api/orders');
+    backend.expectOne('/api/auth/refresh').flush(authResponse('new'));
+    backend.expectOne((r) => r.url === '/api/orders' && r.headers.get('Authorization') === 'Bearer new').flush({});
+    expired('/api/me');   // its 401 comes back only now, after the refresh finished
+    backend.expectNone('/api/auth/refresh');
+    backend.expectOne((r) => r.url === '/api/me' && r.headers.get('Authorization') === 'Bearer new').flush({});
+
+    expect(done).toEqual(['orders', 'me']);
+  });
+
   it('when the session can\'t be renewed: logged out and sent to log in, coming back afterwards', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     logIn('old');

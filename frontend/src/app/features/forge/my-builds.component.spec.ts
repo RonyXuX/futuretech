@@ -5,6 +5,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { of } from 'rxjs';
 import { errorInterceptor } from '../../core/errors/error.interceptor';
 import { SavedBuildSummary } from '../../core/models/saved-build';
+import { fakeAuth, provideFakeAuth } from '../../testing/fake-auth';
 import { memoryStorage } from '../../testing/memory-storage';
 import { BuildDraftService } from './build-draft.service';
 import { MyBuildsComponent } from './my-builds.component';
@@ -29,7 +30,8 @@ describe('MyBuildsComponent (My builds on the builder page)', () => {
     vi.stubGlobal('localStorage', memoryStorage());
     TestBed.configureTestingModule({
       imports: [MyBuildsComponent],
-      providers: [provideHttpClient(withInterceptors([errorInterceptor])), provideHttpClientTesting()],
+      providers: [provideHttpClient(withInterceptors([errorInterceptor])), provideHttpClientTesting(),
+        provideFakeAuth(fakeAuth(7))],
     });
     backend = TestBed.inject(HttpTestingController);
     draft = TestBed.inject(BuildDraftService);

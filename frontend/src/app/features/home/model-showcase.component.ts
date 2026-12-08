@@ -6,9 +6,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, interval, map, of, switchMap } from 'rxjs';
 import { ForgeModelService } from '../../core/api/forge-model.service';
-import { BuildLine, ForgeModelDetail } from '../../core/models/forge-model';
+import { BuildLine, ForgeModelDetail, FORGEAI_MODELS } from '../../core/models/forge-model';
 import { ProductType } from '../../core/models/product';
-import { FORGEAI_MODELS } from '../shop/forge-models.component';
 
 export const SLIDE_SECONDS = 5;
 const MAX_SLIDES = 6;

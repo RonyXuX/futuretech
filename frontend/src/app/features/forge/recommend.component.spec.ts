@@ -45,7 +45,7 @@ describe('RecommendComponent (/forge, ask ForgeAI for a build)', () => {
     TestBed.configureTestingModule({
       imports: [RecommendComponent],
       providers: [provideRouter([]), provideHttpClient(withInterceptors([errorInterceptor])), provideHttpClientTesting(),
-        { provide: AuthService, useValue: { isLoggedIn: loggedIn } }],
+        { provide: AuthService, useValue: { isLoggedIn: loggedIn, user: signal(null) } }],
     });
     backend = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(RecommendComponent);
@@ -195,5 +195,17 @@ describe('RecommendComponent (/forge, ask ForgeAI for a build)', () => {
     expect(login.textContent).toContain('Log in to ask ForgeAI');
     expect(login.getAttribute('href')).toBe('/login?returnUrl=%2Fforge');
     expect(button('Forge my PC')).toBeUndefined();
+  });
+
+  it('the last answer and question are still there after leaving the page and coming back', () => {
+    askFor(1500, 'quiet');
+    backend.expectOne('/api/forge/recommend').flush(answer());
+    fixture.destroy();
+
+    fixture = TestBed.createComponent(RecommendComponent);
+    fixture.detectChanges();
+
+    expect(page().querySelector('h2')?.textContent).toContain('Night Forge');
+    expect(fixture.componentInstance.form.getRawValue()).toEqual({ budget: 1500, useCase: 'GAMING', preferences: 'quiet' });
   });
 });

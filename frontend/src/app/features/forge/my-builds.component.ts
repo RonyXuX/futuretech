@@ -8,7 +8,7 @@ import { filter, Observable, of, switchMap } from 'rxjs';
 import { SavedBuildService } from '../../core/api/saved-build.service';
 import { MAX_SAVED_BUILDS, SavedBuild, SavedBuildSummary, VISIBILITY_TEXT } from '../../core/models/saved-build';
 import { confirmAction } from '../../shared/confirm-dialog.component';
-import { BuildDraftService } from './build-draft.service';
+import { BuildDraftService, toBuildPart } from './build-draft.service';
 
 /**
  * "My builds" under the builder's summary (logged-in customers). Open loads a saved build into the builder
@@ -50,7 +50,10 @@ export class MyBuildsComponent implements OnInit {
     this.askToReplace(build.name).pipe(
       filter((yes) => yes === true),
       switchMap(() => this.savedBuilds.get(build.id)),
-    ).subscribe((saved) => this.load(saved));
+    ).subscribe({
+      next: (saved) => this.load(saved),
+      error: () => this.reload(),   // errorInterceptor showed why; e.g. deleted in another tab, so refresh the list
+    });
   }
 
   delete(build: SavedBuildSummary): void {
@@ -62,13 +65,16 @@ export class MyBuildsComponent implements OnInit {
     }).pipe(
       filter((yes) => yes === true),
       switchMap(() => this.savedBuilds.delete(build.id)),
-    ).subscribe(() => {
-      // the parts stay in the builder; saving them again makes a new build
-      if (this.draft.opened()?.id === build.id) {
-        this.draft.forgetSaved();
-      }
-      this.snackBar.open(`"${build.name}" deleted.`, 'OK', { duration: 4000 });
-      this.reload();
+    ).subscribe({
+      next: () => {
+        // the parts stay in the builder; saving them again makes a new build
+        if (this.draft.opened()?.id === build.id) {
+          this.draft.forgetSaved();
+        }
+        this.snackBar.open(`"${build.name}" deleted.`, 'OK', { duration: 4000 });
+        this.reload();
+      },
+      error: () => this.reload(),
     });
   }
 
@@ -87,8 +93,7 @@ export class MyBuildsComponent implements OnInit {
   private load(saved: SavedBuild): void {
     const sold = saved.items.filter((l) => l.available);
     this.draft.openSaved(
-      sold.map((l) => ({ productId: l.productId, name: l.name, brand: '', productType: l.productType, imageUrl: null,
-        price: l.unitPrice, quantity: l.quantity })),
+      sold.map(toBuildPart),
       { id: saved.id, name: saved.name, useCase: saved.useCase, visibility: saved.visibility,
         items: saved.items.map((l) => ({ productId: l.productId, quantity: l.quantity })) },
     );

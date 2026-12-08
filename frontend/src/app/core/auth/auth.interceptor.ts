@@ -23,6 +23,11 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
       if (!(error instanceof HttpErrorResponse) || error.status !== 401 || token === null) {
         return throwError(() => error);
       }
+      // another request renewed the token while this one was on its way: use it, no second refresh
+      const current = auth.accessToken();
+      if (current !== null && current !== token) {
+        return next(withToken(request, current));
+      }
       return auth.refresh().pipe(
         switchMap((newToken) => {
           if (newToken === null) {

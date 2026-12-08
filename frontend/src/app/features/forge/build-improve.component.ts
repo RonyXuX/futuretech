@@ -10,8 +10,8 @@ import { ForgeService } from '../../core/api/forge.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { isApiError } from '../../core/errors/api-error';
 import { AdviceResponse, ImproveRequest, OptimizeResponse, PartInfo, USE_CASES, UseCase } from '../../core/models/forge';
-import { BuildDraftService } from './build-draft.service';
-import { fromTradeOffs, Swap, SwapListComponent } from './swap-list.component';
+import { BuildDraftService, toBuildPart } from './build-draft.service';
+import { fromTradeOffs, SOURCE_TEXT, Swap, SwapListComponent } from './swap-list.component';
 
 const OPTIMIZE_LABELS = { SAME_PERFORMANCE: 'Same performance', SMALL_CUT: 'Small cut, big saving', WORTH_UPGRADE: 'Worth the upgrade' };
 
@@ -20,12 +20,6 @@ export function fromOptimize(response: OptimizeResponse): Swap[] {
     replace: s.replace, with: s.with, quantity: s.quantity, priceChange: -s.saving, scoreChange: s.scoreChange,
     reason: s.reason }));
 }
-
-export const SOURCE_TEXT: Record<AdviceResponse['source'], string> = {
-  AI: 'Suggested by ForgeAI and checked by our compatibility rules.',
-  AI_AND_RULES: 'From ForgeAI, topped up by our optimizer. All checked by our compatibility rules.',
-  RULES: "ForgeAI couldn't help right now, so these come from our optimizer.",
-};
 
 interface Result {
   from: 'optimize' | 'advise';
@@ -94,14 +88,13 @@ export class BuildImproveComponent {
   }
 
   apply(swap: Swap): void {
-    this.draft.swap(swap.replace.productId, { productId: swap.with.productId, name: swap.with.name, brand: '',
-      productType: swap.with.productType, imageUrl: null, price: swap.with.price }, swap.quantity);
+    this.draft.swap(swap.replace.productId, toBuildPart({ ...swap.with, unitPrice: swap.with.price, quantity: swap.quantity }),
+      swap.quantity);
     this.applied.set(true);
   }
 
   applyAll(all: NonNullable<Result['all']>): void {
-    this.draft.replaceAll(all.parts.map((p) => ({ productId: p.productId, name: p.name, brand: '',
-      productType: p.productType, imageUrl: null, price: p.unitPrice, quantity: p.quantity })));
+    this.draft.replaceAll(all.parts.map(toBuildPart));
     this.applied.set(true);
   }
 

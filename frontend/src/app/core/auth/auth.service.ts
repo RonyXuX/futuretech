@@ -1,8 +1,8 @@
-import { HttpClient, HttpContext } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, finalize, firstValueFrom, map, Observable, of, shareReplay, tap } from 'rxjs';
-import { SHOW_ERRORS_MYSELF } from '../errors/error.interceptor';
+import { showErrorsMyself } from '../errors/error.interceptor';
 import { UpdateProfileRequest } from '../models/account';
 import { AuthResponse, LoginRequest, RegisterRequest, User } from '../models/auth';
 
@@ -36,7 +36,7 @@ export class AuthService {
 
   /** Errors (wrong password, account locked...) are shown by the login form, not as a pop-up. */
   login(request: LoginRequest): Observable<User> {
-    return this.http.post<AuthResponse>('/api/auth/login', request, { context: noPopup() }).pipe(
+    return this.http.post<AuthResponse>('/api/auth/login', request, { context: showErrorsMyself() }).pipe(
       tap((response) => this.start(response)),
       map((response) => response.user),
     );
@@ -44,7 +44,7 @@ export class AuthService {
 
   /** The backend logs a new customer in straight away, so registering starts a session too. */
   register(request: RegisterRequest): Observable<User> {
-    return this.http.post<AuthResponse>('/api/auth/register', request, { context: noPopup() }).pipe(
+    return this.http.post<AuthResponse>('/api/auth/register', request, { context: showErrorsMyself() }).pipe(
       tap((response) => this.start(response)),
       map((response) => response.user),
     );
@@ -52,12 +52,12 @@ export class AuthService {
 
   /** The server answers the same whether the email has an account or not. */
   forgotPassword(email: string): Observable<void> {
-    return this.http.post<void>('/api/auth/forgot-password', { email }, { context: noPopup() });
+    return this.http.post<void>('/api/auth/forgot-password', { email }, { context: showErrorsMyself() });
   }
 
   /** Fetches the user again, e.g. after an order so the points in the top bar are up to date. */
   reloadUser(): void {
-    this.http.get<User>('/api/me', { context: noPopup() }).subscribe({
+    this.http.get<User>('/api/me', { context: showErrorsMyself() }).subscribe({
       next: (user) => this.session.update((s) => s && { ...s, user }),
       error: () => undefined,   // only the points shown would be a little old; not worth an error
     });
@@ -65,7 +65,7 @@ export class AuthService {
 
   /** Saves name and phone; the top bar shows the new name straight away. */
   updateProfile(request: UpdateProfileRequest): Observable<User> {
-    return this.http.put<User>('/api/me', request, { context: noPopup() }).pipe(
+    return this.http.put<User>('/api/me', request, { context: showErrorsMyself() }).pipe(
       tap((user) => this.session.update((s) => s && { ...s, user })),
     );
   }
@@ -75,19 +75,19 @@ export class AuthService {
    * the old password is thrown out too), so this browser's session ends as well.
    */
   changePassword(currentPassword: string, newPassword: string): Observable<void> {
-    return this.http.put<void>('/api/me/password', { currentPassword, newPassword }, { context: noPopup() })
+    return this.http.put<void>('/api/me/password', { currentPassword, newPassword }, { context: showErrorsMyself() })
       .pipe(tap(() => this.session.set(null)));
   }
 
   /** The server logs the account out on every device, so this browser's session ends too. */
   resetPassword(token: string, newPassword: string): Observable<void> {
-    return this.http.post<void>('/api/auth/reset-password', { token, newPassword }, { context: noPopup() })
+    return this.http.post<void>('/api/auth/reset-password', { token, newPassword }, { context: showErrorsMyself() })
       .pipe(tap(() => this.session.set(null)));
   }
 
   /** Ends the session here and on the server (which forgets the refresh cookie), then goes home. */
   logout(): void {
-    this.http.post<void>('/api/auth/logout', null, { context: noPopup() })
+    this.http.post<void>('/api/auth/logout', null, { context: showErrorsMyself() })
       .pipe(finalize(() => {
         this.session.set(null);
         void this.router.navigateByUrl('/');
@@ -103,7 +103,7 @@ export class AuthService {
    */
   refresh(): Observable<string | null> {
     this.refreshing ??= this.http
-      .post<AuthResponse>('/api/auth/refresh', null, { context: noPopup() })
+      .post<AuthResponse>('/api/auth/refresh', null, { context: showErrorsMyself() })
       .pipe(
         map((response) => {
           this.start(response);
@@ -133,9 +133,4 @@ export class AuthService {
   private start(response: AuthResponse): void {
     this.session.set({ accessToken: response.accessToken, user: response.user });
   }
-}
-
-/** The caller handles these errors itself (the form shows them, or a failed refresh just means "logged out"). */
-function noPopup(): HttpContext {
-  return new HttpContext().set(SHOW_ERRORS_MYSELF, true);
 }

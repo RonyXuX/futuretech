@@ -1,7 +1,7 @@
-import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { SHOW_ERRORS_MYSELF } from '../errors/error.interceptor';
+import { showErrorsMyself } from '../errors/error.interceptor';
 import { PageResponse } from '../models/page';
 import { Category, ProductDetail, ProductSort, ProductSummary } from '../models/product';
 
@@ -57,9 +57,4 @@ export class ProductService {
   getProduct(id: number): Observable<ProductDetail> {
     return this.http.get<ProductDetail>(`/api/products/${id}`, { context: showErrorsMyself() });
   }
-}
-
-// the shop and product pages show errors in place of their content, so no pop-up as well
-function showErrorsMyself(): HttpContext {
-  return new HttpContext().set(SHOW_ERRORS_MYSELF, true);
 }

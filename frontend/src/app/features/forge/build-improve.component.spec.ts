@@ -27,7 +27,7 @@ describe('BuildImproveComponent (Optimize and Ask ForgeAI)', () => {
     TestBed.configureTestingModule({
       imports: [BuildImproveComponent],
       providers: [provideRouter([]), provideHttpClient(withInterceptors([errorInterceptor])), provideHttpClientTesting(),
-        { provide: AuthService, useValue: { isLoggedIn: loggedIn } }],
+        { provide: AuthService, useValue: { isLoggedIn: loggedIn, user: signal(null) } }],
     });
     backend = TestBed.inject(HttpTestingController);
     draft = TestBed.inject(BuildDraftService);
