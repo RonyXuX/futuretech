@@ -26,6 +26,11 @@ public class AuthException extends RuntimeException {
                 "Too many failed logins. This account is locked, try again later.", retryAfter);
     }
 
+    /** Only said after the right password, so it doesn't tell strangers which emails exist. */
+    public static AuthException accountDisabled() {
+        return new AuthException(HttpStatus.FORBIDDEN, "This account is disabled. Please contact the store admin.", null);
+    }
+
     public static AuthException tooManyAttempts(Duration retryAfter) {
         return new AuthException(HttpStatus.TOO_MANY_REQUESTS,
                 "Too many attempts from your network. Please wait a minute.", retryAfter);

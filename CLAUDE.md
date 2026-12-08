@@ -509,3 +509,15 @@ Its main feature is **ForgeAI**, a PC-building engine.
   file doesn't compile, and Maven then thinks they are up to date (NoClassDefFoundError at startup). Fix: touch the
   sources and `./mvnw compile` (or Java: Clean Workspace in VS Code).
 - Admin extras done (menu, dashboard, restock, order search).
+- 2026-12-08: staff role, backend (user asked). Migration V10: `users.enabled` (default true). `Role` CUSTOMER / STAFF / ADMIN.
+  - STAFF may: admin area (`/api/admin/**` = ADMIN or STAFF), dashboard WITHOUT money (`getDashboard(withSales)`: sales
+    periods and best-seller revenue null), orders (list/search/view, ship, deliver), products (list incl. hidden, view, restock),
+    customers (view only), own profile/password. STAFF may NOT: shop (`POST /api/orders` CUSTOMER only), cancel orders
+    (`AdminOrderController` -> 403), adjust points, create/edit/hide products, manage staff. ADMIN-only rules sit in
+    SecurityConfig BEFORE the generic `/api/admin/**` rule; `controller/Roles.isAdmin(auth)` for in-method checks.
+  - `/api/admin/staff` (ADMIN): `GET` list, `POST {email, password, firstName, lastName}` (201; `@StrongPassword`; 409 email
+    used), `PATCH /{id}/enabled {enabled}` (staff only, else 404). Disabling revokes every refresh token + reset link.
+  - Disabled account: login (after a correct password) = 403 "This account is disabled..."; refresh refused (and revokes all);
+    forgot-password sends nothing. Known limit: an access token already issued stays valid up to 15 min (stateless JWT).
+  - Live 2026-12-08: every permission checked on 8081. Local demo staff account (created via the API, NOT seeded):
+    `staff.demo@example.com` / `Staff@2026`. Tests: backend 445.

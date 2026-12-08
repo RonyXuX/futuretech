@@ -43,8 +43,9 @@ public class AdminDashboardService {
         this.clock = clock;
     }
 
+    /** withSales = false (staff): no revenue anywhere, sales periods null; counts and lists stay. */
     @Transactional(readOnly = true)
-    public AdminDashboardDto getDashboard() {
+    public AdminDashboardDto getDashboard(boolean withSales) {
         LocalDateTime startOfToday = LocalDate.now(clock).atStartOfDay();
         // "last 7 days" = today and the 6 days before it, so the three periods are whole days
         LocalDateTime start7 = startOfToday.minusDays(6);
@@ -52,7 +53,7 @@ public class AdminDashboardService {
 
         List<TopProduct> topProducts = orderRepository
                 .findTopSellersSince(start30, OrderStatus.CANCELLED, PageRequest.of(0, LIST_SIZE)).stream()
-                .map(r -> new TopProduct(r.getProductId(), r.getName(), r.getUnitsSold(), r.getRevenue()))
+                .map(r -> new TopProduct(r.getProductId(), r.getName(), r.getUnitsSold(), withSales ? r.getRevenue() : null))
                 .toList();
 
         List<LowStock> lowStock = productRepository
@@ -71,7 +72,9 @@ public class AdminDashboardService {
                 orderRepository.countByStatus(OrderStatus.PLACED),
                 productRepository.countByActiveFalse(),
                 userRepository.countByRole(Role.CUSTOMER),
-                salesSince(startOfToday), salesSince(start7), salesSince(start30),
+                withSales ? salesSince(startOfToday) : null,
+                withSales ? salesSince(start7) : null,
+                withSales ? salesSince(start30) : null,
                 topProducts, lowStock, recentOrders);
     }
 

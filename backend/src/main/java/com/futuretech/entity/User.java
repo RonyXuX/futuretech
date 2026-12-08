@@ -48,6 +48,10 @@ public class User {
     @Column(nullable = false)
     private Integer pointsBalance = 0;
 
+    // false = a staff account the admin switched off; it can't log in or renew its session
+    @Column(nullable = false)
+    private Boolean enabled = true;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

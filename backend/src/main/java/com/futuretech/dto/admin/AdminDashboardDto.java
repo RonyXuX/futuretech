@@ -5,7 +5,8 @@ import java.util.List;
 
 /**
  * Everything on the admin Overview, in one response. Sales and best sellers leave cancelled orders out
- * (that money was never kept).
+ * (that money was never kept). For staff the money is left out: the three Sales are null, and so is each
+ * TopProduct revenue.
  */
 public record AdminDashboardDto(
         long ordersToShip,

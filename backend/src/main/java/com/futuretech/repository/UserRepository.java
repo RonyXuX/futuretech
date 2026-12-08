@@ -1,5 +1,6 @@
 package com.futuretech.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -40,4 +41,7 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     int addPointsIfNotNegative(@Param("userId") Long userId, @Param("delta") int delta);
 
     long countByRole(Role role);
+
+    /** The staff list: a store has a handful of employees, so it isn't paged. */
+    List<User> findByRoleOrderByCreatedAtDescIdDesc(Role role);
 }

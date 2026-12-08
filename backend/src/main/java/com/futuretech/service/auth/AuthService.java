@@ -97,6 +97,9 @@ public class AuthService {
             }
             throw AuthException.invalidCredentials();
         }
+        if (!user.getEnabled()) {
+            throw AuthException.accountDisabled();
+        }
         user.recordSuccessfulLogin();
         return issueTokens(user);
     }
@@ -108,6 +111,11 @@ public class AuthService {
         }
         RefreshTokenService.Rotation rotation = refreshTokenService.rotate(rawRefreshToken);
         User user = rotation.user();
+        if (!user.getEnabled()) {
+            // disabling already revoked the tokens; this is the second line of defence
+            refreshTokenService.revokeAllForUser(user.getId());
+            throw AuthException.invalidRefreshToken();
+        }
         AuthResponse body = AuthResponse.bearer(jwtService.createAccessToken(user),
                 jwtService.accessTokenLifetimeSeconds(), UserDto.from(user));
         return new AuthResult(body, rotation.newRawToken());
@@ -127,7 +135,7 @@ public class AuthService {
         return new AuthResult(body, refreshTokenService.create(user));
     }
 
-    static String normalize(String email) {
+    public static String normalize(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }
 }

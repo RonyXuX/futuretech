@@ -47,7 +47,7 @@ class AdminDashboardControllerTest {
     @Test
     void asAdmin_returnsTheDashboard() throws Exception {
         Sales none = new Sales(0, BigDecimal.ZERO);
-        when(adminDashboardService.getDashboard()).thenReturn(new AdminDashboardDto(2, 5, 4,
+        when(adminDashboardService.getDashboard(true)).thenReturn(new AdminDashboardDto(2, 5, 4,
                 none, none, new Sales(3, new BigDecimal("1500.00")), List.of(), List.of(), List.of()));
 
         mockMvc.perform(get("/api/admin/dashboard")
@@ -56,5 +56,17 @@ class AdminDashboardControllerTest {
                 .andExpect(jsonPath("$.ordersToShip").value(2))
                 .andExpect(jsonPath("$.last30Days.orders").value(3))
                 .andExpect(jsonPath("$.last30Days.revenue").value(1500.00));
+    }
+
+    @Test
+    void asStaff_getsTheDashboardWithoutSales() throws Exception {
+        when(adminDashboardService.getDashboard(false)).thenReturn(new AdminDashboardDto(2, 5, 4,
+                null, null, null, List.of(), List.of(), List.of()));
+
+        mockMvc.perform(get("/api/admin/dashboard")
+                        .with(jwt().jwt(j -> j.subject("8")).authorities(new SimpleGrantedAuthority("ROLE_STAFF"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ordersToShip").value(2))
+                .andExpect(jsonPath("$.last30Days").doesNotExist());
     }
 }

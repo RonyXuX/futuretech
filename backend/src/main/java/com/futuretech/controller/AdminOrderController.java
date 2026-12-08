@@ -1,5 +1,7 @@
 package com.futuretech.controller;
 
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -42,7 +44,12 @@ public class AdminOrderController {
     }
 
     @PatchMapping("/{id}/status")
-    public AdminOrderDto changeStatus(@PathVariable Long id, @Valid @RequestBody OrderStatusRequest request) {
+    public AdminOrderDto changeStatus(@PathVariable Long id, @Valid @RequestBody OrderStatusRequest request,
+                                      Authentication auth) {
+        // staff ship and deliver; cancelling gives back points and stock, so it stays with the admin
+        if (request.status() == OrderStatus.CANCELLED && !Roles.isAdmin(auth)) {
+            throw new AccessDeniedException("Only the admin can cancel orders");
+        }
         return adminOrderService.changeStatus(id, request.status());
     }
 }

@@ -54,7 +54,14 @@ public class SecurityConfig {
                 // guests can try the manual builder; the check only calculates, nothing is saved
                 .requestMatchers(HttpMethod.POST, "/api/forge/check", "/api/forge/optimize").permitAll()
                 .requestMatchers("/error").permitAll()
-                .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                // Admin only: accounts, money and prices. Staff do orders, stock and customer support. Two more
+                // admin-only actions live inside shared endpoints: cancelling an order, and the sales figures.
+                .requestMatchers("/api/admin/staff/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.POST, "/api/admin/customers/*/points").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.POST, "/api/admin/products").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/api/admin/products/*").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PATCH, "/api/admin/products/*/active").hasRole("ADMIN")
+                .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "STAFF")
                 // the store's own account doesn't shop: no orders, so no points or warranties for it
                 .requestMatchers(HttpMethod.POST, "/api/orders").hasRole("CUSTOMER")
                 .anyRequest().authenticated())

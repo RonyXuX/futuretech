@@ -56,7 +56,7 @@ class AdminDashboardServiceTest {
         when(orderRepository.sumSalesSince(LocalDateTime.parse("2026-11-09T00:00"), OrderStatus.CANCELLED))
                 .thenReturn(totals(9, "5000.50"));
 
-        AdminDashboardDto dashboard = service.getDashboard();
+        AdminDashboardDto dashboard = service.getDashboard(true);
 
         assertThat(dashboard.today()).isEqualTo(new AdminDashboardDto.Sales(1, new BigDecimal("99.99")));
         assertThat(dashboard.last7Days().orders()).isEqualTo(4);
@@ -77,7 +77,7 @@ class AdminDashboardServiceTest {
         low.setStockQuantity(1);
         when(productRepository.findByActiveTrueAndStockQuantityLessThanEqual(eq(5), any())).thenReturn(List.of(low));
 
-        AdminDashboardDto dashboard = service.getDashboard();
+        AdminDashboardDto dashboard = service.getDashboard(true);
 
         assertThat(dashboard.ordersToShip()).isEqualTo(2);
         assertThat(dashboard.hiddenProducts()).isEqualTo(5);
@@ -88,11 +88,26 @@ class AdminDashboardServiceTest {
     }
 
     @Test
+    void forStaff_noMoneyIsShown_butCountsAndListsAre() {
+        when(orderRepository.countByStatus(OrderStatus.PLACED)).thenReturn(2L);
+        when(orderRepository.findTopSellersSince(any(), eq(OrderStatus.CANCELLED), any()))
+                .thenReturn(List.of(topSeller(7L, "RTX 4070", 3, "1800.00")));
+
+        AdminDashboardDto dashboard = service.getDashboard(false);
+
+        assertThat(dashboard.today()).isNull();
+        assertThat(dashboard.last7Days()).isNull();
+        assertThat(dashboard.last30Days()).isNull();
+        assertThat(dashboard.topProducts()).containsExactly(new AdminDashboardDto.TopProduct(7L, "RTX 4070", 3, null));
+        assertThat(dashboard.ordersToShip()).isEqualTo(2);
+    }
+
+    @Test
     void listsAreShort_andRecentOrdersAreNewestFirst() {
         ArgumentCaptor<Pageable> recent = ArgumentCaptor.forClass(Pageable.class);
         when(orderRepository.findAll(recent.capture())).thenReturn(new PageImpl<>(List.of()));
 
-        service.getDashboard();
+        service.getDashboard(true);
 
         assertThat(recent.getValue().getPageSize()).isEqualTo(AdminDashboardService.LIST_SIZE);
         assertThat(recent.getValue().getSort().getOrderFor("createdAt").isDescending()).isTrue();

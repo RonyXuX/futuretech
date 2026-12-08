@@ -51,7 +51,8 @@ public class PasswordResetService {
     public void requestReset(String email, String clientIp) {
         rateLimiter.checkAllowed("forgot:" + clientIp);
         User user = userRepository.findByEmail(AuthService.normalize(email)).orElse(null);
-        if (user == null) {
+        // a disabled staff account must not get back in through a reset link
+        if (user == null || !user.getEnabled()) {
             return;
         }
         LocalDateTime now = LocalDateTime.now(clock);

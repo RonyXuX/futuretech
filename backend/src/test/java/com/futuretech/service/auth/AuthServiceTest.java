@@ -188,4 +188,36 @@ class AuthServiceTest {
     void refresh_withoutCookie_isRefused() {
         assertThatThrownBy(() -> authService.refresh(null)).isInstanceOf(AuthException.class);
     }
+
+    // ---------- disabled (staff) accounts ----------
+
+    @Test
+    void login_disabledAccount_rightPassword_isRefusedWith403AndNoTokens() {
+        lina.setEnabled(false);
+        when(userRepository.findByEmail("lina@example.com")).thenReturn(Optional.of(lina));
+
+        assertThatThrownBy(() -> authService.login(new LoginRequest("lina@example.com", "Correct1pass"), IP))
+                .isInstanceOfSatisfying(AuthException.class,
+                        ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+        verify(refreshTokenService, never()).create(any());
+    }
+
+    @Test
+    void login_disabledAccount_wrongPassword_saysOnlyWrongPassword() {
+        lina.setEnabled(false);
+        when(userRepository.findByEmail("lina@example.com")).thenReturn(Optional.of(lina));
+
+        assertThatThrownBy(() -> authService.login(new LoginRequest("lina@example.com", "wrong"), IP))
+                .isInstanceOfSatisfying(AuthException.class,
+                        ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED));
+    }
+
+    @Test
+    void refresh_disabledAccount_isRefusedAndEndsEverySession() {
+        lina.setEnabled(false);
+        when(refreshTokenService.rotate("old")).thenReturn(new RefreshTokenService.Rotation(lina, "new"));
+
+        assertThatThrownBy(() -> authService.refresh("old")).isInstanceOf(AuthException.class);
+        verify(refreshTokenService).revokeAllForUser(1L);
+    }
 }
