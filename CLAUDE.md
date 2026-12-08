@@ -203,6 +203,9 @@ Its main feature is **ForgeAI**, a PC-building engine.
     Thinking capped at 1024 tokens (`THINKING_BUDGET`): unlimited took 60-120 s per request, now 12-20 s.
     Each Gemini call waits at most 25 s (`futuretech.forge-ai.timeout`; the lite fallback 35 s, `fallback-timeout`, changed 2026-12-08 (user)), enforced on the async call: the SDK's own
     timeout let one call hang 3+ min); a timeout also goes to the fallback model.
+    Decided 2026-12-08 (user): after the main model answers 503/429 or times out, every call goes straight to the lite
+    model for 5 min (`MAIN_MODEL_REST`, shared by all requests), then the main model is tried again. Live: an overloaded
+    main model made requests take 39-85 s; with the rest the next request took 9 s.
   - `CatalogPrompt`: active, in-stock PC parts, one line each with the specs the rules check.
   - `RecommendationService`: up to 3 builds; each checked (catalog ids only, stock, B5 rules,
     complete, within budget); problems sent back ONCE; only passing builds returned. Errors:

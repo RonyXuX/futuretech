@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.lang.reflect.RecordComponent;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 
@@ -13,6 +14,7 @@ import org.springframework.http.HttpStatus;
 
 import com.futuretech.config.ForgeAiProperties;
 import com.futuretech.exception.ForgeAiException;
+import com.futuretech.support.MutableClock;
 import com.google.genai.errors.ApiException;
 import com.google.genai.types.Schema;
 
@@ -118,6 +120,34 @@ class GeminiBuildAdvisorTest {
         assertThat(GeminiBuildAdvisor.isBusy(new ApiException(400, "INVALID_ARGUMENT", "bad request"))).isFalse();
         assertThat(GeminiBuildAdvisor.isBusy(new ApiException(403, "PERMISSION_DENIED", "bad key"))).isFalse();
         assertThat(GeminiBuildAdvisor.BUSY_FALLBACK_MODEL).isNotEqualTo(GeminiBuildAdvisor.DEFAULT_MODEL);
+    }
+
+    @Test
+    void afterTheMainModelFailsBusy_itIsSkippedFor5Minutes_thenTriedAgain() {
+        MutableClock clock = new MutableClock(Instant.parse("2026-12-08T12:00:00Z"));
+        try (GeminiBuildAdvisor advisor = new GeminiBuildAdvisor(props(""), jsonMapper, clock)) {
+            assertThat(advisor.mainIsResting()).isFalse();
+
+            advisor.restMain("test");
+            clock.advance(Duration.ofMinutes(4));
+            assertThat(advisor.mainIsResting()).isTrue();
+
+            clock.advance(Duration.ofMinutes(1));
+            assertThat(advisor.mainIsResting()).isFalse();
+        }
+    }
+
+    @Test
+    void whenTheMainModelIsTheLiteModel_thereIsNothingElseToAsk_soItNeverRests() {
+        MutableClock clock = new MutableClock(Instant.parse("2026-12-08T12:00:00Z"));
+        try (GeminiBuildAdvisor advisor = new GeminiBuildAdvisor(props(GeminiBuildAdvisor.BUSY_FALLBACK_MODEL), jsonMapper, clock)) {
+            advisor.restMain("test");
+            assertThat(advisor.mainIsResting()).isFalse();
+        }
+    }
+
+    private static ForgeAiProperties props(String model) {
+        return new ForgeAiProperties("gemini", model, "", "", Duration.ofSeconds(25), Duration.ofSeconds(35), 1, 10);
     }
 
     private static void assertSameFields(Schema schema, Class<? extends Record> recordType) {

@@ -1,5 +1,8 @@
 package com.futuretech.forge.ai;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -37,6 +40,7 @@ import tools.jackson.databind.json.JsonMapper;
  *   only the catalog, the budget, the use case and the customer's preference text.
  * - Busy (503), out of quota (429) or slower than the timeout: asked once more with the smaller BUSY_FALLBACK_MODEL,
  *   which gets its own, longer timeout (fallback-timeout): it is the last try before the customer sees an error.
+ *   For the next MAIN_MODEL_REST, calls then go straight to the fallback instead of waiting for the main model to fail again.
  * - Any other failure (no key, timeout, safety block, cut-off answer, bad JSON) becomes
  *   ForgeAiException.unavailable, which the customer sees as a clear 503.
  */
@@ -46,6 +50,11 @@ public class GeminiBuildAdvisor implements BuildAdvisor, AutoCloseable {
     static final String DEFAULT_MODEL = "gemini-3.8-flash";
     /** Asked once instead when the main model is busy, so a crowded free tier doesn't fail the request. */
     static final String BUSY_FALLBACK_MODEL = "gemini-3.5-flash-lite";
+    /**
+     * After the main model was busy or too slow, calls go straight to the fallback for this long (live
+     * 2026-12-08: an overloaded main model cost 7-25 s per call just to fail, and one request makes up to 3 calls).
+     */
+    static final Duration MAIN_MODEL_REST = Duration.ofMinutes(5);
     /**
      * Max tokens the model may spend thinking before it answers. Unlimited, the main model took 60-120 s
      * per request with our big catalog prompt (live 2026-12-02); this keeps it to seconds.
@@ -85,9 +94,18 @@ public class GeminiBuildAdvisor implements BuildAdvisor, AutoCloseable {
     private final long fallbackTimeoutMillis;
     private final JsonMapper jsonMapper;
     private final Client client;   // null without an API key: the rest of the app keeps working
+    private final Clock clock;
+    /** Until when the main model is skipped; shared by all requests (volatile: read by many request threads). */
+    private volatile Instant mainRestsUntil = Instant.MIN;
 
     /** Created by ForgeAiConfig when FORGE_AI_PROVIDER=gemini (the default). */
     public GeminiBuildAdvisor(ForgeAiProperties props, JsonMapper jsonMapper) {
+        this(props, jsonMapper, Clock.systemUTC());
+    }
+
+    /** Tests pass a fixed clock to check the rest period. */
+    GeminiBuildAdvisor(ForgeAiProperties props, JsonMapper jsonMapper, Clock clock) {
+        this.clock = clock;
         this.model = props.modelOr(DEFAULT_MODEL);
         this.fallbackModel = BUSY_FALLBACK_MODEL.equals(model) ? null : BUSY_FALLBACK_MODEL;
         this.jsonMapper = jsonMapper;
@@ -126,22 +144,24 @@ public class GeminiBuildAdvisor implements BuildAdvisor, AutoCloseable {
                 .thinkingConfig(ThinkingConfig.builder().thinkingBudget(THINKING_BUDGET).build())
                 .build();
 
-        try {
-            return ask(model, timeoutMillis, userMessage, config, type);
-        } catch (ApiException e) {
-            // live 2026-12-01: the main model answered 503 "high demand" for a while on the free tier
-            if (fallbackModel == null || !isBusy(e)) {
+        if (!mainIsResting()) {
+            try {
+                return ask(model, timeoutMillis, userMessage, config, type);
+            } catch (ApiException e) {
+                // live 2026-12-01: the main model answered 503 "high demand" for a while on the free tier
+                if (fallbackModel == null || !isBusy(e)) {
+                    throw ForgeAiException.unavailable(e);
+                }
+                restMain(model + " is busy (" + e.code() + ")");
+            } catch (TimeoutException e) {
+                if (fallbackModel == null) {
+                    throw ForgeAiException.unavailable(e);
+                }
+                restMain(model + " took longer than " + timeoutMillis + " ms");
+            } catch (GenAiIOException | JacksonException e) {
+                // GenAiIOException: network; JacksonException: a reply that doesn't parse
                 throw ForgeAiException.unavailable(e);
             }
-            log.info("Gemini model {} is busy ({}), asking {} instead", model, e.code(), fallbackModel);
-        } catch (TimeoutException e) {
-            if (fallbackModel == null) {
-                throw ForgeAiException.unavailable(e);
-            }
-            log.info("Gemini model {} took longer than {} ms, asking {} instead", model, timeoutMillis, fallbackModel);
-        } catch (GenAiIOException | JacksonException e) {
-            // GenAiIOException: network; JacksonException: a reply that doesn't parse
-            throw ForgeAiException.unavailable(e);
         }
         try {
             return ask(fallbackModel, fallbackTimeoutMillis, userMessage, config, type);
@@ -186,6 +206,17 @@ public class GeminiBuildAdvisor implements BuildAdvisor, AutoCloseable {
             throw ForgeAiException.unavailable(new IllegalStateException("Gemini sent no text"));
         }
         return jsonMapper.readValue(text, type);
+    }
+
+    /** True while the main model is skipped (never when there is no other model to ask). */
+    boolean mainIsResting() {
+        return fallbackModel != null && clock.instant().isBefore(mainRestsUntil);
+    }
+
+    /** Skips the main model for MAIN_MODEL_REST; after that it is tried again. */
+    void restMain(String why) {
+        mainRestsUntil = clock.instant().plus(MAIN_MODEL_REST);
+        log.info("Gemini model {}; using {} for the next {} min", why, fallbackModel, MAIN_MODEL_REST.toMinutes());
     }
 
     /** 503 = the model is overloaded, 429 = its quota is used up; the smaller model has its own capacity and quota. */
