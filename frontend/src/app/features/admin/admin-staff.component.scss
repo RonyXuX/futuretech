@@ -70,9 +70,10 @@ form {
   }
 }
 
+// side by side when there is room, stacked in a narrow card
 .pair {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 12px;
 }
 
@@ -86,6 +87,10 @@ form {
     font-size: 0.9rem;
   }
   input {
+    // an input's built-in minimum width (~20 characters) would push it out of a narrow column
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
     padding: 9px 12px;
     border: 1px solid var(--ft-border);
     border-radius: 10px;

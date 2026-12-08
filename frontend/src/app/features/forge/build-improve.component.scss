@@ -23,7 +23,7 @@
 
 .options {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 
   label {
@@ -35,6 +35,7 @@
   }
   select,
   input {
+    min-width: 0;   // a plain input would not shrink below ~20 characters
     padding: 9px 12px;
     border: 1px solid var(--ft-border);
     border-radius: 10px;
