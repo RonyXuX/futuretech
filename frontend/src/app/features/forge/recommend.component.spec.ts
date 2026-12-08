@@ -206,6 +206,47 @@ describe('RecommendComponent (/forge, ask ForgeAI for a build)', () => {
     fixture.detectChanges();
 
     expect(page().querySelector('h2')?.textContent).toContain('Night Forge');
-    expect(fixture.componentInstance.form.getRawValue()).toEqual({ budget: 1500, useCase: 'GAMING', preferences: 'quiet' });
+    expect(fixture.componentInstance.form.getRawValue()).toEqual({ budget: 1500, useCase: 'GAMING', preferences: '' });
+  });
+
+  function pressEnter(shiftKey = false): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', { key: 'Enter', shiftKey, cancelable: true });
+    page().querySelector('textarea')!.dispatchEvent(event);
+    fixture.detectChanges();
+    return event;
+  }
+
+  it('Enter in the wishes box sends (no new line) and empties the box', () => {
+    fixture.componentInstance.form.setValue({ budget: 1500, useCase: 'GAMING', preferences: 'quiet' });
+    const event = pressEnter();
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(backend.expectOne('/api/forge/recommend').request.body.preferences).toBe('quiet');
+    expect(fixture.componentInstance.form.controls.preferences.value).toBe('');
+  });
+
+  it('Shift+Enter makes a new line and sends nothing; Enter while waiting sends nothing more', () => {
+    fixture.componentInstance.form.setValue({ budget: 1500, useCase: 'GAMING', preferences: 'quiet' });
+    expect(pressEnter(true).defaultPrevented).toBe(false);
+    backend.expectNone('/api/forge/recommend');
+
+    pressEnter();
+    pressEnter();
+    backend.expectOne('/api/forge/recommend');   // only one request
+  });
+
+  it('if sending fails, the wishes come back so they can be sent again', () => {
+    fixture.componentInstance.form.setValue({ budget: 1500, useCase: 'GAMING', preferences: 'quiet' });
+    pressEnter();
+    backend.expectOne('/api/forge/recommend').flush({ status: 503, detail: 'x' }, { status: 503, statusText: 'Unavailable' });
+
+    expect(fixture.componentInstance.form.controls.preferences.value).toBe('quiet');
+  });
+
+  it('guests: Enter sends nothing (they log in first)', () => {
+    loggedIn.set(false);
+    fixture.componentInstance.form.setValue({ budget: 1500, useCase: 'GAMING', preferences: 'quiet' });
+    pressEnter();
+    backend.expectNone('/api/forge/recommend');
   });
 });

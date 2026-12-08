@@ -108,14 +108,32 @@ export class RecommendComponent {
     this.form.controls.useCase.setValue(useCase);
   }
 
+  /** Enter sends (like a chat); Shift+Enter makes a new line. */
+  onWishesEnter(event: Event): void {
+    const key = event as KeyboardEvent;
+    // isComposing: Enter that confirms a word in an input method (e.g. Arabic or Chinese keyboards) is not "send"
+    if (key.shiftKey || key.isComposing) {
+      return;
+    }
+    event.preventDefault();
+    if (this.auth.isLoggedIn()) {
+      this.ask();
+    }
+  }
+
   ask(): void {
+    if (this.busy()) {
+      return;   // Enter while ForgeAI is still working must not send a second request
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
     const { budget, useCase, preferences } = this.form.getRawValue();
     const wishes = preferences.trim();
-    this.last.asked = { budget, useCase, preferences };
+    // the wishes box empties once sent, like a chat; the wishes come back if the request fails
+    this.form.controls.preferences.setValue('');
+    this.last.asked = { budget, useCase, preferences: '' };
     this.last.ownerId = this.auth.user()?.id;
     this.busy.set(true);
     this.error.set(null);
@@ -131,6 +149,8 @@ export class RecommendComponent {
       next: (response) => this.shown.set({ response, useCase: useCase!, parts: response.build.items,
         swaps: fromTradeOffs(response.tradeOffs), applied: false }),
       error: (error: unknown) => {
+        this.form.controls.preferences.setValue(preferences);
+        this.last.asked = { budget, useCase, preferences };
         if (!showFieldErrors(error, this.form)) {
           this.error.set(recommendError(error));
         }

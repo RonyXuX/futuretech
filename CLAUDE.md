@@ -436,6 +436,9 @@ Its main feature is **ForgeAI**, a PC-building engine.
     saved build); Save build = the F5c pop-up prefilled (`suggested` name + use case, `source: 'AI'`).
   - Errors: 429 "try again in N min", 503 "unavailable, try again or build it yourself", 400 on the fields, 422 reason.
   - Shared `swap-list` component (the Save/Upgrade cards) used by "Improve this build" and /forge. Tests: frontend 207.
+  - Decided 2026-12-08 (user): the wishes box works like a chat: Enter sends, Shift+Enter = new line (Enter that confirms
+    an input-method word is ignored); the box empties once sent and gets the text back if the request fails.
+    Enter while waiting or as a guest sends nothing.
 - 2026-12-08: frontend review F0-F6 (user asked: fix, clean, optimize).
   - Fixed: the open saved build (`BuildDraftService.opened`) now has an `ownerId`; another account on the same browser
     (or a guest) gets a new build instead of "Editing <someone else's build>" + 404 on save.

@@ -39,10 +39,11 @@
     <div class="field">
       <label for="wishes">Anything else? <span class="muted">(optional)</span></label>
       <textarea id="wishes" formControlName="preferences" rows="3" [attr.maxlength]="maxWishes"
+                aria-describedby="wishes-keys" (keydown.enter)="onWishesEnter($event)"
                 placeholder="e.g. quiet, white case, 1440p gaming, lots of storage"></textarea>
       <div class="under">
         <p class="privacy"><mat-icon>shield</mat-icon> Sent to Google Gemini to suggest a build. Don't include personal details.</p>
-        <span class="counter">{{ form.controls.preferences.value.length }}/{{ maxWishes }}</span>
+        <span class="counter"><span id="wishes-keys">Enter to send, Shift+Enter for a new line · </span>{{ form.controls.preferences.value.length }}/{{ maxWishes }}</span>
       </div>
       @if (form.controls.preferences.getError('server'); as e) {
         <p class="error">{{ e }}</p>
