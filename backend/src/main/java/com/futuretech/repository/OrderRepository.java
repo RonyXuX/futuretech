@@ -10,7 +10,9 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -18,7 +20,7 @@ import org.springframework.data.repository.query.Param;
 import com.futuretech.entity.Order;
 import com.futuretech.entity.enums.OrderStatus;
 
-public interface OrderRepository extends JpaRepository<Order, Long> {
+public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecificationExecutor<Order> {
 
     @EntityGraph(attributePaths = "items")
     List<Order> findByUserIdOrderByCreatedAtDesc(Long userId);
@@ -42,8 +44,10 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @EntityGraph(attributePaths = "user")
     Page<Order> findAll(Pageable pageable);
 
+    // the status filter and the search (OrderSpecifications); same reason as above for joining only the customer
+    @Override
     @EntityGraph(attributePaths = "user")
-    Page<Order> findByStatus(OrderStatus status, Pageable pageable);
+    Page<Order> findAll(Specification<Order> spec, Pageable pageable);
 
     @EntityGraph(attributePaths = {"user", "items", "items.product"})
     Optional<Order> findDetailedById(Long id);

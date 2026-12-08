@@ -30,9 +30,10 @@ public class AdminOrderController {
     @GetMapping
     public PageResponse<AdminOrderSummaryDto> searchOrders(
             @RequestParam(required = false) OrderStatus status,
+            @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return adminOrderService.searchOrders(status, page, size);
+        return adminOrderService.searchOrders(status, search, page, size);
     }
 
     @GetMapping("/{id}")

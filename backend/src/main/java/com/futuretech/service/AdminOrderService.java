@@ -1,7 +1,6 @@
 package com.futuretech.service;
 
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,6 +13,7 @@ import com.futuretech.entity.Order;
 import com.futuretech.entity.enums.OrderStatus;
 import com.futuretech.exception.ConflictException;
 import com.futuretech.repository.OrderRepository;
+import com.futuretech.repository.OrderSpecifications;
 
 /** Admin view of every customer's orders. The allowed status moves live in OrderStatus.canChangeTo. */
 @Service
@@ -30,13 +30,11 @@ public class AdminOrderService {
         this.orderService = orderService;
     }
 
-    /** status = null lists every order. */
+    /** status = null: every status. search: an order number, or text in the customer's email or name (see OrderSpecifications). */
     @Transactional(readOnly = true)
-    public PageResponse<AdminOrderSummaryDto> searchOrders(OrderStatus status, int page, int size) {
-        Pageable pageable = Paging.of(page, size, NEWEST_FIRST);
-        Page<Order> orders = status == null
-                ? orderRepository.findAll(pageable)
-                : orderRepository.findByStatus(status, pageable);
+    public PageResponse<AdminOrderSummaryDto> searchOrders(OrderStatus status, String search, int page, int size) {
+        Page<Order> orders = orderRepository.findAll(OrderSpecifications.matching(status, search),
+                Paging.of(page, size, NEWEST_FIRST));
         return PageResponse.from(orders, AdminOrderSummaryDto::from);
     }
 

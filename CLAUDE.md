@@ -502,3 +502,10 @@ Its main feature is **ForgeAI**, a PC-building engine.
   0 = 400) in one UPDATE that refuses going below 0 (409), so a sale made meanwhile is never overwritten (a full PUT sets
   the number). Frontend `restock-dialog` (+5/+10/+25, new stock shown first) from the dashboard's low-stock list, each
   product row and the product page. Tests: backend 424, frontend 249.
+- 2026-12-08: order search. `GET /api/admin/orders?status=&search=`: an order number ("41" or "#41") finds that order,
+  other text = customer email or full name (`OrderSpecifications`, LIKE escaped); combines with the status. Frontend:
+  search box on the Orders tab (URL `search=`, 300 ms; status pills keep it). Search box style shared in `_admin-shared.scss`.
+  Trap (2026-12-08): VS Code's Java tooling writes "Unresolved compilation problem" classes into target/classes while a
+  file doesn't compile, and Maven then thinks they are up to date (NoClassDefFoundError at startup). Fix: touch the
+  sources and `./mvnw compile` (or Java: Clean Workspace in VS Code).
+- Admin extras done (menu, dashboard, restock, order search).

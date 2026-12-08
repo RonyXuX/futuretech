@@ -68,26 +68,37 @@ class AdminOrderControllerTest {
 
     @Test
     void list_withoutStatus_passesNull() throws Exception {
-        when(adminOrderService.searchOrders(any(), anyInt(), anyInt()))
+        when(adminOrderService.searchOrders(any(), any(), anyInt(), anyInt()))
                 .thenReturn(new PageResponse<>(List.of(), 0, 20, 0, 0));
 
         mockMvc.perform(get("/api/admin/orders").with(admin()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(0));
 
-        verify(adminOrderService).searchOrders(isNull(), eq(0), eq(20));
+        verify(adminOrderService).searchOrders(isNull(), isNull(), eq(0), eq(20));
     }
 
     @Test
     void list_withStatus_passesIt() throws Exception {
-        when(adminOrderService.searchOrders(any(), anyInt(), anyInt()))
+        when(adminOrderService.searchOrders(any(), any(), anyInt(), anyInt()))
                 .thenReturn(new PageResponse<>(List.of(), 1, 10, 0, 0));
 
         mockMvc.perform(get("/api/admin/orders").param("status", "SHIPPED").param("page", "1")
                         .param("size", "10").with(admin()))
                 .andExpect(status().isOk());
 
-        verify(adminOrderService).searchOrders(OrderStatus.SHIPPED, 1, 10);
+        verify(adminOrderService).searchOrders(OrderStatus.SHIPPED, null, 1, 10);
+    }
+
+    @Test
+    void list_passesTheSearch() throws Exception {
+        when(adminOrderService.searchOrders(any(), any(), anyInt(), anyInt()))
+                .thenReturn(new PageResponse<>(List.of(), 0, 20, 0, 0));
+
+        mockMvc.perform(get("/api/admin/orders").param("search", "#41").with(admin()))
+                .andExpect(status().isOk());
+
+        verify(adminOrderService).searchOrders(null, "#41", 0, 20);
     }
 
     @Test

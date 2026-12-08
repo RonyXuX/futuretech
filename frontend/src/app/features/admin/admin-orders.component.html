@@ -1,8 +1,12 @@
-<nav class="filters" aria-label="Filter by status">
-  <a class="pill" routerLink="/admin/orders" [queryParams]="statusParams(null)" [class.active]="status() === null"
+<nav class="filters" aria-label="Filter orders">
+  <label class="search">
+    <mat-icon aria-hidden="true">search</mat-icon>
+    <input type="search" [formControl]="searchBox" placeholder="Order # or customer" aria-label="Search orders by number, customer name or email">
+  </label>
+  <a class="pill" routerLink="/admin/orders" [queryParams]="statusParams(null)" queryParamsHandling="merge" [class.active]="status() === null"
      [attr.aria-current]="status() === null ? 'true' : null">All</a>
   @for (st of statuses; track st) {
-    <a class="pill" routerLink="/admin/orders" [queryParams]="statusParams(st)" [class.active]="status() === st"
+    <a class="pill" routerLink="/admin/orders" [queryParams]="statusParams(st)" queryParamsHandling="merge" [class.active]="status() === st"
        [attr.aria-current]="status() === st ? 'true' : null">{{ statusText[st] }}</a>
   }
 </nav>
@@ -13,7 +17,7 @@
   @case ('error') { <p class="error" role="alert">{{ s.message }}</p> }
   @case ('ready') {
     @if (s.page.content.length === 0) {
-      <p class="muted">No {{ status() ? statusText[status()!].toLowerCase() + ' ' : '' }}orders.</p>
+      <p class="muted">No {{ status() ? statusText[status()!].toLowerCase() + ' ' : '' }}orders{{ search() ? ' match "' + search() + '"' : '' }}.</p>
     } @else {
       <p class="muted count">{{ s.page.totalElements }} {{ s.page.totalElements === 1 ? 'order' : 'orders' }}</p>
       <ul class="list">

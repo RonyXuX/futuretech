@@ -21,6 +21,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 
 import com.futuretech.dto.PageResponse;
 import com.futuretech.dto.admin.AdminOrderDto;
@@ -45,9 +46,9 @@ class AdminOrderServiceTest {
 
     @Test
     void searchOrders_withoutStatus_listsEveryOrderNewestFirst() {
-        when(orderRepository.findAll(any(Pageable.class))).thenReturn(page(order(OrderStatus.PLACED)));
+        when(orderRepository.findAll(anySpec(), any(Pageable.class))).thenReturn(page(order(OrderStatus.PLACED)));
 
-        PageResponse<AdminOrderSummaryDto> result = service.searchOrders(null, 0, 20);
+        PageResponse<AdminOrderSummaryDto> result = service.searchOrders(null, null, 0, 20);
 
         assertThat(result.content()).hasSize(1);
         assertThat(result.content().getFirst().customer().email()).isEqualTo("lina.haddad@example.com");
@@ -56,20 +57,20 @@ class AdminOrderServiceTest {
     }
 
     @Test
-    void searchOrders_withStatus_filtersByIt() {
-        when(orderRepository.findByStatus(any(), any())).thenReturn(page(order(OrderStatus.SHIPPED)));
+    void searchOrders_statusAndSearch_goToTheDatabaseAsOneQuery() {
+        when(orderRepository.findAll(anySpec(), any(Pageable.class))).thenReturn(page(order(OrderStatus.SHIPPED)));
 
-        service.searchOrders(OrderStatus.SHIPPED, 0, 20);
+        PageResponse<AdminOrderSummaryDto> result = service.searchOrders(OrderStatus.SHIPPED, "lina", 0, 20);
 
-        verify(orderRepository).findByStatus(any(), any());
-        verify(orderRepository, never()).findAll(any(Pageable.class));
+        assertThat(result.content()).hasSize(1);
+        verify(orderRepository).findAll(anySpec(), any(Pageable.class));
     }
 
     @Test
     void searchOrders_badPageAndSize_areCorrected() {
-        when(orderRepository.findAll(any(Pageable.class))).thenReturn(page());
+        when(orderRepository.findAll(anySpec(), any(Pageable.class))).thenReturn(page());
 
-        service.searchOrders(null, -3, 5000);
+        service.searchOrders(null, null, -3, 5000);
 
         Pageable used = capturePageable();
         assertThat(used.getPageNumber()).isZero();
@@ -162,8 +163,13 @@ class AdminOrderServiceTest {
 
     private Pageable capturePageable() {
         ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
-        verify(orderRepository).findAll(pageable.capture());
+        verify(orderRepository).findAll(anySpec(), pageable.capture());
         return pageable.getValue();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Specification<Order> anySpec() {
+        return any(Specification.class);
     }
 
     private static Page<Order> page(Order... orders) {

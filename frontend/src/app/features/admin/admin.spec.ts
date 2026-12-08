@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Type } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { errorInterceptor } from '../../core/errors/error.interceptor';
 import { AdminDashboard, AdminOrder, AdminOrderSummary } from '../../core/models/admin';
@@ -116,6 +116,30 @@ describe('AdminOrdersComponent (/admin/orders)', () => {
     backend.expectOne('/api/admin/orders?page=0&size=20').flush(pageOf([]));
     fixture.detectChanges();
     expect(text(fixture)).toContain('No orders.');
+  });
+});
+
+describe('AdminOrdersComponent search', () => {
+  it('the search comes from the URL and is sent with the status; typing updates the URL after a pause', () => {
+    vi.useFakeTimers();
+    try {
+      const { fixture, backend } = setUp(AdminOrdersComponent);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      fixture.componentRef.setInput('status', 'PLACED');
+      fixture.componentRef.setInput('search', 'lina');
+      fixture.detectChanges();
+      backend.expectOne('/api/admin/orders?page=0&size=20&status=PLACED&search=lina').flush(pageOf([]));
+      fixture.detectChanges();
+      expect(text(fixture)).toContain('No placed orders match "lina".');
+
+      fixture.componentInstance.searchBox.setValue('#41');
+      vi.advanceTimersByTime(300);
+
+      expect(navigate).toHaveBeenCalledWith(['/admin/orders'], expect.objectContaining({
+        queryParams: { search: '#41', page: null }, queryParamsHandling: 'merge' }));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

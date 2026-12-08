@@ -14,11 +14,14 @@ export const ADMIN_PAGE_SIZE = 20;
 export class AdminService {
   private readonly http = inject(HttpClient);
 
-  /** Newest first; status null = every status. */
-  listOrders(status: OrderStatus | null, page: number): Observable<PageResponse<AdminOrderSummary>> {
+  /** Newest first; status null = every status; search = an order number ("41", "#41") or the customer's email or name. */
+  listOrders(status: OrderStatus | null, search: string | null, page: number): Observable<PageResponse<AdminOrderSummary>> {
     let params = new HttpParams().set('page', page).set('size', ADMIN_PAGE_SIZE);
     if (status) {
       params = params.set('status', status);
+    }
+    if (search) {
+      params = params.set('search', search);
     }
     return this.http.get<PageResponse<AdminOrderSummary>>('/api/admin/orders', { params, context: showErrorsMyself() });
   }
