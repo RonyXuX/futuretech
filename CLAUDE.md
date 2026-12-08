@@ -411,4 +411,15 @@ Its main feature is **ForgeAI**, a PC-building engine.
 - Decided 2026-12-08 (user): Unreal Engine 3D viewer = stretch goal AFTER the core (F5c, F6, F7): a separate desktop
   app that reads builds from the REST API (Unreal has no web export; Pixel Streaming needs GPU servers). Photos: the
   user collects them meanwhile.
-- Next: F5c (save build, My builds panel on the builder, sharing).
+- 2026-12-08: F5c done (save + My builds). `core/api/saved-build.service.ts`, `core/models/saved-build.ts`.
+  - `BuildDraftService.opened` = the saved build the draft came from (localStorage `futuretech.build.saved`, with its
+    items when last saved/opened); `hasUnsavedChanges` compares items (order ignored; an empty new draft = nothing to lose).
+    `openSaved`, `markSaved`, `forgetSaved` (opening a shared model or deleting the open build); `clear` forgets it too.
+  - "Save build" in the summary (guests: "Log in to save" -> back to /build). `save-build-dialog`: name, use case, visibility
+    (Private / Share anonymously / Share with my name); sharing disabled unless the last report is compatible + complete
+    (a shared build that broke is saved private, with a note). Open build: "Save changes" (PUT) or "Save as new" (POST).
+    409 (20 limit) and other errors shown in the pop-up; 404 on update = "use Save as new". Saves are always MANUAL.
+  - `my-builds` panel under the summary (user: right column): name, parts, total, date, visibility / ForgeAI / "Open now"
+    badges, N/20. Open asks first when there are unsaved parts; parts no longer sold are skipped. Delete asks first.
+    Header shows "Editing <name>" + "unsaved changes". Tests: frontend 195.
+- Next: F6 (ForgeAI recommend page, with the Gemini privacy note under the wishes box).

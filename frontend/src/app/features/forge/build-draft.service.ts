@@ -1,6 +1,7 @@
 import { computed, effect, Injectable, signal } from '@angular/core';
 import { CartProduct } from '../../core/cart/cart.service';
 import { BuildItem } from '../../core/models/forge';
+import { BuildVisibility } from '../../core/models/saved-build';
 import { slotOf } from './part-slots';
 
 /** One chosen part. The price is for showing; the live check's total uses the server's prices. */
@@ -13,6 +14,16 @@ export const MAX_QUANTITY = 8;
 export const MAX_PARTS = 30;
 
 const STORAGE_KEY = 'futuretech.build';
+const OPENED_KEY = 'futuretech.build.saved';
+
+/** The saved build the draft came from, so "Save" can update it. items = its parts when last saved or opened. */
+export interface OpenedBuild {
+  id: number;
+  name: string;
+  useCase: string | null;
+  visibility: BuildVisibility;
+  items: BuildItem[];
+}
 
 export type ChooseResult = 'added' | 'replaced' | 'more' | 'full' | 'not-a-part';
 
@@ -23,14 +34,22 @@ export type ChooseResult = 'added' | 'replaced' | 'more' | 'full' | 'not-a-part'
 @Injectable({ providedIn: 'root' })
 export class BuildDraftService {
   private readonly list = signal<BuildPart[]>(load());
+  private readonly openedBuild = signal<OpenedBuild | null>(loadOpened());
 
   readonly parts = this.list.asReadonly();
   /** What the API wants: ids and quantities only. */
   readonly items = computed<BuildItem[]>(() => this.list().map((p) => ({ productId: p.productId, quantity: p.quantity })));
   readonly isEmpty = computed(() => this.list().length === 0);
+  readonly opened = this.openedBuild.asReadonly();
+  /** Parts that would be lost by opening another build: a new build, or changes since the last save. */
+  readonly hasUnsavedChanges = computed(() => {
+    const opened = this.openedBuild();
+    return opened ? !sameItems(opened.items, this.items()) : !this.isEmpty();
+  });
 
   constructor() {
-    effect(() => save(this.list()));
+    effect(() => save(STORAGE_KEY, this.list()));
+    effect(() => save(OPENED_KEY, this.openedBuild()));
   }
 
   /**
@@ -84,13 +103,30 @@ export class BuildDraftService {
     this.list.update((all) => all.filter((p) => p.productId !== productId));
   }
 
-  /** Opening a shared model (or, later, a saved build) replaces the whole draft. */
+  /** Opening a shared model or a saved build, or applying all the optimizer's swaps, replaces the whole draft. */
   replaceAll(parts: BuildPart[]): void {
     this.list.set(parts.filter((p) => slotOf(p.productType)).slice(0, MAX_PARTS));
   }
 
+  /** A saved build from "My builds": its parts that are still sold, and "Save" will update it. */
+  openSaved(parts: BuildPart[], opened: OpenedBuild): void {
+    this.replaceAll(parts);
+    this.openedBuild.set(opened);
+  }
+
+  /** Just saved: the draft is now that build, with nothing unsaved. */
+  markSaved(saved: Omit<OpenedBuild, 'items'>): void {
+    this.openedBuild.set({ ...saved, items: this.items() });
+  }
+
+  /** The parts stay, but "Save" makes a new build (a shared model was opened, or the saved build was deleted). */
+  forgetSaved(): void {
+    this.openedBuild.set(null);
+  }
+
   clear(): void {
     this.list.set([]);
+    this.openedBuild.set(null);
   }
 }
 
@@ -103,12 +139,28 @@ function load(): BuildPart[] {
   }
 }
 
-function save(parts: BuildPart[]): void {
+function loadOpened(): OpenedBuild | null {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(parts));
+    const parsed = JSON.parse(localStorage.getItem(OPENED_KEY) ?? 'null') as OpenedBuild | null;
+    return parsed && Number.isInteger(parsed.id) && typeof parsed.name === 'string' && Array.isArray(parsed.items)
+      ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function save(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
   } catch {
     // not saved; the draft still works until the page is closed
   }
+}
+
+/** Order doesn't matter: the same products with the same quantities. */
+function sameItems(a: BuildItem[], b: BuildItem[]): boolean {
+  const key = (items: BuildItem[]) => items.map((i) => `${i.productId}x${i.quantity}`).sort().join(',');
+  return key(a) === key(b);
 }
 
 function isBuildPart(value: unknown): value is BuildPart {

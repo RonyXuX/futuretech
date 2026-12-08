@@ -162,4 +162,29 @@ describe('BuildComponent (/build, the ForgeAI builder)', () => {
 
     expect(TestBed.inject(CartService).items().map((i) => [i.productId, i.quantity])).toEqual([[3, 1], [30, 2]]);
   });
+
+  it('guests see "Log in to save" (back to the builder after) and no My builds panel', async () => {
+    draft.choose(CPU);
+    await open();
+    answer(report());
+
+    const login = page().querySelector<HTMLAnchorElement>('a.save')!;
+    expect(login.textContent).toContain('Log in to save');
+    expect(login.getAttribute('href')).toBe('/login?returnUrl=%2Fbuild');
+    expect(page().querySelector('app-my-builds')).toBeNull();
+  });
+
+  it('shows which saved build is being edited, and when it has unsaved changes', async () => {
+    draft.choose(CPU);
+    draft.markSaved({ id: 5, name: 'Gaming rig', useCase: null, visibility: 'PRIVATE' });
+    await open();
+    answer(report());
+    expect(page().querySelector('.editing')?.textContent).toContain('Editing Gaming rig');
+    expect(page().querySelector('.unsaved')).toBeNull();
+
+    draft.choose(BOARD);
+    await settle();
+    answer(report());
+    expect(page().querySelector('.unsaved')?.textContent).toContain('unsaved changes');
+  });
 });

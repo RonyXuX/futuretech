@@ -1,0 +1,105 @@
+.my-builds {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ft-border);
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    font-size: 1rem;
+
+    mat-icon {
+      color: var(--ft-primary);
+    }
+  }
+  p {
+    margin: 0;
+  }
+}
+
+.count {
+  margin-left: auto;
+  color: var(--ft-text-muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--ft-border);
+  border-radius: 12px;
+
+  &.open {
+    border-color: var(--ft-primary);
+    background: color-mix(in srgb, var(--ft-primary) 8%, transparent);
+  }
+}
+
+.info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.muted {
+  color: var(--ft-text-muted);
+  font-size: 0.8rem;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--ft-border);
+  color: var(--ft-text-muted);
+  font-size: 0.72rem;
+
+  &.shared {
+    border-color: var(--ft-accent);
+    color: var(--ft-accent);
+  }
+  &.ai {
+    border-color: var(--ft-primary);
+    color: var(--ft-primary);
+  }
+  &.here {
+    border-color: var(--ft-success);
+    color: var(--ft-success);
+  }
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+
+  button[mat-stroked-button] {
+    border-radius: 999px;
+  }
+}

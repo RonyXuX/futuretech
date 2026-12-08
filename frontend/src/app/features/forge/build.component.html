@@ -4,6 +4,11 @@
     <div>
       <h1>Forge your <span>PC</span></h1>
       <p>Pick a part for each slot. ForgeAI checks the whole build after every change.</p>
+      @if (draft.opened(); as opened) {
+        <p class="editing"><mat-icon>edit_note</mat-icon> Editing <strong>{{ opened.name }}</strong>
+          @if (draft.hasUnsavedChanges()) { <span class="unsaved">unsaved changes</span> }
+        </p>
+      }
     </div>
     @if (!draft.isEmpty()) {
       <button mat-stroked-button type="button" class="clear" (click)="clear()"><mat-icon>delete_sweep</mat-icon> Clear build</button>
@@ -109,7 +114,19 @@
       <button mat-flat-button type="button" class="cart" [disabled]="draft.isEmpty()" (click)="addAllToCart()">
         <mat-icon>add_shopping_cart</mat-icon> Add all to cart
       </button>
+      @if (auth.isLoggedIn()) {
+        <button mat-stroked-button type="button" class="save" [disabled]="draft.isEmpty()" (click)="save()">
+          <mat-icon>bookmark_add</mat-icon> Save build
+        </button>
+      } @else {
+        <a mat-stroked-button class="save" routerLink="/login" [queryParams]="{ returnUrl: '/build' }">
+          <mat-icon>login</mat-icon> Log in to save
+        </a>
+      }
       <p class="muted small">Compatibility is checked by fixed rules (socket, memory type, power, sizes), not guessed by AI.</p>
+      @if (auth.isLoggedIn()) {
+        <app-my-builds />
+      }
     </aside>
   </div>
 </main>

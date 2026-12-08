@@ -27,6 +27,24 @@
     margin: 4px 0 0;
     color: var(--ft-text-muted);
   }
+  .editing {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    color: var(--ft-text);
+
+    mat-icon {
+      color: var(--ft-primary);
+    }
+  }
+  .unsaved {
+    padding: 1px 8px;
+    border: 1px solid var(--ft-accent);
+    border-radius: 999px;
+    color: var(--ft-accent);
+    font-size: 0.75rem;
+  }
   .clear {
     margin-left: auto;
     border-radius: 999px;
@@ -201,6 +219,9 @@
   .cart {
     height: 46px;
     margin-top: 6px;
+    border-radius: 999px;
+  }
+  .save {
     border-radius: 999px;
   }
 }

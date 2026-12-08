@@ -1,0 +1,43 @@
+mat-dialog-content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+}
+
+mat-radio-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.muted {
+  display: block;
+  color: var(--ft-text-muted);
+  font-size: 0.82rem;
+}
+
+.hint {
+  margin: 8px 0 0;
+  color: var(--ft-text-muted);
+  font-size: 0.82rem;
+}
+
+.error {
+  margin: 12px 0 0;
+  color: var(--ft-error-text);
+}

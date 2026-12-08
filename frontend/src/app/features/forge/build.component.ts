@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, effect, inject, input, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, untracked, viewChild } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -10,6 +10,7 @@ import { catchError, debounceTime, filter, map, of, scan, startWith, switchMap }
 import { ForgeModelService } from '../../core/api/forge-model.service';
 import { ForgeService } from '../../core/api/forge.service';
 import { ProductService } from '../../core/api/product.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { AddToCartService } from '../../core/cart/add-to-cart.service';
 import { toCartProduct } from '../../core/cart/cart.service';
 import { CompatibilityReport } from '../../core/models/forge';
@@ -18,8 +19,10 @@ import { confirmAction } from '../../shared/confirm-dialog.component';
 import { productIcon } from '../shop/product-icon';
 import { BuildDraftService, BuildPart, ChooseResult, MAX_QUANTITY } from './build-draft.service';
 import { BuildImproveComponent } from './build-improve.component';
+import { MyBuildsComponent } from './my-builds.component';
 import { PART_SLOTS, PartSlot, slotLabel } from './part-slots';
 import { pickPart } from './part-picker.component';
+import { saveBuild } from './save-build-dialog.component';
 
 /** report = the last answer, kept on screen while the next check runs (no flicker). */
 interface CheckState {
@@ -35,7 +38,7 @@ interface CheckState {
  */
 @Component({
   selector: 'app-build',
-  imports: [CurrencyPipe, RouterLink, MatButtonModule, MatIconModule, BuildImproveComponent],
+  imports: [CurrencyPipe, RouterLink, MatButtonModule, MatIconModule, BuildImproveComponent, MyBuildsComponent],
   templateUrl: './build.component.html',
   styleUrl: './build.component.scss',
 })
@@ -48,6 +51,8 @@ export class BuildComponent {
   private readonly snackBar = inject(MatSnackBar);
   private readonly router = inject(Router);
   readonly draft = inject(BuildDraftService);
+  readonly auth = inject(AuthService);
+  private readonly myBuilds = viewChild(MyBuildsComponent);
 
   readonly slots = PART_SLOTS;
   readonly productIcon = productIcon;
@@ -125,6 +130,20 @@ export class BuildComponent {
     }).pipe(filter((yes) => yes === true)).subscribe(() => this.draft.clear());
   }
 
+  save(): void {
+    const report = this.report();
+    saveBuild(this.dialog, {
+      opened: this.draft.opened(),
+      items: this.draft.items(),
+      shareable: !!report && report.compatible && report.complete,
+    }).pipe(filter((saved) => !!saved)).subscribe((saved) => {
+      this.draft.markSaved({ id: saved.id, name: saved.name, useCase: saved.useCase, visibility: saved.visibility });
+      this.myBuilds()?.reload();
+      const where = saved.visibility === 'PRIVATE' ? 'in My builds' : "in My builds and the shop's ForgeAI Models";
+      this.snackBar.open(`"${saved.name}" saved ${where}.`, 'OK', { duration: 5000 });
+    });
+  }
+
   addAllToCart(): void {
     this.addToCart.addParts(this.draft.parts().map((p) => ({ product: p, quantity: p.quantity })));
   }
@@ -159,6 +178,7 @@ export class BuildComponent {
     const sold = model.items.filter((l) => l.available);
     this.draft.replaceAll(sold.map((l) => ({ productId: l.productId, name: l.name, brand: '', productType: l.productType,
       imageUrl: null, price: l.unitPrice, quantity: l.quantity })));
+    this.draft.forgetSaved();   // someone else's build: saving it makes a new build of your own
     const skipped = model.items.length - sold.length;
     this.snackBar.open(skipped === 0 ? `"${model.name}" is in your builder. Change anything you like.`
       : `"${model.name}" is in your builder, without ${skipped} part(s) that are no longer sold.`, 'OK', { duration: 6000 });

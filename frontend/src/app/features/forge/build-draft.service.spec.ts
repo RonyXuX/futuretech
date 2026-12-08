@@ -71,6 +71,48 @@ describe('BuildDraftService (the build in the builder)', () => {
     expect(draft.isEmpty()).toBe(true);
   });
 
+  it('knows which saved build is open, and whether the parts changed since it was saved', () => {
+    expect(draft.hasUnsavedChanges()).toBe(false);   // empty: nothing to lose
+    draft.choose(part(1, 'CPU'));
+    expect(draft.hasUnsavedChanges()).toBe(true);    // a new build, never saved
+
+    draft.markSaved({ id: 5, name: 'Gaming rig', useCase: 'GAMING', visibility: 'PRIVATE' });
+    expect(draft.opened()).toEqual({ id: 5, name: 'Gaming rig', useCase: 'GAMING', visibility: 'PRIVATE',
+      items: [{ productId: 1, quantity: 1 }] });
+    expect(draft.hasUnsavedChanges()).toBe(false);
+
+    draft.choose(part(2, 'GPU'));
+    expect(draft.hasUnsavedChanges()).toBe(true);
+    draft.remove(2);
+    expect(draft.hasUnsavedChanges()).toBe(false);   // back to what was saved
+  });
+
+  it('openSaved loads a saved build; forgetSaved and clear leave it', () => {
+    draft.openSaved([{ ...part(1, 'CPU'), quantity: 1 }],
+      { id: 9, name: 'Office', useCase: null, visibility: 'NAMED', items: [{ productId: 1, quantity: 1 }] });
+    expect(draft.items()).toEqual([{ productId: 1, quantity: 1 }]);
+    expect(draft.opened()?.id).toBe(9);
+
+    draft.forgetSaved();
+    expect(draft.opened()).toBeNull();
+    expect(draft.items()).toHaveLength(1);   // the parts stay
+
+    draft.markSaved({ id: 10, name: 'Copy', useCase: null, visibility: 'PRIVATE' });
+    draft.clear();
+    expect(draft.opened()).toBeNull();
+  });
+
+  it('remembers the open saved build after a reload', () => {
+    draft.choose(part(1, 'CPU'));
+    draft.markSaved({ id: 5, name: 'Gaming rig', useCase: null, visibility: 'PRIVATE' });
+    TestBed.tick();
+
+    TestBed.resetTestingModule();
+    const again = TestBed.inject(BuildDraftService);
+    expect(again.opened()?.name).toBe('Gaming rig');
+    expect(again.hasUnsavedChanges()).toBe(false);
+  });
+
   it('is kept in this browser, and broken saved lines are dropped', () => {
     draft.choose(part(1, 'CPU'));
     TestBed.tick();

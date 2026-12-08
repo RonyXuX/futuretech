@@ -1,0 +1,55 @@
+<h2 mat-dialog-title>{{ data.opened ? 'Save build' : 'Save this build' }}</h2>
+
+<form [formGroup]="form" (ngSubmit)="save(false)" novalidate>
+  <mat-dialog-content>
+    <mat-form-field appearance="outline">
+      <mat-label>Name</mat-label>
+      <input matInput formControlName="name" maxlength="100" placeholder="e.g. My gaming rig" cdkFocusInitial>
+      <mat-error>{{ form.controls.name.getError('server') ?? 'Give your build a name (at most 100 characters).' }}</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Used for (optional)</mat-label>
+      <mat-select formControlName="useCase">
+        <mat-option value="">Not set</mat-option>
+        @for (u of useCases; track u.value) {
+          <mat-option [value]="u.value">{{ u.label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <fieldset>
+      <legend>Who can see it?</legend>
+      <mat-radio-group formControlName="visibility" aria-label="Who can see it?">
+        <mat-radio-button value="PRIVATE">
+          <strong>Private</strong> <span class="muted">Only you, in My builds.</span>
+        </mat-radio-button>
+        <mat-radio-button value="ANONYMOUS" [disabled]="!data.shareable">
+          <strong>Share anonymously</strong> <span class="muted">In the shop's ForgeAI Models, by "a FutureTech customer".</span>
+        </mat-radio-button>
+        <mat-radio-button value="NAMED" [disabled]="!data.shareable">
+          <strong>Share with my name</strong> <span class="muted">Your first name and last initial (never your email).</span>
+        </mat-radio-button>
+      </mat-radio-group>
+      @if (!data.shareable) {
+        <p class="hint">Only a compatible, complete build can be shared.
+          @if (loseSharing) { This build is shared now; saving it like this makes it private. }
+        </p>
+      }
+    </fieldset>
+
+    @if (error(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    @if (data.opened) {
+      <button mat-stroked-button type="button" [disabled]="saving()" (click)="save(true)">Save as new</button>
+      <button mat-flat-button type="submit" [disabled]="saving()">Save changes</button>
+    } @else {
+      <button mat-flat-button type="submit" [disabled]="saving()">Save</button>
+    }
+  </mat-dialog-actions>
+</form>

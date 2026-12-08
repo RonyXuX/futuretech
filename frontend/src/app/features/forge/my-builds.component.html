@@ -1,0 +1,39 @@
+<section class="my-builds" aria-labelledby="my-builds-title">
+  <h2 id="my-builds-title">
+    <mat-icon>folder_special</mat-icon> My builds
+    @if (builds(); as list) { <span class="count">{{ list.length }}/{{ max }}</span> }
+  </h2>
+
+  @if (failed()) {
+    <p class="muted" role="alert">Couldn't load your builds.
+      <button mat-button type="button" (click)="reload()">Try again</button></p>
+  } @else if (builds(); as list) {
+    @if (list.length === 0) {
+      <p class="muted">No saved builds yet. Save this one to find it here.</p>
+    } @else {
+      <ul>
+        @for (b of list; track b.id) {
+          <li [class.open]="draft.opened()?.id === b.id">
+            <div class="info">
+              <span class="name">{{ b.name }}</span>
+              <span class="muted">{{ b.partCount }} parts · {{ b.totalPrice | currency }} · {{ b.createdAt | date: 'mediumDate' }}</span>
+              <span class="badges">
+                <span class="badge" [class.shared]="b.visibility !== 'PRIVATE'">{{ visibilityText[b.visibility] }}</span>
+                @if (b.source === 'AI') { <span class="badge ai">ForgeAI</span> }
+                @if (draft.opened()?.id === b.id) { <span class="badge here">Open now</span> }
+              </span>
+            </div>
+            <div class="buttons">
+              <button mat-stroked-button type="button" (click)="open(b)">Open</button>
+              <button mat-icon-button type="button" [attr.aria-label]="'Delete ' + b.name" (click)="delete(b)">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <p class="muted">Loading…</p>
+  }
+</section>
