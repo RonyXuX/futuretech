@@ -91,4 +91,18 @@ class RecommendationLimiterTest {
         clock.advance(Duration.ofHours(1));
         assertThat(limiter.quota(5L)).isEqualTo(new AiQuota(10, 10, null));
     }
+
+    @Test
+    void giveBack_returnsOneRequest_butNeverMoreThanWereUsed() {
+        limiter.checkAllowed(5L);
+        limiter.checkAllowed(5L);
+        limiter.giveBack(5L);
+        assertThat(limiter.quota(5L).remaining()).isEqualTo(9);
+
+        limiter.giveBack(5L);
+        limiter.giveBack(5L);   // one more than was used
+        assertThat(limiter.quota(5L).remaining()).isEqualTo(10);
+        limiter.giveBack(6L);   // never asked: nothing happens
+        assertThat(limiter.quota(6L).remaining()).isEqualTo(10);
+    }
 }

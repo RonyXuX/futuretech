@@ -49,6 +49,16 @@ public class RecommendationLimiter {
         }
     }
 
+    /**
+     * Undo one counted request: the AI never answered (Google busy or down), so the customer shouldn't lose
+     * one of their tries for our provider's outage.
+     */
+    public void giveBack(Long userId) {
+        Instant now = clock.instant();
+        windows.computeIfPresent(userId, (id, w) ->
+                w.isOver(now) || w.count() <= 0 ? w : new Window(w.start(), w.count() - 1));
+    }
+
     /** What is left of this hour's requests, without using one (the page shows "7 of 10 left"). */
     public AiQuota quota(Long userId) {
         Instant now = clock.instant();

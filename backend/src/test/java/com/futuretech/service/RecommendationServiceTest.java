@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -334,6 +335,17 @@ class RecommendationServiceTest {
         assertThatThrownBy(() -> service.recommend(USER_ID, gamingRequest))
                 .isInstanceOfSatisfying(ForgeAiException.class,
                         e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
+        verify(limiter).giveBack(USER_ID);   // our provider's outage doesn't cost the customer a try
+    }
+
+    @Test
+    void aiAnsweredButTheRetryFailed_theRequestStillCounts() {
+        answers.add(answer(build("Over", GOOD)));
+        answers.add(ForgeAiException.unavailable(new RuntimeException("timeout")));
+
+        service.recommend(USER_ID, request("1000"));
+
+        verify(limiter, never()).giveBack(any());
     }
 
     @Test

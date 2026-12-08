@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import com.futuretech.dto.forge.BuildCheckRequest;
@@ -85,7 +86,15 @@ public class RecommendationService {
         String ask = describe(request);
         BigDecimal budget = request.budget();
 
-        List<Checked> first = check(advisor.suggest(catalog.text(), ask, null), catalog, budget);
+        List<Checked> first;
+        try {
+            first = check(advisor.suggest(catalog.text(), ask, null), catalog, budget);
+        } catch (ForgeAiException e) {
+            if (e.getStatus() == HttpStatus.SERVICE_UNAVAILABLE) {
+                limiter.giveBack(userId);
+            }
+            throw e;
+        }
         List<Checked> passed = new ArrayList<>(first.stream().filter(Checked::passed).toList());
         List<Checked> overBudget = new ArrayList<>(first.stream().filter(Checked::onlyOverBudget).toList());
         boolean retried = false;
