@@ -14,6 +14,7 @@ import { isApiError } from '../../core/errors/api-error';
 import { AdminOrder, NEXT_STATUSES } from '../../core/models/admin';
 import { ORDER_STATUS_TEXT, OrderStatus } from '../../core/models/order';
 import { ConfirmOptions, confirmAction } from '../../shared/confirm-dialog.component';
+import { SkeletonComponent } from '../../shared/skeleton.component';
 
 type OrderState =
   | { status: 'loading' }
@@ -44,7 +45,7 @@ const MOVES: Record<Exclude<OrderStatus, 'PLACED'>, { label: string; icon: strin
 /** /admin/orders/:id: one order with its customer, and buttons for the moves its status allows. */
 @Component({
   selector: 'app-admin-order-detail',
-  imports: [CurrencyPipe, DatePipe, RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
+  imports: [SkeletonComponent, CurrencyPipe, DatePipe, RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
   templateUrl: './admin-order-detail.component.html',
   styleUrl: './admin-order-detail.component.scss',
 })

@@ -5,12 +5,15 @@
 
 @let s = state();
 @if (s.status === 'loading') {
-  <p class="status">Loading ForgeAI models…</p>
+  <app-skeleton kind="cards" [count]="3" label="Loading ForgeAI models…" />
 } @else if (s.status === 'error') {
   <p class="status error">{{ s.message }}</p>
 } @else {
   @if (s.page.content.length === 0) {
-    <p class="status">No shared builds yet. Build yours with <a routerLink="/build">ForgeAI</a> and share it!</p>
+    <app-empty-state icon="auto_awesome" title="No shared builds yet"
+                     text="Builds that customers make with ForgeAI and choose to share appear here.">
+      <a mat-flat-button routerLink="/build">Build yours with ForgeAI</a>
+    </app-empty-state>
   }
 
   <div class="models">

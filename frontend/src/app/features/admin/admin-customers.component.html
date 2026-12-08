@@ -7,7 +7,7 @@
 
 @let s = state();
 @switch (s.status) {
-  @case ('loading') { <p class="muted">Loading customers…</p> }
+  @case ('loading') { <app-skeleton kind="rows" [count]="6" label="Loading customers…" /> }
   @case ('error') { <p class="error" role="alert">{{ s.message }}</p> }
   @case ('ready') {
     @if (s.page.content.length === 0) {

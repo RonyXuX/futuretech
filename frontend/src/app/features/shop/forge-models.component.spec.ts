@@ -113,6 +113,6 @@ describe('ForgeModelsComponent (shop tab)', () => {
       .flush({ content: [], page: 0, size: 12, totalElements: 0, totalPages: 0 });
     fixture.detectChanges();
 
-    expect(page().querySelector('.status')?.textContent).toContain('No shared builds yet');
+    expect(page().querySelector('app-empty-state')?.textContent).toContain('No shared builds yet');
   });
 });

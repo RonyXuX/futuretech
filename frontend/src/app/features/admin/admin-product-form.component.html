@@ -1,7 +1,7 @@
 <a class="back" routerLink="/admin/products"><mat-icon>arrow_back</mat-icon> All products</a>
 
 @switch (state()) {
-  @case ('loading') { <p class="muted">Loading the product…</p> }
+  @case ('loading') { <app-skeleton kind="detail" [count]="6" label="Loading the product…" /> }
   @case ('not-found') {
     <h2>Product not found</h2>
     <p class="muted">There is no product #{{ id() }}.</p>

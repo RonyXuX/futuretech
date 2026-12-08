@@ -11,6 +11,7 @@ import { AdminOrderSummary } from '../../core/models/admin';
 import { ORDER_STATUS_TEXT, OrderStatus } from '../../core/models/order';
 import { PageResponse } from '../../core/models/page';
 import { KEEP_SCROLL } from '../../core/scroll/scroll-handling';
+import { SkeletonComponent } from '../../shared/skeleton.component';
 
 type ListState =
   | { status: 'loading' }
@@ -22,7 +23,7 @@ const STATUSES = Object.keys(ORDER_STATUS_TEXT) as OrderStatus[];
 /** /admin/orders?status=&search=&page=: every customer's orders, newest first. The URL holds the filters and page. */
 @Component({
   selector: 'app-admin-orders',
-  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, RouterLink, MatIconModule],
+  imports: [SkeletonComponent, CurrencyPipe, DatePipe, ReactiveFormsModule, RouterLink, MatIconModule],
   templateUrl: './admin-orders.component.html',
   styleUrl: './admin-orders.component.scss',
 })

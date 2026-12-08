@@ -2,7 +2,7 @@
   @let s = state();
   @switch (s.status) {
     @case ('loading') {
-      <p class="muted">Loading your order…</p>
+      <app-skeleton kind="detail" label="Loading your order…" />
     }
     @case ('not-found') {
       <section class="center">

@@ -15,6 +15,7 @@ import { AdminProductSummary, PRODUCT_TYPES } from '../../core/models/admin-prod
 import { PageResponse } from '../../core/models/page';
 import { KEEP_SCROLL } from '../../core/scroll/scroll-handling';
 import { restock } from './restock-dialog.component';
+import { SkeletonComponent } from '../../shared/skeleton.component';
 
 type ListState =
   | { status: 'loading' }
@@ -26,7 +27,7 @@ const CATEGORIES = PRODUCT_TYPES.map((t) => t.category);
 /** /admin/products?search=&category=&active=&page=: every product, visible or hidden, newest first. */
 @Component({
   selector: 'app-admin-products',
-  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink, MatButtonModule, MatIconModule],
+  imports: [SkeletonComponent, CurrencyPipe, ReactiveFormsModule, RouterLink, MatButtonModule, MatIconModule],
   templateUrl: './admin-products.component.html',
   styleUrl: './admin-products.component.scss',
 })

@@ -549,3 +549,9 @@ Its main feature is **ForgeAI**, a PC-building engine.
   itself when taller than the screen. Component style budget raised to 8 kB warning / 12 kB error.
   - Screenshots: headless Edge can't go below 496 px wide, so phone views are taken in a 390 px iframe (scratchpad
     `phone.html`). Seen for part 4: at 390 px the top bar's Log in / menu button are pushed off-screen. Tests: frontend 273.
+- 2026-12-08: F8 part 3, loading and empty states. `shared/skeleton.component` (`kind` cards / rows / detail, `count`,
+  `label` read by screen readers via role=status; shimmer off with reduced motion) replaces every page-level "Loading..."
+  (shop, ForgeAI Models, product, order, account tabs, My builds, part picker, all admin pages). Small inline ones stay
+  text (model parts, filter brands, builder "Checking..."). `shared/empty-state.component` (icon, title, text, projected
+  buttons) on customer pages: shop (no match / empty category), ForgeAI Models, cart (+ Ask ForgeAI), account orders,
+  warranties, points. Admin keeps short text. Tests: frontend 276.

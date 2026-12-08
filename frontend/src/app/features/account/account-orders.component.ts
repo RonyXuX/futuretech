@@ -6,22 +6,24 @@ import { RouterLink } from '@angular/router';
 import { OrderService } from '../../core/api/order.service';
 import { ORDER_STATUS_TEXT } from '../../core/models/order';
 import { loadState } from './load-state';
+import { SkeletonComponent } from '../../shared/skeleton.component';
+import { EmptyStateComponent } from '../../shared/empty-state.component';
 
 /** The customer's orders, newest first; each opens its order page. */
 @Component({
   selector: 'app-account-orders',
-  imports: [CurrencyPipe, DatePipe, RouterLink, MatButtonModule, MatIconModule],
+  imports: [EmptyStateComponent, SkeletonComponent, CurrencyPipe, DatePipe, RouterLink, MatButtonModule, MatIconModule],
   template: `
     @let s = state();
     @switch (s.status) {
-      @case ('loading') { <p class="muted">Loading your orders…</p> }
+      @case ('loading') { <app-skeleton kind="rows" [count]="3" label="Loading your orders…" /> }
       @case ('error') { <p class="error" role="alert">{{ s.message }}</p> }
       @case ('ready') {
         @if (s.value.length === 0) {
-          <div class="empty">
-            <p>You haven't ordered anything yet.</p>
+          <app-empty-state icon="receipt_long" title="You haven't ordered anything yet."
+                           text="Your orders, their status and warranty dates will show up here.">
             <a mat-flat-button routerLink="/shop">Go to the shop</a>
-          </div>
+          </app-empty-state>
         } @else {
           <ul class="list">
             @for (o of s.value; track o.id) {

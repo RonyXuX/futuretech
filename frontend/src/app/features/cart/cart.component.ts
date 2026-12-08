@@ -9,6 +9,7 @@ import { ProductService } from '../../core/api/product.service';
 import { CartItem, CartService, MAX_PER_PRODUCT, toCartProduct } from '../../core/cart/cart.service';
 import { isApiError } from '../../core/errors/api-error';
 import { productIcon } from '../shop/product-icon';
+import { EmptyStateComponent } from '../../shared/empty-state.component';
 
 /** What the check against the catalog found for one line. */
 export type LineCheck =
@@ -20,7 +21,7 @@ export type LineCheck =
 /** /cart: what's in the cart, checked against today's prices and stock. */
 @Component({
   selector: 'app-cart',
-  imports: [CurrencyPipe, RouterLink, MatButtonModule, MatIconModule],
+  imports: [EmptyStateComponent, CurrencyPipe, RouterLink, MatButtonModule, MatIconModule],
   templateUrl: './cart.component.html',
   styleUrl: './cart.component.scss',
 })

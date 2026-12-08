@@ -5,14 +5,16 @@ import { RouterLink } from '@angular/router';
 import { AccountService } from '../../core/api/account.service';
 import { pointText } from '../../core/models/account';
 import { loadState } from './load-state';
+import { SkeletonComponent } from '../../shared/skeleton.component';
+import { EmptyStateComponent } from '../../shared/empty-state.component';
 
 @Component({
   selector: 'app-account-points',
-  imports: [DatePipe, RouterLink, MatIconModule],
+  imports: [EmptyStateComponent, SkeletonComponent, DatePipe, RouterLink, MatIconModule],
   template: `
     @let s = state();
     @switch (s.status) {
-      @case ('loading') { <p class="muted">Loading your points…</p> }
+      @case ('loading') { <app-skeleton kind="rows" [count]="3" label="Loading your points…" /> }
       @case ('error') { <p class="error" role="alert">{{ s.message }}</p> }
       @case ('ready') {
         <div class="balance">
@@ -25,7 +27,8 @@ import { loadState } from './load-state';
 
         <h3>History</h3>
         @if (s.value.history.length === 0) {
-          <p class="muted">No points yet. Your first order will add some.</p>
+          <app-empty-state icon="stars" title="No points yet"
+                           text="You earn 1 point for every whole dollar you spend. Your first order will add some." />
         } @else {
           <ul class="list">
             @for (e of s.value.history; track $index) {

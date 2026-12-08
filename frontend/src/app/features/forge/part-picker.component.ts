@@ -11,6 +11,7 @@ import { PageResponse } from '../../core/models/page';
 import { ProductSort, ProductSummary } from '../../core/models/product';
 import { productIcon } from '../shop/product-icon';
 import { PartSlot } from './part-slots';
+import { SkeletonComponent } from '../../shared/skeleton.component';
 
 const PAGE_SIZE = 8;
 
@@ -31,7 +32,7 @@ export function pickPart(dialog: MatDialog, slot: PartSlot): Observable<ProductS
 /** The in-stock products of one part type, searchable and sortable. The rule engine checks the choice afterwards. */
 @Component({
   selector: 'app-part-picker',
-  imports: [CurrencyPipe, ReactiveFormsModule, MatDialogModule, MatButtonModule, MatIconModule],
+  imports: [SkeletonComponent, CurrencyPipe, ReactiveFormsModule, MatDialogModule, MatButtonModule, MatIconModule],
   templateUrl: './part-picker.component.html',
   styleUrl: './part-picker.component.scss',
 })

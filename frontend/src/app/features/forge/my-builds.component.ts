@@ -9,6 +9,7 @@ import { SavedBuildService } from '../../core/api/saved-build.service';
 import { MAX_SAVED_BUILDS, SavedBuild, SavedBuildSummary, VISIBILITY_TEXT } from '../../core/models/saved-build';
 import { confirmAction } from '../../shared/confirm-dialog.component';
 import { BuildDraftService, toBuildPart } from './build-draft.service';
+import { SkeletonComponent } from '../../shared/skeleton.component';
 
 /**
  * "My builds" under the builder's summary (logged-in customers). Open loads a saved build into the builder
@@ -16,7 +17,7 @@ import { BuildDraftService, toBuildPart } from './build-draft.service';
  */
 @Component({
   selector: 'app-my-builds',
-  imports: [CurrencyPipe, DatePipe, MatButtonModule, MatIconModule],
+  imports: [SkeletonComponent, CurrencyPipe, DatePipe, MatButtonModule, MatIconModule],
   templateUrl: './my-builds.component.html',
   styleUrl: './my-builds.component.scss',
 })

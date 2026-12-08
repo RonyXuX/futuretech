@@ -5,6 +5,8 @@ import { map } from 'rxjs';
 import { AccountService } from '../../core/api/account.service';
 import { Warranty } from '../../core/models/account';
 import { loadState } from './load-state';
+import { SkeletonComponent } from '../../shared/skeleton.component';
+import { EmptyStateComponent } from '../../shared/empty-state.component';
 
 /** Under this many days left, the warranty is marked "Ends soon". */
 export const ENDS_SOON_DAYS = 30;
@@ -21,15 +23,16 @@ export function sortWarranties(all: Warranty[]): Warranty[] {
 
 @Component({
   selector: 'app-account-warranties',
-  imports: [DatePipe, RouterLink],
+  imports: [EmptyStateComponent, SkeletonComponent, DatePipe, RouterLink],
   template: `
     @let s = state();
     @switch (s.status) {
-      @case ('loading') { <p class="muted">Loading your warranties…</p> }
+      @case ('loading') { <app-skeleton kind="rows" [count]="3" label="Loading your warranties…" /> }
       @case ('error') { <p class="error" role="alert">{{ s.message }}</p> }
       @case ('ready') {
         @if (s.value.length === 0) {
-          <p class="muted">No warranties yet. Every product you buy gets one, shown here.</p>
+          <app-empty-state icon="verified_user" title="No warranties yet"
+                           text="Every product you buy gets a warranty, with its end date shown here." />
         } @else {
           <ul class="list">
             @for (w of s.value; track w.warrantyId) {

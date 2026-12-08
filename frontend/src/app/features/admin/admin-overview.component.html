@@ -1,6 +1,6 @@
 @let s = state();
 @switch (s.status) {
-  @case ('loading') { <p class="muted">Loading the dashboard…</p> }
+  @case ('loading') { <app-skeleton kind="detail" label="Loading the dashboard…" /> }
   @case ('error') { <p class="error" role="alert">{{ s.message }}</p> }
   @case ('ready') {
     @let d = s.value;

@@ -13,6 +13,7 @@ import { isApiError } from '../../core/errors/api-error';
 import { ProductDetail, ProductType } from '../../core/models/product';
 import { productIcon } from '../shop/product-icon';
 import { specRows } from './spec-rows';
+import { SkeletonComponent } from '../../shared/skeleton.component';
 
 type ProductState =
   | { status: 'loading' }
@@ -26,7 +27,7 @@ const PC_PARTS: ProductType[] = ['CPU', 'MOTHERBOARD', 'RAM', 'GPU', 'STORAGE', 
 /** /shop/product/:id */
 @Component({
   selector: 'app-product-detail',
-  imports: [CurrencyPipe, RouterLink, MatButtonModule, MatIconModule],
+  imports: [SkeletonComponent, CurrencyPipe, RouterLink, MatButtonModule, MatIconModule],
   templateUrl: './product-detail.component.html',
   styleUrl: './product-detail.component.scss',
 })

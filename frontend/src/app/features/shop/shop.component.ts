@@ -17,6 +17,8 @@ import { FORGEAI_MODELS } from '../../core/models/forge-model';
 import { ForgeModelsComponent } from './forge-models.component';
 import { productIcon } from './product-icon';
 import { FilterChange, ShopFiltersComponent, SORT_OPTIONS } from './shop-filters.component';
+import { SkeletonComponent } from '../../shared/skeleton.component';
+import { EmptyStateComponent } from '../../shared/empty-state.component';
 
 type ProductsState =
   | { status: 'loading' }
@@ -39,7 +41,7 @@ function knownSort(value: unknown): ProductSort | undefined {
 
 @Component({
   selector: 'app-shop',
-  imports: [CurrencyPipe, RouterLink, ReactiveFormsModule, ForgeModelsComponent, ShopFiltersComponent,
+  imports: [EmptyStateComponent, SkeletonComponent, CurrencyPipe, RouterLink, ReactiveFormsModule, ForgeModelsComponent, ShopFiltersComponent,
     MatIconModule, MatButtonModule],
   templateUrl: './shop.component.html',
   styleUrl: './shop.component.scss',

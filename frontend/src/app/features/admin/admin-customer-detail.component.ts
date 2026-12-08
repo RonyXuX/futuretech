@@ -14,6 +14,7 @@ import { isApiError } from '../../core/errors/api-error';
 import { pointText } from '../../core/models/account';
 import { AdminCustomer, MAX_POINTS_ADJUSTMENT } from '../../core/models/admin';
 import { ORDER_STATUS_TEXT } from '../../core/models/order';
+import { SkeletonComponent } from '../../shared/skeleton.component';
 
 type CustomerState =
   | { status: 'loading' }
@@ -28,7 +29,7 @@ function notZero(control: AbstractControl): ValidationErrors | null {
 /** /admin/customers/:id: profile, orders, points history, and adding or removing points by hand. */
 @Component({
   selector: 'app-admin-customer-detail',
-  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, RouterLink, MatButtonModule, MatIconModule,
+  imports: [SkeletonComponent, CurrencyPipe, DatePipe, ReactiveFormsModule, RouterLink, MatButtonModule, MatIconModule,
     MatProgressSpinnerModule],
   templateUrl: './admin-customer-detail.component.html',
   styleUrl: './admin-customer-detail.component.scss',

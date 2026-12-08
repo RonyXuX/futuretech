@@ -128,7 +128,7 @@ describe('ShopComponent (store with search, filters and sort)', () => {
     answer([]);
 
     expect(page().textContent).toContain('No products match these filters.');
-    page().querySelector<HTMLButtonElement>('.empty button')!.click();
+    page().querySelector<HTMLButtonElement>('app-empty-state button')!.click();
 
     expect(navigate).toHaveBeenCalledWith(['/shop'], expect.objectContaining({
       queryParams: { search: null, brand: null, minPrice: null, maxPrice: null, inStock: null, page: null },

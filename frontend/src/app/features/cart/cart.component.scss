@@ -212,21 +212,6 @@
   text-align: center;
 }
 
-.empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 60px 0;
-  color: var(--ft-text-muted);
-
-  mat-icon {
-    font-size: 56px;
-    width: 56px;
-    height: 56px;
-  }
-}
-
 @media (max-width: 900px) {
   .cart-page {
     padding: 24px 16px 60px;

@@ -2,7 +2,7 @@
 
 @let s = state();
 @switch (s.status) {
-  @case ('loading') { <p class="muted">Loading the order…</p> }
+  @case ('loading') { <app-skeleton kind="detail" label="Loading the order…" /> }
   @case ('not-found') {
     <h2>Order not found</h2>
     <p class="muted">There is no order #{{ id() }}.</p>

@@ -2,11 +2,11 @@
   <h1>Your cart</h1>
 
   @if (cart.items().length === 0) {
-    <section class="empty">
-      <mat-icon>shopping_cart</mat-icon>
-      <p>Your cart is empty.</p>
+    <app-empty-state icon="shopping_cart" title="Your cart is empty."
+                     text="Add products from the shop, or let ForgeAI put a whole PC together for you.">
       <a mat-flat-button routerLink="/shop">Go to the shop</a>
-    </section>
+      <a mat-stroked-button routerLink="/forge">Ask ForgeAI</a>
+    </app-empty-state>
   } @else {
     <div class="layout">
       <ul class="lines">

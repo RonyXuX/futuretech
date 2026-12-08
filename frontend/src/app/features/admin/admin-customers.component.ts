@@ -10,6 +10,7 @@ import { isApiError } from '../../core/errors/api-error';
 import { AdminCustomerSummary } from '../../core/models/admin';
 import { PageResponse } from '../../core/models/page';
 import { KEEP_SCROLL } from '../../core/scroll/scroll-handling';
+import { SkeletonComponent } from '../../shared/skeleton.component';
 
 type ListState =
   | { status: 'loading' }
@@ -19,7 +20,7 @@ type ListState =
 /** /admin/customers?search=&page=: customer accounts, newest first, searchable by email or full name. */
 @Component({
   selector: 'app-admin-customers',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, MatIconModule],
+  imports: [SkeletonComponent, DatePipe, ReactiveFormsModule, RouterLink, MatIconModule],
   templateUrl: './admin-customers.component.html',
   styleUrl: './admin-customers.component.scss',
 })

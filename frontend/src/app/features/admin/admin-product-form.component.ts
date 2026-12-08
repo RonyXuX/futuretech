@@ -19,6 +19,7 @@ import { ProductType } from '../../core/models/product';
 import { showFieldErrors } from '../auth/auth-errors';
 import { restock } from './restock-dialog.component';
 import { applyVisibility, buildSpecsGroup, isShown, specsRequest, SpecsGroup } from './spec-form';
+import { SkeletonComponent } from '../../shared/skeleton.component';
 
 type PageState = 'loading' | 'not-found' | 'error' | 'ready';
 
@@ -33,7 +34,7 @@ const WHOLE = /^\d+$/;
  */
 @Component({
   selector: 'app-admin-product-form',
-  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
+  imports: [SkeletonComponent, NgTemplateOutlet, ReactiveFormsModule, RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
   templateUrl: './admin-product-form.component.html',
   styleUrl: './admin-product-form.component.scss',
 })

@@ -11,6 +11,8 @@ import { isApiError } from '../../core/errors/api-error';
 import { ForgeModelDetail, ForgeModelSummary, FORGEAI_MODELS } from '../../core/models/forge-model';
 import { slotLabel } from '../forge/part-slots';
 import { PageResponse } from '../../core/models/page';
+import { SkeletonComponent } from '../../shared/skeleton.component';
+import { EmptyStateComponent } from '../../shared/empty-state.component';
 
 
 type ModelsState =
@@ -21,7 +23,7 @@ type ModelsState =
 /** Builds customers made with ForgeAI and shared, newest first. Shown by the shop for that tab. */
 @Component({
   selector: 'app-forge-models',
-  imports: [CurrencyPipe, TitleCasePipe, RouterLink, MatButtonModule, MatIconModule],
+  imports: [EmptyStateComponent, SkeletonComponent, CurrencyPipe, TitleCasePipe, RouterLink, MatButtonModule, MatIconModule],
   templateUrl: './forge-models.component.html',
   styleUrl: './forge-models.component.scss',
 })

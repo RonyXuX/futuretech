@@ -85,7 +85,7 @@
 
           @let s = state();
           @if (s.status === 'loading') {
-            <p class="status">Loading products…</p>
+            <app-skeleton kind="cards" [count]="8" label="Loading products…" />
           } @else if (s.status === 'error') {
             <div class="status error" role="alert">
               <p>{{ s.message }}</p>
@@ -98,14 +98,15 @@
               </p>
 
               @if (s.page.content.length === 0) {
-                <div class="status empty">
-                  @if (anyFilter()) {
-                    <p>No products match these filters.</p>
+                @if (anyFilter()) {
+                  <app-empty-state icon="search_off" title="No products match these filters."
+                                   text="Try another brand or price range, or clear the filters to see everything.">
                     <button mat-flat-button type="button" (click)="clearFilters()">Clear filters</button>
-                  } @else {
-                    <p>No products in this category yet.</p>
-                  }
-                </div>
+                  </app-empty-state>
+                } @else {
+                  <app-empty-state icon="inventory_2" title="No products in this category yet."
+                                   text="New stock arrives regularly. Meanwhile, have a look at the other categories." />
+                }
               }
 
               <div class="grid">

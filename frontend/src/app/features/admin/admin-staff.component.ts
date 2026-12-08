@@ -14,6 +14,7 @@ import { StaffMember } from '../../core/models/admin';
 import { confirmAction } from '../../shared/confirm-dialog.component';
 import { showFieldErrors } from '../auth/auth-errors';
 import { passwordRules, passwordValidators } from '../auth/password-rules';
+import { SkeletonComponent } from '../../shared/skeleton.component';
 
 /**
  * /admin/staff (admin only): the staff accounts, a form to create one with a temporary password, and
@@ -21,7 +22,7 @@ import { passwordRules, passwordValidators } from '../auth/password-rules';
  */
 @Component({
   selector: 'app-admin-staff',
-  imports: [DatePipe, ReactiveFormsModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
+  imports: [SkeletonComponent, DatePipe, ReactiveFormsModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
   templateUrl: './admin-staff.component.html',
   styleUrl: './admin-staff.component.scss',
 })

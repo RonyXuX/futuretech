@@ -13,6 +13,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { isApiError } from '../../core/errors/api-error';
 import { Order, ORDER_STATUS_TEXT } from '../../core/models/order';
 import { confirmAction } from '../../shared/confirm-dialog.component';
+import { SkeletonComponent } from '../../shared/skeleton.component';
 
 type OrderState =
   | { status: 'loading' }
@@ -23,7 +24,7 @@ type OrderState =
 /** /orders/:id (logged-in, own orders only): after checkout it opens with ?placed=true and says thank you. */
 @Component({
   selector: 'app-order-detail',
-  imports: [CurrencyPipe, DatePipe, RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
+  imports: [SkeletonComponent, CurrencyPipe, DatePipe, RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
   templateUrl: './order-detail.component.html',
   styleUrl: './order-detail.component.scss',
 })
