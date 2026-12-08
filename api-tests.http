@@ -492,3 +492,62 @@ Authorization: Bearer {{customerToken}}
 
 ### No token (expect 401)
 GET {{baseUrl}}/admin/products
+
+########## Admin dashboard, order search, restock, ForgeAI quota ##########
+
+### Dashboard: counts, sales (today / 7 / 30 days), top sellers, low stock, latest orders
+GET {{baseUrl}}/admin/dashboard
+Authorization: Bearer {{adminToken}}
+
+### Search orders by number ("41" or "#41") or by customer email / name; combines with status
+GET {{baseUrl}}/admin/orders?search=lina&status=DELIVERED
+Authorization: Bearer {{adminToken}}
+
+### Add 5 to a product's stock (negative removes; never below 0, else 409)
+POST {{baseUrl}}/admin/products/30/stock
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "amount": 5 }
+
+### Take the 5 back
+POST {{baseUrl}}/admin/products/30/stock
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "amount": -5 }
+
+### ForgeAI requests left this hour for the customer (asking uses none)
+GET {{baseUrl}}/forge/quota
+Authorization: Bearer {{customerToken}}
+
+########## Staff accounts (admin only) ##########
+
+### Staff accounts
+GET {{baseUrl}}/admin/staff
+Authorization: Bearer {{adminToken}}
+
+### Create the demo staff account (409 if it exists already; public demo password, see docs/demo-accounts.md)
+POST {{baseUrl}}/admin/staff
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "email": "staff.demo@example.com", "password": "Staff@2026", "firstName": "Sam", "lastName": "Staff" }
+
+### Log in as staff
+# @name staffLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "staff.demo@example.com", "password": "Staff@2026" }
+
+### Staff dashboard: same counts, but sales and best-seller revenue are null
+GET {{baseUrl}}/admin/dashboard
+Authorization: Bearer {{staffLogin.response.body.accessToken}}
+
+### Staff may not adjust points (expect 403)
+POST {{baseUrl}}/admin/customers/1/points
+Authorization: Bearer {{staffLogin.response.body.accessToken}}
+Content-Type: application/json
+
+{ "amount": 10 }

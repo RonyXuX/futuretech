@@ -91,10 +91,20 @@ part numbers from names, added prices, generated descriptions and performance sc
 - 4 laptops: MacBook Air 13 M4, MacBook Pro 14 M4, ROG Zephyrus G14 (2025), Acer Nitro V 15
 - 6 peripherals and 4 accessories
 
-**FutureTech house desktops (5):**
+**FutureTech house desktops (5), V2, hidden since V8:**
 - Built only from catalog parts, so their specs are exact.
 - Price = sum of the parts + 99.99 assembly.
 - The script checks each build against the compatibility rules and stops if one is invalid.
+- V8 hid these products (an old demo order still contains one) and re-created the five builds as
+  shared **ForgeAI Models** of the demo customers, checked with `POST /api/forge/check`
+  (compatible, complete, no warnings).
+
+## V8 values (brand pre-built desktops)
+
+`V8__forgeai_models_and_brand_desktops.sql` adds 16 brand desktops (SKUs FT-DESK-006 to FT-DESK-021):
+Dell, Alienware, HP, Lenovo, ASUS, MSI, Acer, Apple, Corsair and CyberPowerPC. Configurations follow the
+makers' current line-ups; specs and prices are **realistic demo values** (approximate US prices), not
+copied from one source. Performance score = average of the CPU and GPU scores, as for the house desktops.
 
 ## V3 values (PSU size and radiator fit)
 
@@ -117,8 +127,11 @@ part numbers from names, added prices, generated descriptions and performance sc
 - **Montech XR:** the dataset lists ATX support only. We store "max ATX", which also allows
   smaller boards. That is very likely correct for the real case.
 - **CPU ↔ chipset support** (`supported_chipsets` in the JSON) is not stored. It isn't one of
-  the six ForgeAI rules.
+  the ten ForgeAI rules.
 - **Prices are market snapshots.** Some older parts cost more than newer ones (e.g. Ryzen 9
   7950X3D 768.99 vs 9950X3D 649.99). That is realistic, and it gives the budget optimizer
   bad-value parts to catch.
-- **No product images** (`image_url` is NULL). We avoid redistributing copyrighted images.
+- **Product images:** none in the database yet (`image_url` is NULL; the shop shows an icon). The owner
+  collects one photo per product from the manufacturers' pages into `data_import/product-photos/`
+  (git-ignored); `tools/images` converts them to 600 px WebP and writes the migration that sets `image_url`.
+  Each photo's source is to be listed here when they are added.

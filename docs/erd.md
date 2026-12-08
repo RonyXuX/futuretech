@@ -1,9 +1,32 @@
 # FutureTech ERD
 
-Source of truth: the Flyway migrations in `backend/src/main/resources/db/migration/`
-(V1 creates the schema, V2 loads the catalog, V3 adds the PSU-size and radiator columns,
-V4 adds saved builds, V5 loads demo customers and orders).
+Source of truth: the Flyway migrations in `backend/src/main/resources/db/migration/`.
 GitHub and VS Code (with a Mermaid extension) render this diagram.
+
+| Migration | What it does |
+|---|---|
+| V1 | Creates the schema (16 tables) |
+| V2 | Loads the catalog (160 products with specs) |
+| V3 | PSU size (ATX/SFX) and radiator-fit columns |
+| V4 | Saved builds (`saved_builds`, `build_items`) |
+| V5 | Demo customers, orders, warranties, points, one saved build |
+| V6 | Login security: `users.failed_login_attempts`, `users.locked_until`, `refresh_tokens` |
+| V7 | Relabels the cancelled demo order's points reversal as `ORDER_CANCELLED` |
+| V8 | Sharing builds (`saved_builds.visibility`, `shared_at`), 16 brand pre-built desktops, the old FutureTech desktops hidden and re-created as shared builds |
+| V9 | `password_reset_tokens` |
+| V10 | `users.enabled` (staff accounts can be disabled) |
+| V11 | New description for the Desktops category |
+
+Enum-like columns are `VARCHAR` holding the Java enum name:
+
+- `users.role`: CUSTOMER, STAFF, ADMIN
+- `orders.status`: PLACED, SHIPPED, DELIVERED, CANCELLED
+- `saved_builds.source`: MANUAL, AI
+- `saved_builds.visibility`: PRIVATE, ANONYMOUS, NAMED
+- `point_transactions.reason`: EARNED_PURCHASE, ORDER_CANCELLED, ADMIN_ADJUSTMENT
+
+Tokens (refresh and password reset) are stored only as SHA-256 hashes, never as the token itself.
+Products are never deleted (only hidden with `active = false`), so old orders and builds keep their parts.
 
 ```mermaid
 erDiagram
@@ -17,6 +40,8 @@ erDiagram
     users ||--o{ saved_builds : saves
     saved_builds ||--|{ build_items : contains
     products ||--o{ build_items : "used in"
+    users ||--o{ refresh_tokens : "logged in with"
+    users ||--o{ password_reset_tokens : "resets with"
 
     products ||--o| cpu_specs : has
     products ||--o| motherboard_specs : has
@@ -38,7 +63,26 @@ erDiagram
         varchar phone
         varchar role
         int points_balance
+        int failed_login_attempts
+        timestamp locked_until
+        boolean enabled
         timestamp created_at
+    }
+    refresh_tokens {
+        bigint id PK
+        bigint user_id FK
+        varchar token_hash UK
+        timestamp expires_at
+        timestamp created_at
+        timestamp revoked_at
+    }
+    password_reset_tokens {
+        bigint id PK
+        bigint user_id FK
+        varchar token_hash UK
+        timestamp expires_at
+        timestamp created_at
+        timestamp used_at
     }
     categories {
         bigint id PK
@@ -166,6 +210,8 @@ erDiagram
         varchar source
         varchar use_case
         numeric budget
+        varchar visibility
+        timestamp shared_at
         timestamp created_at
     }
     build_items {

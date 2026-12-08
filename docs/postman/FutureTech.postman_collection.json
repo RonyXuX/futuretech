@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "FutureTech API",
-    "description": "Start the backend first (port 8080). Import in Postman: File > Import. Run 'Auth - login' first: it saves the access token, and Postman keeps the refresh cookie automatically.",
+    "description": "Start the backend first (port 8080). Import in Postman: File > Import.\n\nRun 'Auth - login (demo customer Lina)' first: it saves the access token, and Postman keeps the refresh cookie.\nFor the Admin folder, fill in the collection variables adminEmail and adminPassword (your .env values; don't commit them) and run 'Admin - login'.\nForgeAI 'check' and 'optimize' use the parts of a shared build: run 'Models - detail' first.\nEndpoint reference: docs/api.md.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -14,419 +14,1218 @@
       "value": ""
     },
     {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "staffToken",
+      "value": ""
+    },
+    {
+      "key": "adminEmail",
+      "value": ""
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
       "key": "orderId",
       "value": ""
+    },
+    {
+      "key": "buildId",
+      "value": ""
+    },
+    {
+      "key": "modelId",
+      "value": ""
+    },
+    {
+      "key": "buildItems",
+      "value": "[]"
     }
   ],
   "item": [
     {
       "name": "Health",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/health"
-      }
+      "description": "",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/health"
+          }
+        }
+      ]
     },
     {
-      "name": "Auth - register (new customer)",
-      "event": [
+      "name": "Auth and profile",
+      "description": "Register/login save the access token; the refresh cookie is kept by Postman.",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "// save the JWT so the other requests can use it",
-              "if (pm.response.code < 300) { pm.collectionVariables.set('accessToken', pm.response.json().accessToken); }"
+          "name": "Auth - register (new customer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// save the JWT so the other requests can use it",
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('accessToken', pm.response.json().accessToken); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test.user@example.com\",\n  \"password\": \"Secret123\",\n  \"firstName\": \"Test\",\n  \"lastName\": \"User\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Auth - login (demo customer Lina)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// save the JWT so the other requests can use it",
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('accessToken', pm.response.json().accessToken); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"lina.haddad@example.com\",\n  \"password\": \"Demo@2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Me (needs login)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/me",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
             ]
           }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": "{{baseUrl}}/api/auth/register",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"email\": \"test.user@example.com\",\n  \"password\": \"Secret123\",\n  \"firstName\": \"Test\",\n  \"lastName\": \"User\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        }
-      }
-    },
-    {
-      "name": "Auth - login (demo customer Lina)",
-      "event": [
+        },
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "// save the JWT so the other requests can use it",
-              "if (pm.response.code < 300) { pm.collectionVariables.set('accessToken', pm.response.json().accessToken); }"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": "{{baseUrl}}/api/auth/login",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"email\": \"lina.haddad@example.com\",\n  \"password\": \"Demo@2026\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
+          "name": "Me - update profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Lina\",\n  \"lastName\": \"Haddad\",\n  \"phone\": \"+961 70 000 001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
-        }
-      }
-    },
-    {
-      "name": "Me (needs login)",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/me",
-        "header": [
-          {
-            "key": "Authorization",
-            "value": "Bearer {{accessToken}}"
-          }
-        ]
-      }
-    },
-    {
-      "name": "Me - update profile",
-      "request": {
-        "method": "PUT",
-        "header": [
-          {
-            "key": "Authorization",
-            "value": "Bearer {{accessToken}}"
-          },
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": "{{baseUrl}}/api/me",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"firstName\": \"Lina\",\n  \"lastName\": \"Haddad\",\n  \"phone\": \"+961 70 000 001\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        }
-      }
-    },
-    {
-      "name": "Me - points history",
-      "request": {
-        "method": "GET",
-        "header": [
-          {
-            "key": "Authorization",
-            "value": "Bearer {{accessToken}}"
-          }
-        ],
-        "url": "{{baseUrl}}/api/me/points"
-      }
-    },
-    {
-      "name": "Me - warranties (active first)",
-      "request": {
-        "method": "GET",
-        "header": [
-          {
-            "key": "Authorization",
-            "value": "Bearer {{accessToken}}"
-          }
-        ],
-        "url": "{{baseUrl}}/api/me/warranties"
-      }
-    },
-    {
-      "name": "Me - change password (logs out other devices)",
-      "request": {
-        "method": "PUT",
-        "header": [
-          {
-            "key": "Authorization",
-            "value": "Bearer {{accessToken}}"
-          },
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": "{{baseUrl}}/api/me/password",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"currentPassword\": \"Demo@2026\",\n  \"newPassword\": \"NewDemo2026\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        }
-      }
-    },
-    {
-      "name": "Auth - refresh (uses the cookie)",
-      "event": [
+        },
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "// save the JWT so the other requests can use it",
-              "if (pm.response.code < 300) { pm.collectionVariables.set('accessToken', pm.response.json().accessToken); }"
-            ]
+          "name": "Me - points history",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/me/points"
           }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "url": "{{baseUrl}}/api/auth/refresh"
-      }
-    },
-    {
-      "name": "Auth - logout",
-      "request": {
-        "method": "POST",
-        "url": "{{baseUrl}}/api/auth/logout"
-      }
-    },
-    {
-      "name": "Error - wrong password (401; 5x locks the account: 423)",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": "{{baseUrl}}/api/auth/login",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"email\": \"omar.khalil@example.com\",\n  \"password\": \"wrong-password1\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        }
-      }
-    },
-    {
-      "name": "Error - weak password on register (400)",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": "{{baseUrl}}/api/auth/register",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"email\": \"weak@example.com\",\n  \"password\": \"abcdefgh\",\n  \"firstName\": \"W\",\n  \"lastName\": \"P\"\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        }
-      }
-    },
-    {
-      "name": "Error - me without token (401)",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/me"
-      }
-    },
-    {
-      "name": "Categories",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/categories"
-      }
-    },
-    {
-      "name": "Products - first page (newest)",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/products"
-      }
-    },
-    {
-      "name": "Products - search 'rtx' under $700, cheapest first",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/products?search=rtx&maxPrice=700&sort=PRICE_ASC"
-      }
-    },
-    {
-      "name": "Products - graphics cards by performance",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/products?category=graphics-cards&sort=PERFORMANCE&size=10"
-      }
-    },
-    {
-      "name": "Products - AMD CPUs in stock",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/products?type=CPU&brand=AMD&inStock=true"
-      }
-    },
-    {
-      "name": "Brands in a category",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/products/brands?category=cases"
-      }
-    },
-    {
-      "name": "Product detail (id 1, a CPU with specs)",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/products/1"
-      }
-    },
-    {
-      "name": "Error - unknown product (404)",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/products/99999"
-      }
-    },
-    {
-      "name": "Error - bad sort value (400)",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/products?sort=CHEAPEST"
-      }
-    },
-    {
-      "name": "Orders - checkout (needs login)",
-      "event": [
+        },
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "// remember the new order id for the next requests",
-              "if (pm.response.code === 201) { pm.collectionVariables.set('orderId', pm.response.json().id); }"
-            ]
+          "name": "Me - warranties (active first)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/me/warranties"
+          }
+        },
+        {
+          "name": "Me - change password (logs out other devices)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/me/password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"Demo@2026\",\n  \"newPassword\": \"NewDemo2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Auth - refresh (uses the cookie)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// save the JWT so the other requests can use it",
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('accessToken', pm.response.json().accessToken); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/refresh"
+          }
+        },
+        {
+          "name": "Auth - logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/logout"
+          }
+        },
+        {
+          "name": "Auth - forgot password (always 204)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/forgot-password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"lina.haddad@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Auth - reset password (token from the email or the backend log)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/reset-password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"paste-the-token-from-the-link\",\n  \"newPassword\": \"Demo@2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Error - wrong password (401; 5x locks the account: 423)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"omar.khalil@example.com\",\n  \"password\": \"wrong-password1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Error - weak password on register (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"weak@example.com\",\n  \"password\": \"abcdefgh\",\n  \"firstName\": \"W\",\n  \"lastName\": \"P\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Error - me without token (401)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/me"
           }
         }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Authorization",
-            "value": "Bearer {{accessToken}}"
-          },
-          {
-            "key": "Content-Type",
-            "value": "application/json"
+      ]
+    },
+    {
+      "name": "Catalog",
+      "description": "",
+      "item": [
+        {
+          "name": "Categories",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/categories"
           }
-        ],
-        "url": "{{baseUrl}}/api/orders",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"items\": [\n    {\n      \"productId\": 1,\n      \"quantity\": 1\n    },\n    {\n      \"productId\": 30,\n      \"quantity\": 2\n    }\n  ],\n  \"shipping\": {\n    \"fullName\": \"Lina Haddad\",\n    \"address\": \"12 Hamra Street\",\n    \"city\": \"Beirut\",\n    \"phone\": \"+961 70 000 001\"\n  }\n}",
-          "options": {
-            "raw": {
-              "language": "json"
+        },
+        {
+          "name": "Products - first page (newest)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products"
+          }
+        },
+        {
+          "name": "Products - search 'rtx' under $700, cheapest first",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products?search=rtx&maxPrice=700&sort=PRICE_ASC"
+          }
+        },
+        {
+          "name": "Products - graphics cards by performance",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products?category=graphics-cards&sort=PERFORMANCE&size=10"
+          }
+        },
+        {
+          "name": "Products - AMD CPUs in stock",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products?type=CPU&brand=AMD&inStock=true"
+          }
+        },
+        {
+          "name": "Brands in a category",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/brands?category=cases"
+          }
+        },
+        {
+          "name": "Product detail (id 1, a CPU with specs)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/1"
+          }
+        },
+        {
+          "name": "Error - unknown product (404)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/99999"
+          }
+        },
+        {
+          "name": "Error - bad sort value (400)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products?sort=CHEAPEST"
+          }
+        },
+        {
+          "name": "Models - shared ForgeAI builds",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/models"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// remember the newest shared build for the next request",
+                  "if (pm.response.code === 200 && pm.response.json().content.length) { pm.collectionVariables.set('modelId', pm.response.json().content[0].id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Models - detail (saves its parts for ForgeAI check/optimize)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/models/{{modelId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const items = pm.response.json().items.map(l => ({ productId: l.productId, quantity: l.quantity }));",
+                  "  pm.collectionVariables.set('buildItems', JSON.stringify(items));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Orders",
+      "description": "Needs a customer login. Checkout uses the test card 4242 4242 4242 4242.",
+      "item": [
+        {
+          "name": "Orders - checkout (needs login)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// remember the new order id for the next requests",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set('orderId', pm.response.json().id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"productId\": 1,\n      \"quantity\": 1\n    },\n    {\n      \"productId\": 30,\n      \"quantity\": 2\n    }\n  ],\n  \"shipping\": {\n    \"fullName\": \"Lina Haddad\",\n    \"address\": \"12 Hamra Street\",\n    \"city\": \"Beirut\",\n    \"phone\": \"+961 70 000 001\"\n  },\n  \"payment\": {\n    \"cardNumber\": \"4242 4242 4242 4242\",\n    \"expiry\": \"12/30\",\n    \"cvc\": \"123\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Orders - my order history",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/orders"
+          }
+        },
+        {
+          "name": "Orders - one order with warranties",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/orders/{{orderId}}"
+          }
+        },
+        {
+          "name": "Orders - cancel (only while PLACED)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/orders/{{orderId}}/cancel"
+          }
+        },
+        {
+          "name": "Error - checkout more than in stock (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"productId\": 7,\n      \"quantity\": 1\n    }\n  ],\n  \"shipping\": {\n    \"fullName\": \"Lina Haddad\",\n    \"address\": \"12 Hamra Street\",\n    \"city\": \"Beirut\",\n    \"phone\": \"+961 70 000 001\"\n  },\n  \"payment\": {\n    \"cardNumber\": \"4242 4242 4242 4242\",\n    \"expiry\": \"12/30\",\n    \"cvc\": \"123\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Error - bad card number (400 on payment.cardNumber)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"productId\": 30,\n      \"quantity\": 1\n    }\n  ],\n  \"shipping\": {\n    \"fullName\": \"Lina Haddad\",\n    \"address\": \"12 Hamra Street\",\n    \"city\": \"Beirut\",\n    \"phone\": \"+961 70 000 001\"\n  },\n  \"payment\": {\n    \"cardNumber\": \"4242 4242 4242 4241\",\n    \"expiry\": \"12/30\",\n    \"cvc\": \"123\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         }
-      }
+      ]
     },
     {
-      "name": "Orders - my order history",
-      "request": {
-        "method": "GET",
-        "header": [
-          {
-            "key": "Authorization",
-            "value": "Bearer {{accessToken}}"
+      "name": "ForgeAI",
+      "description": "check and optimize are open to guests; run 'Models - detail' first for buildItems.",
+      "item": [
+        {
+          "name": "Check - a shared build (compatible + complete)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/forge/check",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": {{buildItems}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
-        ],
-        "url": "{{baseUrl}}/api/orders"
-      }
-    },
-    {
-      "name": "Orders - one order with warranties",
-      "request": {
-        "method": "GET",
-        "header": [
-          {
-            "key": "Authorization",
-            "value": "Bearer {{accessToken}}"
+        },
+        {
+          "name": "Check - empty build (lists missing parts)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/forge/check",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
-        ],
-        "url": "{{baseUrl}}/api/orders/{{orderId}}"
-      }
-    },
-    {
-      "name": "Orders - cancel (only while PLACED)",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Authorization",
-            "value": "Bearer {{accessToken}}"
+        },
+        {
+          "name": "Optimize - cheaper swaps for gaming",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/forge/optimize",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": {{buildItems}},\n  \"useCase\": \"GAMING\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
-        ],
-        "url": "{{baseUrl}}/api/orders/{{orderId}}/cancel"
-      }
-    },
-    {
-      "name": "Error - checkout more than in stock (409)",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Authorization",
-            "value": "Bearer {{accessToken}}"
-          },
-          {
-            "key": "Content-Type",
-            "value": "application/json"
+        },
+        {
+          "name": "Quota - ForgeAI requests left this hour",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/forge/quota"
           }
-        ],
-        "url": "{{baseUrl}}/api/orders",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"items\": [\n    {\n      \"productId\": 7,\n      \"quantity\": 1\n    }\n  ],\n  \"shipping\": {\n    \"fullName\": \"Lina Haddad\",\n    \"address\": \"12 Hamra Street\",\n    \"city\": \"Beirut\",\n    \"phone\": \"+961 70 000 001\"\n  }\n}",
-          "options": {
-            "raw": {
-              "language": "json"
+        },
+        {
+          "name": "Recommend - $1500 gaming (10-80 s, uses Gemini)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/forge/recommend",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"budget\": 1500,\n  \"useCase\": \"GAMING\",\n  \"preferences\": \"quiet, white case if possible\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Advise - trade-offs for a build (uses Gemini)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/forge/advise",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": {{buildItems}},\n  \"useCase\": \"GAMING\",\n  \"budget\": 1800\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         }
-      }
+      ]
+    },
+    {
+      "name": "Saved builds",
+      "description": "Needs a customer login.",
+      "item": [
+        {
+          "name": "Builds - save (shared anonymously)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/builds",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"My gaming PC\",\n  \"useCase\": \"GAMING\",\n  \"items\": {{buildItems}},\n  \"visibility\": \"ANONYMOUS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) { pm.collectionVariables.set('buildId', pm.response.json().id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Builds - my builds",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/builds"
+          }
+        },
+        {
+          "name": "Builds - one build with a fresh report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/builds/{{buildId}}"
+          }
+        },
+        {
+          "name": "Builds - update (make private)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/builds/{{buildId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"My gaming PC (private)\",\n  \"items\": {{buildItems}},\n  \"visibility\": \"PRIVATE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Builds - delete",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/builds/{{buildId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "description": "Fill in adminEmail / adminPassword (collection variables) first.",
+      "item": [
+        {
+          "name": "Admin - login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) { pm.collectionVariables.set('adminToken', pm.response.json().accessToken); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/dashboard"
+          }
+        },
+        {
+          "name": "Orders - waiting to ship",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/orders?status=PLACED"
+          }
+        },
+        {
+          "name": "Orders - search by customer",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/orders?search=lina"
+          }
+        },
+        {
+          "name": "Orders - one order",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/orders/{{orderId}}"
+          }
+        },
+        {
+          "name": "Orders - mark shipped",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/orders/{{orderId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"SHIPPED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Customers - search",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/customers?search=haddad"
+          }
+        },
+        {
+          "name": "Customers - add 50 points (id from the search)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/customers/1/points",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 50\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Products - hidden ones",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/products?active=false"
+          }
+        },
+        {
+          "name": "Products - restock +5",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/products/30/stock",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Products - hide",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/products/30/active",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Products - show again",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/products/30/active",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Staff - list",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/staff"
+          }
+        },
+        {
+          "name": "Staff - create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/staff",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"staff.demo@example.com\",\n  \"password\": \"Staff@2026\",\n  \"firstName\": \"Sam\",\n  \"lastName\": \"Staff\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Staff",
+      "description": "What a staff account may and may not do.",
+      "item": [
+        {
+          "name": "Staff - login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"staff.demo@example.com\",\n  \"password\": \"Staff@2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) { pm.collectionVariables.set('staffToken', pm.response.json().accessToken); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dashboard without money (sales null)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staffToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/dashboard"
+          }
+        },
+        {
+          "name": "Error - cancel an order (403)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staffToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/orders/{{orderId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CANCELLED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Error - checkout (403: store accounts don't shop)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staffToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"productId\": 30,\n      \"quantity\": 1\n    }\n  ],\n  \"shipping\": {\n    \"fullName\": \"Sam Staff\",\n    \"address\": \"1 Store Street\",\n    \"city\": \"Beirut\",\n    \"phone\": \"+961 70 000 002\"\n  },\n  \"payment\": {\n    \"cardNumber\": \"4242 4242 4242 4242\",\n    \"expiry\": \"12/30\",\n    \"cvc\": \"123\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
     }
   ]
 }

@@ -577,3 +577,10 @@ Its main feature is **ForgeAI**, a PC-building engine.
   failed retry after an answer still counts. `tools/smoke/demo-orders.mjs` (shared `api-session.mjs`): the demo customers
   place ~15 orders through the API and the admin ships/delivers 2/3 of them, so the dashboard has today's sales on demo day
   (kept, not cleaned up). Run steps in `docs/demo-accounts.md` ("Before the demo"). Tests: backend 449.
+- 2026-12-08: documentation complete (user: "do every documentation necessary"). New: `README.md` (features, stack, setup, tests,
+  docs index), `.env.example` (every env var, no values), `docs/forgeai.md` (rules, optimizer, AI flow + fallbacks), `docs/api.md`
+  (every endpoint, access, errors). Updated: `docs/erd.md` (V6-V11 tables/columns, enum values), `docs/security.md` (staff, disabled
+  accounts, password reset, full access table, card/Gemini/secret handling), `docs/data-sources.md` (V8 desktops, photos), Postman
+  collection (folders, 61 requests, checkout got `payment`; admin login uses empty `adminEmail`/`adminPassword` variables),
+  `api-tests.http` (dashboard, order search, restock, quota, staff).
+  Keep docs in step: new endpoint -> docs/api.md + Postman; new migration -> docs/erd.md table.
