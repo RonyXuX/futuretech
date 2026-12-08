@@ -439,6 +439,12 @@ Its main feature is **ForgeAI**, a PC-building engine.
   - Decided 2026-12-08 (user): the wishes box works like a chat: Enter sends, Shift+Enter = new line (Enter that confirms
     an input-method word is ignored); the box empties once sent and gets the text back if the request fails.
     Enter while waiting or as a guest sends nothing.
+  - Decided 2026-12-08 (user): show the requests LEFT instead of "10 per hour". `GET /api/forge/quota` (logged-in) ->
+    `{limit, remaining, resetsInSeconds}` from `RecommendationLimiter.quota` (uses no request; refused 429 tries count,
+    remaining never below 0). Frontend `core/api/ai-quota.service` (`refresh()` on open/login and after each AI call;
+    at 0 it asks again when the hour ends). /forge: "7 of 10 ForgeAI requests left this hour." / "No ForgeAI requests
+    left this hour. New ones in N min." + Forge my PC off. Builder: same line, Ask ForgeAI off (Optimize still works).
+    Tests: backend 412, frontend 218.
 - 2026-12-08: frontend review F0-F6 (user asked: fix, clean, optimize).
   - Fixed: the open saved build (`BuildDraftService.opened`) now has an `ownerId`; another account on the same browser
     (or a guest) gets a new build instead of "Editing <someone else's build>" + 404 on save.

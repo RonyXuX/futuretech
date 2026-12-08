@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -9,6 +9,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { filter, finalize, interval, Observable, of, Subscription } from 'rxjs';
+import { AiQuotaService, quotaText } from '../../core/api/ai-quota.service';
 import { ForgeService } from '../../core/api/forge.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { AddToCartService } from '../../core/cart/add-to-cart.service';
@@ -72,7 +73,13 @@ export class RecommendComponent {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly last = inject(LastRecommendation);
+  private readonly aiQuota = inject(AiQuotaService);
   readonly auth = inject(AuthService);
+
+  /** Requests left this hour (shared with the builder's "Ask ForgeAI"); null = not known. */
+  readonly quota = this.aiQuota.current;
+  readonly quotaText = quotaText;
+  readonly usedUp = computed(() => this.quota()?.remaining === 0);
 
   readonly useCases = USE_CASES;
   readonly maxWishes = MAX_WISHES;
@@ -95,6 +102,12 @@ export class RecommendComponent {
   private clock?: Subscription;
 
   constructor() {
+    // on opening the page, and again right after logging in
+    effect(() => {
+      if (this.auth.isLoggedIn()) {
+        untracked(() => this.aiQuota.refresh());
+      }
+    });
     if (this.last.ownerId !== this.auth.user()?.id) {
       this.last.asked = null;
       this.last.shown.set(null);
@@ -122,8 +135,8 @@ export class RecommendComponent {
   }
 
   ask(): void {
-    if (this.busy()) {
-      return;   // Enter while ForgeAI is still working must not send a second request
+    if (this.busy() || this.usedUp()) {
+      return;   // Enter while ForgeAI is still working (or with no requests left) sends nothing
     }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -143,6 +156,7 @@ export class RecommendComponent {
       finalize(() => {
         this.busy.set(false);
         this.clock?.unsubscribe();
+        this.aiQuota.refresh();   // one fewer left (also after a 429 or a failed answer: the try still counted)
       }),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({

@@ -28,7 +28,8 @@
       Optimize
     </button>
     @if (auth.isLoggedIn()) {
-      <button mat-flat-button type="button" [disabled]="hasErrors() || busy() !== null" (click)="advise()">
+      <button mat-flat-button type="button" [disabled]="hasErrors() || busy() !== null || quota()?.remaining === 0"
+              (click)="advise()">
         @if (busy() === 'advise') { <mat-spinner diameter="18"></mat-spinner> } @else { <mat-icon>auto_awesome</mat-icon> }
         Ask ForgeAI
       </button>
@@ -42,7 +43,10 @@
     <p class="hint">Fix the problems in the build first.</p>
   }
   <p class="hint small">Optimize is instant and free. Ask ForgeAI sends your parts, use case and budget to Google Gemini
-    (never your name or any personal details) and can take up to a minute; 10 requests per hour.</p>
+    (never your name or any personal details) and can take up to a minute.</p>
+  @if (auth.isLoggedIn() && quota(); as q) {
+    <p class="hint small quota" [class.none]="q.remaining === 0" role="status">{{ quotaText(q) }}</p>
+  }
 
   @if (busy() === 'advise') {
     <p class="thinking" role="status"><mat-icon>hourglass_top</mat-icon> ForgeAI is studying your build. This can take up to a minute…</p>

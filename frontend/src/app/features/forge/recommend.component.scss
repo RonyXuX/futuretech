@@ -176,6 +176,10 @@
   font-size: 0.82rem;
 }
 
+.quota.none {
+  color: var(--ft-accent);
+}
+
 .error {
   color: var(--ft-error-text);
   font-size: 0.82rem;

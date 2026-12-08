@@ -75,6 +75,10 @@
   }
 }
 
+.quota.none {
+  color: var(--ft-accent);
+}
+
 .thinking,
 .done {
   display: flex;

@@ -37,6 +37,7 @@ import com.futuretech.entity.enums.ProductType;
 import com.futuretech.exception.ForgeAiException;
 import com.futuretech.service.BudgetOptimizerService;
 import com.futuretech.service.CompatibilityService;
+import com.futuretech.service.RecommendationLimiter;
 import com.futuretech.service.RecommendationService;
 import com.futuretech.service.TradeOffService;
 import com.futuretech.support.TestSecurity;
@@ -60,6 +61,9 @@ class ForgeRecommendControllerTest {
 
     @MockitoBean
     private TradeOffService tradeOffService;
+
+    @MockitoBean
+    private RecommendationLimiter limiter;
 
     @MockitoBean
     private CompatibilityService compatibilityService;

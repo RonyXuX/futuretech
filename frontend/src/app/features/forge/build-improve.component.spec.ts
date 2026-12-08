@@ -115,4 +115,13 @@ describe('BuildImproveComponent (Optimize and Ask ForgeAI)', () => {
     expect(button('Optimize').disabled).toBe(true);
     expect(page().textContent).toContain('Fix the problems in the build first.');
   });
+
+  it('shows the ForgeAI requests left; with none left, Ask ForgeAI is off but Optimize still works', () => {
+    backend.expectOne('/api/forge/quota').flush({ limit: 10, remaining: 0, resetsInSeconds: 600 });
+    fixture.detectChanges();
+
+    expect(page().querySelector('.quota')?.textContent).toContain('New ones in 10 min');
+    expect(button('Ask ForgeAI').disabled).toBe(true);
+    expect(button('Optimize').disabled).toBe(false);
+  });
 });

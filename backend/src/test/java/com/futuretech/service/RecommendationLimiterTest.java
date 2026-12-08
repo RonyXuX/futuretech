@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
 import com.futuretech.config.ForgeAiProperties;
+import com.futuretech.dto.forge.AiQuota;
 import com.futuretech.exception.ForgeAiException;
 import com.futuretech.support.MutableClock;
 
@@ -57,5 +58,37 @@ class RecommendationLimiterTest {
             limiter.checkAllowed(5L);
         }
         assertThatCode(() -> limiter.checkAllowed(6L)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void quota_noRequestsYet_isTheFullLimit_withNoResetTime() {
+        assertThat(limiter.quota(5L)).isEqualTo(new AiQuota(10, 10, null));
+    }
+
+    @Test
+    void quota_countsDown_andSaysWhenTheHourEnds_withoutUsingARequest() {
+        limiter.checkAllowed(5L);
+        limiter.checkAllowed(5L);
+        limiter.checkAllowed(5L);
+        clock.advance(Duration.ofMinutes(15));
+
+        assertThat(limiter.quota(5L)).isEqualTo(new AiQuota(10, 7, 45L * 60));
+        assertThat(limiter.quota(5L).remaining()).isEqualTo(7);   // asking twice uses nothing
+        assertThat(limiter.quota(6L).remaining()).isEqualTo(10);
+    }
+
+    @Test
+    void quota_neverBelowZero_afterRefusedTries_andFullAgainAfterTheHour() {
+        for (int i = 0; i < 12; i++) {
+            try {
+                limiter.checkAllowed(5L);
+            } catch (ForgeAiException refused) {
+                // the 11th and 12th are refused (429) but still counted
+            }
+        }
+        assertThat(limiter.quota(5L).remaining()).isZero();
+
+        clock.advance(Duration.ofHours(1));
+        assertThat(limiter.quota(5L)).isEqualTo(new AiQuota(10, 10, null));
     }
 }

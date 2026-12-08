@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -28,6 +29,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.futuretech.config.SecurityConfig;
 import com.futuretech.dto.forge.AdviceResponse;
+import com.futuretech.dto.forge.AiQuota;
 import com.futuretech.dto.forge.BuildCheckRequest;
 import com.futuretech.dto.forge.CompatibilityReport;
 import com.futuretech.dto.forge.OptimizeRequest;
@@ -42,6 +44,7 @@ import com.futuretech.forge.Issue;
 import com.futuretech.forge.ai.UseCase;
 import com.futuretech.service.BudgetOptimizerService;
 import com.futuretech.service.CompatibilityService;
+import com.futuretech.service.RecommendationLimiter;
 import com.futuretech.service.RecommendationService;
 import com.futuretech.service.TradeOffService;
 import com.futuretech.support.TestSecurity;
@@ -65,6 +68,9 @@ class ForgeControllerTest {
 
     @MockitoBean
     private TradeOffService tradeOffService;
+
+    @MockitoBean
+    private RecommendationLimiter limiter;
 
     @Test
     void guestsCanCheck_withoutAToken() throws Exception {
@@ -209,6 +215,23 @@ class ForgeControllerTest {
                         .content("{\"items\": [], \"budget\": -5}"))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(tradeOffService);
+    }
+
+    @Test
+    void quota_givesTheLoggedInUsersRequestsLeft() throws Exception {
+        when(limiter.quota(5L)).thenReturn(new AiQuota(10, 7, 2700L));
+
+        mockMvc.perform(get("/api/forge/quota").with(jwt().jwt(j -> j.subject("5"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.limit").value(10))
+                .andExpect(jsonPath("$.remaining").value(7))
+                .andExpect(jsonPath("$.resetsInSeconds").value(2700));
+    }
+
+    @Test
+    void quota_needsALogin() throws Exception {
+        mockMvc.perform(get("/api/forge/quota")).andExpect(status().isUnauthorized());
+        verifyNoInteractions(limiter);
     }
 
     @Test

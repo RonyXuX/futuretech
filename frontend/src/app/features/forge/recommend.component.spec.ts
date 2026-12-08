@@ -249,4 +249,45 @@ describe('RecommendComponent (/forge, ask ForgeAI for a build)', () => {
     pressEnter();
     backend.expectNone('/api/forge/recommend');
   });
+
+  function quota(remaining: number, resetsInSeconds: number | null = 1800): void {
+    backend.expectOne('/api/forge/quota').flush({ limit: 10, remaining, resetsInSeconds });
+    fixture.detectChanges();
+  }
+
+  it('shows how many ForgeAI requests are left, and counts again after each request', () => {
+    quota(7);
+    expect(page().querySelector('.quota')?.textContent).toContain('7 of 10 ForgeAI requests left this hour.');
+
+    askFor(1500);
+    backend.expectOne('/api/forge/recommend').flush(answer());
+    quota(6);
+    expect(page().querySelector('.quota')?.textContent).toContain('6 of 10');
+  });
+
+  it('none left: says when new ones come, and Forge my PC (and Enter) send nothing', () => {
+    quota(0, 1500);
+
+    expect(page().querySelector('.quota')?.textContent).toContain('No ForgeAI requests left this hour. New ones in 25 min.');
+    expect(button('Forge my PC').disabled).toBe(true);
+    fixture.componentInstance.form.setValue({ budget: 1500, useCase: 'GAMING', preferences: '' });
+    fixture.componentInstance.ask();
+    backend.expectNone('/api/forge/recommend');
+  });
+
+  it('guests: no count is asked for or shown', () => {
+    TestBed.resetTestingModule();
+    loggedIn.set(false);
+    TestBed.configureTestingModule({
+      imports: [RecommendComponent],
+      providers: [provideRouter([]), provideHttpClient(withInterceptors([errorInterceptor])), provideHttpClientTesting(),
+        { provide: AuthService, useValue: { isLoggedIn: loggedIn, user: signal(null) } }],
+    });
+    backend = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(RecommendComponent);
+    fixture.detectChanges();
+
+    backend.expectNone('/api/forge/quota');
+    expect(page().querySelector('.quota')).toBeNull();
+  });
 });

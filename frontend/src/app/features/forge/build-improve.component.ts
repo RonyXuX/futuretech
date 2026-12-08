@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router, RouterLink } from '@angular/router';
 import { finalize, Observable } from 'rxjs';
+import { AiQuotaService, quotaText } from '../../core/api/ai-quota.service';
 import { ForgeService } from '../../core/api/forge.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { isApiError } from '../../core/errors/api-error';
@@ -46,6 +47,10 @@ export class BuildImproveComponent {
   private readonly draft = inject(BuildDraftService);
   readonly auth = inject(AuthService);
   readonly router = inject(Router);
+  private readonly aiQuota = inject(AiQuotaService);
+  /** "Ask ForgeAI" shares the hourly requests with /forge */
+  readonly quota = this.aiQuota.current;
+  readonly quotaText = quotaText;
 
   /** The builder's verdict: improving a build with compatibility errors is refused (422). */
   readonly hasErrors = input(false);
@@ -62,6 +67,11 @@ export class BuildImproveComponent {
   readonly applied = signal(false);
 
   constructor() {
+    effect(() => {
+      if (this.auth.isLoggedIn()) {
+        untracked(() => this.aiQuota.refresh());
+      }
+    });
     // the build changed (a part picked or a swap applied): earlier suggestions no longer fit it
     effect(() => {
       this.draft.items();
@@ -112,7 +122,12 @@ export class BuildImproveComponent {
     this.result.set(null);
     this.error.set(null);
     this.applied.set(false);
-    call.pipe(finalize(() => this.busy.set(null))).subscribe({
+    call.pipe(finalize(() => {
+      this.busy.set(null);
+      if (kind === 'advise') {
+        this.aiQuota.refresh();
+      }
+    })).subscribe({
       next: (response) => this.result.set(toResult(response)),
       error: (error: unknown) => this.error.set(improveError(error)),
     });

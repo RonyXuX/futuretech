@@ -9,6 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Component;
 
 import com.futuretech.config.ForgeAiProperties;
+import com.futuretech.dto.forge.AiQuota;
 import com.futuretech.exception.ForgeAiException;
 
 /**
@@ -46,5 +47,18 @@ public class RecommendationLimiter {
         if (window.count() > maxPerWindow) {
             throw ForgeAiException.tooManyRequests(Duration.between(now, window.start().plus(WINDOW)));
         }
+    }
+
+    /** What is left of this hour's requests, without using one (the page shows "7 of 10 left"). */
+    public AiQuota quota(Long userId) {
+        Instant now = clock.instant();
+        Window window = windows.get(userId);
+        if (window == null || window.isOver(now)) {
+            return new AiQuota(maxPerWindow, maxPerWindow, null);
+        }
+        // count also includes refused tries (429), so it can be above the maximum
+        int remaining = Math.max(0, maxPerWindow - window.count());
+        long seconds = Duration.between(now, window.start().plus(WINDOW)).toSeconds();
+        return new AiQuota(maxPerWindow, remaining, seconds);
     }
 }

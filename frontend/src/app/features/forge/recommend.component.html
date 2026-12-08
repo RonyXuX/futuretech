@@ -52,11 +52,13 @@
 
     <div class="actions">
       @if (auth.isLoggedIn()) {
-        <button mat-flat-button type="submit" class="go" [disabled]="busy()">
+        <button mat-flat-button type="submit" class="go" [disabled]="busy() || usedUp()">
           @if (busy()) { <mat-spinner diameter="18"></mat-spinner> } @else { <mat-icon>auto_awesome</mat-icon> }
           Forge my PC
         </button>
-        <span class="muted small">Up to 10 requests per hour.</span>
+        @if (quota(); as q) {
+          <span class="muted small quota" [class.none]="q.remaining === 0" role="status">{{ quotaText(q) }}</span>
+        }
       } @else {
         <a mat-flat-button class="go" routerLink="/login" [queryParams]="{ returnUrl: '/forge' }">
           <mat-icon>login</mat-icon> Log in to ask ForgeAI

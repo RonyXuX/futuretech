@@ -131,3 +131,11 @@ export interface RecommendationResponse {
   withinBudget: boolean;
   message: string | null;
 }
+
+/** GET /api/forge/quota: ForgeAI requests left this hour (/recommend and /advise share them). */
+export interface AiQuota {
+  limit: number;
+  remaining: number;
+  /** when the counting hour ends; null when no request was made in it yet */
+  resetsInSeconds: number | null;
+}
