@@ -6,7 +6,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { errorInterceptor } from '../../core/errors/error.interceptor';
-import { AdminOrder, AdminOrderSummary } from '../../core/models/admin';
+import { AdminDashboard, AdminOrder, AdminOrderSummary } from '../../core/models/admin';
 import { PageResponse } from '../../core/models/page';
 import { AdminOrderDetailComponent } from './admin-order-detail.component';
 import { AdminOrdersComponent } from './admin-orders.component';
@@ -45,21 +45,28 @@ function text(fixture: ComponentFixture<unknown>): string {
 }
 
 describe('AdminOverviewComponent (/admin)', () => {
-  it('shows the three counts from one-row pages, and "orders to ship" opens the placed orders', () => {
+  const DASHBOARD: AdminDashboard = {
+    ordersToShip: 2, hiddenProducts: 5, customers: 4,
+    today: { orders: 1, revenue: 99.99 }, last7Days: { orders: 3, revenue: 1200 }, last30Days: { orders: 9, revenue: 5000.5 },
+    topProducts: [{ productId: 7, name: 'RTX 4070', unitsSold: 3, revenue: 1800 }],
+    lowStock: [{ productId: 9, sku: 'FT-PSU-001', name: 'Corsair RM750e', stockQuantity: 0 }],
+    recentOrders: [row(41, 'PLACED')],
+  };
+
+  it('shows the counts, sales, best sellers, low stock and latest orders, each linking to its page', () => {
     const { fixture, backend } = setUp(AdminOverviewComponent);
     fixture.detectChanges();
-
-    backend.expectOne((r) => r.url === '/api/admin/orders' && r.params.get('status') === 'PLACED'
-      && r.params.get('size') === '1').flush(pageOf([], 4));
-    backend.expectOne((r) => r.url === '/api/admin/products' && r.params.get('active') === 'false').flush(pageOf([], 5));
-    backend.expectOne('/api/admin/customers?size=1').flush(pageOf([], 12));
+    backend.expectOne('/api/admin/dashboard').flush(DASHBOARD);
     fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
 
-    const numbers = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.number'))
-      .map((n) => n.textContent!.trim());
-    expect(numbers).toEqual(['4', '5', '12']);
-    expect((fixture.nativeElement as HTMLElement).querySelector('a.card')?.getAttribute('href'))
-      .toBe('/admin/orders?status=PLACED');
+    const numbers = Array.from(page.querySelectorAll('.number')).map((n) => n.textContent!.trim());
+    expect(numbers).toEqual(['2', '1', '4', '5']);
+    expect(page.querySelector('a.card')?.getAttribute('href')).toBe('/admin/orders?status=PLACED');
+    expect(page.querySelector('.sales')?.textContent).toContain('$5,000.50');
+    expect(page.querySelector('a[href="/admin/products/7"]')?.textContent).toContain('RTX 4070');
+    expect(page.textContent).toContain('Sold out');
+    expect(page.querySelector('a[href="/admin/orders/41"]')).not.toBeNull();
   });
 });
 

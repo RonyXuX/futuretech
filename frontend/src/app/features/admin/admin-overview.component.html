@@ -1,0 +1,104 @@
+@let s = state();
+@switch (s.status) {
+  @case ('loading') { <p class="muted">Loading the dashboard…</p> }
+  @case ('error') { <p class="error" role="alert">{{ s.message }}</p> }
+  @case ('ready') {
+    @let d = s.value;
+    <section class="cards" aria-label="Needs attention">
+      <a class="card" [class.alert]="d.ordersToShip > 0" routerLink="/admin/orders" [queryParams]="{ status: 'PLACED' }">
+        <mat-icon>local_shipping</mat-icon>
+        <span class="number">{{ d.ordersToShip }}</span>
+        <span class="label">Orders to ship</span>
+        <span class="hint">{{ d.ordersToShip > 0 ? 'Placed and waiting for you' : 'All shipped' }}</span>
+      </a>
+      <button type="button" class="card" [class.alert]="d.lowStock.length > 0" (click)="lowStockList.scrollIntoView({ behavior: 'smooth' })">
+        <mat-icon>inventory</mat-icon>
+        <span class="number">{{ d.lowStock.length }}</span>
+        <span class="label">Low on stock</span>
+        <span class="hint">5 or fewer left</span>
+      </button>
+      <a class="card" routerLink="/admin/customers">
+        <mat-icon>group</mat-icon>
+        <span class="number">{{ d.customers }}</span>
+        <span class="label">Customers</span>
+        <span class="hint">Customer accounts</span>
+      </a>
+      <a class="card" routerLink="/admin/products" [queryParams]="{ active: false }">
+        <mat-icon>visibility_off</mat-icon>
+        <span class="number">{{ d.hiddenProducts }}</span>
+        <span class="label">Hidden products</span>
+        <span class="hint">Not shown in the shop</span>
+      </a>
+    </section>
+
+    <section class="block sales" aria-labelledby="sales-title">
+      <h3 id="sales-title">Sales <span class="muted">(cancelled orders not counted)</span></h3>
+      <div class="periods">
+        @for (p of [{ label: 'Today', v: d.today }, { label: 'Last 7 days', v: d.last7Days }, { label: 'Last 30 days', v: d.last30Days }]; track p.label) {
+          <div class="period">
+            <span class="muted">{{ p.label }}</span>
+            <strong>{{ p.v.revenue | currency }}</strong>
+            <span class="muted">{{ p.v.orders }} {{ p.v.orders === 1 ? 'order' : 'orders' }}</span>
+          </div>
+        }
+      </div>
+    </section>
+
+    <div class="columns">
+      <section class="block" aria-labelledby="top-title">
+        <h3 id="top-title">Best sellers <span class="muted">(last 30 days)</span></h3>
+        @if (d.topProducts.length === 0) {
+          <p class="muted">Nothing sold in the last 30 days.</p>
+        } @else {
+          <ol class="rows">
+            @for (t of d.topProducts; track t.productId) {
+              <li>
+                <a [routerLink]="['/admin/products', t.productId]">{{ t.name }}</a>
+                <span class="muted">{{ t.unitsSold }} sold</span>
+                <strong>{{ t.revenue | currency }}</strong>
+              </li>
+            }
+          </ol>
+        }
+      </section>
+
+      <section class="block" #lowStockList aria-labelledby="low-title">
+        <h3 id="low-title">Low on stock</h3>
+        @if (d.lowStock.length === 0) {
+          <p class="muted">Every visible product has more than 5 in stock.</p>
+        } @else {
+          <ul class="rows">
+            @for (p of d.lowStock; track p.productId) {
+              <li>
+                <a [routerLink]="['/admin/products', p.productId]">{{ p.name }}</a>
+                <span class="muted">{{ p.sku }}</span>
+                <strong class="stock" [class.out]="p.stockQuantity === 0">
+                  {{ p.stockQuantity === 0 ? 'Sold out' : p.stockQuantity + ' left' }}
+                </strong>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+
+    <section class="block" aria-labelledby="recent-title">
+      <h3 id="recent-title">Latest orders</h3>
+      @if (d.recentOrders.length === 0) {
+        <p class="muted">No orders yet.</p>
+      } @else {
+        <ul class="rows">
+          @for (r of d.recentOrders; track r.order.id) {
+            <li>
+              <a [routerLink]="['/admin/orders', r.order.id]">Order #{{ r.order.id }}</a>
+              <span class="muted">{{ r.customer.firstName }} {{ r.customer.lastName }} · {{ r.order.createdAt | date: 'medium' }}</span>
+              <span class="status" [attr.data-status]="r.order.status">{{ statusText[r.order.status] }}</span>
+              <strong>{{ r.order.totalAmount | currency }}</strong>
+            </li>
+          }
+        </ul>
+        <a class="more" routerLink="/admin/orders">All orders →</a>
+      }
+    </section>
+  }
+}

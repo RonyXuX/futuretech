@@ -50,3 +50,24 @@ export interface AdminCustomer extends AdminCustomerSummary {
 
 /** The backend's limits; they only catch typos like an extra zero. */
 export const MAX_POINTS_ADJUSTMENT = 100_000;
+
+/** GET /api/admin/dashboard. Sales and best sellers leave cancelled orders out. */
+export interface AdminDashboard {
+  ordersToShip: number;
+  hiddenProducts: number;
+  customers: number;
+  today: Sales;
+  last7Days: Sales;
+  last30Days: Sales;
+  /** last 30 days, most pieces sold first (max 5) */
+  topProducts: { productId: number; name: string; unitsSold: number; revenue: number }[];
+  /** visible products with 5 or fewer left, fewest first (max 10) */
+  lowStock: { productId: number; sku: string; name: string; stockQuantity: number }[];
+  /** newest 5 */
+  recentOrders: AdminOrderSummary[];
+}
+
+export interface Sales {
+  orders: number;
+  revenue: number;
+}

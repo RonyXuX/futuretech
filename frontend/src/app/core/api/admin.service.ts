@@ -1,9 +1,9 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { Observable } from 'rxjs';
 import { showErrorsMyself } from '../errors/error.interceptor';
 import { AdminProduct, AdminProductSummary, ProductRequest } from '../models/admin-product';
-import { AdminCustomer, AdminCustomerSummary, AdminOrder, AdminOrderSummary } from '../models/admin';
+import { AdminCustomer, AdminCustomerSummary, AdminDashboard, AdminOrder, AdminOrderSummary } from '../models/admin';
 import { OrderStatus } from '../models/order';
 import { PageResponse } from '../models/page';
 
@@ -84,22 +84,8 @@ export class AdminService {
     return this.http.patch<AdminProduct>(`/api/admin/products/${id}/active`, { active }, { context: showErrorsMyself() });
   }
 
-  // The Overview counts: a one-row page of each list, read only for its totalElements (no extra endpoint needed)
-
-  countOrders(status: OrderStatus): Observable<number> {
-    return this.count('/api/admin/orders', new HttpParams().set('status', status));
-  }
-
-  countHiddenProducts(): Observable<number> {
-    return this.count('/api/admin/products', new HttpParams().set('active', false));
-  }
-
-  countCustomers(): Observable<number> {
-    return this.count('/api/admin/customers', new HttpParams());
-  }
-
-  private count(url: string, params: HttpParams): Observable<number> {
-    return this.http.get<PageResponse<unknown>>(url, { params: params.set('size', 1), context: showErrorsMyself() })
-      .pipe(map((page) => page.totalElements));
+  /** Everything on the Overview in one call. */
+  getDashboard(): Observable<AdminDashboard> {
+    return this.http.get<AdminDashboard>('/api/admin/dashboard', { context: showErrorsMyself() });
   }
 }

@@ -1,52 +1,19 @@
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { AdminService } from '../../core/api/admin.service';
+import { ORDER_STATUS_TEXT } from '../../core/models/order';
 import { loadState } from '../account/load-state';
 
-/** /admin: the numbers that need attention, each opening its list. */
+/** /admin: the store at a glance (one GET /api/admin/dashboard), each number linking to where you act on it. */
 @Component({
   selector: 'app-admin-overview',
-  imports: [RouterLink, MatIconModule],
-  template: `
-    <div class="cards">
-      @for (card of cards; track card.label) {
-        @let s = card.state();
-        <a class="card" [routerLink]="card.link" [queryParams]="card.query">
-          <mat-icon>{{ card.icon }}</mat-icon>
-          <span class="number" aria-live="polite">
-            @switch (s.status) {
-              @case ('loading') { … }
-              @case ('error') { <span class="error" [title]="s.message">–</span> }
-              @case ('ready') { {{ s.value }} }
-            }
-          </span>
-          <span class="label">{{ card.label }}</span>
-          <span class="hint">{{ card.hint }}</span>
-        </a>
-      }
-    </div>
-  `,
+  imports: [CurrencyPipe, DatePipe, RouterLink, MatIconModule],
+  templateUrl: './admin-overview.component.html',
   styleUrl: './admin-overview.component.scss',
 })
 export class AdminOverviewComponent {
-  private readonly admin = inject(AdminService);
-
-  readonly cards = [
-    {
-      label: 'Orders to ship', hint: 'Placed and waiting to be shipped', icon: 'local_shipping',
-      link: '/admin/orders', query: { status: 'PLACED' },
-      state: loadState(this.admin.countOrders('PLACED'), "Couldn't load."),
-    },
-    {
-      label: 'Hidden products', hint: 'Not shown in the shop', icon: 'visibility_off',
-      link: '/admin/products', query: { active: false },
-      state: loadState(this.admin.countHiddenProducts(), "Couldn't load."),
-    },
-    {
-      label: 'Customers', hint: 'Customer accounts', icon: 'group',
-      link: '/admin/customers', query: null,
-      state: loadState(this.admin.countCustomers(), "Couldn't load."),
-    },
-  ];
+  readonly statusText = ORDER_STATUS_TEXT;
+  readonly state = loadState(inject(AdminService).getDashboard(), "Couldn't load the dashboard.");
 }

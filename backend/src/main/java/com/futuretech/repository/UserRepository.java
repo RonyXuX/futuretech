@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.futuretech.entity.User;
+import com.futuretech.entity.enums.Role;
 
 public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
 
@@ -37,4 +38,6 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     @Query("UPDATE User u SET u.pointsBalance = u.pointsBalance + :delta "
             + "WHERE u.id = :userId AND u.pointsBalance + :delta >= 0")
     int addPointsIfNotNegative(@Param("userId") Long userId, @Param("delta") int delta);
+
+    long countByRole(Role role);
 }

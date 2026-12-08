@@ -1,14 +1,25 @@
+@use './admin-shared';
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
 }
 
 .card {
   display: flex;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   flex-direction: column;
-  gap: 4px;
-  padding: 22px;
+  gap: 2px;
+  padding: 20px;
   border: 1px solid var(--ft-border);
   border-radius: 16px;
   background: var(--ft-surface);
@@ -16,17 +27,26 @@
   text-decoration: none;
   transition: border-color 0.15s;
 
-  &[href]:hover,
-  &[href]:focus-visible {
+  &:hover,
+  &:focus-visible {
     border-color: var(--ft-primary);
   }
   mat-icon {
     color: var(--ft-primary);
   }
+  // something waits for the admin: amber, like a placed order's status
+  &.alert {
+    border-color: color-mix(in srgb, var(--ft-accent) 60%, var(--ft-border));
+
+    mat-icon,
+    .number {
+      color: var(--ft-accent);
+    }
+  }
 }
 
 .number {
-  font-size: 2.2rem;
+  font-size: 2rem;
   font-weight: 800;
 }
 
@@ -39,6 +59,99 @@
   font-size: 0.85rem;
 }
 
-.error {
-  color: var(--ft-error-text);
+.block h3 .muted {
+  font-weight: 400;
+}
+
+.periods {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.period {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  strong {
+    font-size: 1.5rem;
+    color: var(--ft-primary);
+  }
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--ft-border);
+
+    > a {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--ft-text);
+      font-weight: 600;
+      text-decoration: none;
+
+      &:hover {
+        color: var(--ft-primary);
+      }
+    }
+    > strong {
+      white-space: nowrap;
+    }
+  }
+}
+
+ol.rows {
+  counter-reset: rank;
+
+  li::before {
+    counter-increment: rank;
+    content: counter(rank);
+    width: 22px;
+    color: var(--ft-text-muted);
+    font-weight: 700;
+  }
+}
+
+.stock {
+  color: var(--ft-accent);
+
+  &.out {
+    color: var(--ft-error-text);
+  }
+}
+
+.more {
+  display: inline-block;
+  margin-top: 12px;
+  color: var(--ft-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (max-width: 800px) {
+  .columns {
+    grid-template-columns: 1fr;
+  }
+  .periods {
+    grid-template-columns: 1fr;
+  }
 }

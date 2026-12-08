@@ -46,4 +46,10 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
             WHERE p.active = true AND p.category.slug = :slug
             ORDER BY p.brand""")
     List<String> findActiveBrandsInCategory(@Param("slug") String categorySlug);
+
+    // ---------- admin dashboard ----------
+
+    long countByActiveFalse();
+
+    List<Product> findByActiveTrueAndStockQuantityLessThanEqual(int maxStock, Pageable limit);
 }

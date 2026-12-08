@@ -493,3 +493,8 @@ Its main feature is **ForgeAI**, a PC-building engine.
 - 2026-12-08: admin menu cleanup. The store account doesn't shop: its menu = Admin, My profile, Log out ("Store admin"
   instead of points); the account pop-up shows only Profile; the cart says admins can't order. Backend: `POST /api/orders`
   needs role CUSTOMER (SecurityConfig; admin = 403). Tests: backend 413, frontend 245.
+- 2026-12-08: admin dashboard. `GET /api/admin/dashboard` (`AdminDashboardService`, one call): orders to ship, hidden
+  products, customers; sales (orders + revenue) for today / last 7 days / last 30 days as whole days (cancelled left out);
+  top 5 sellers of 30 days by pieces; low stock = visible products with <= 5 left (`LOW_STOCK`, max 10, fewest first);
+  latest 5 orders. JPQL with interface projections in `OrderRepository`. /admin Overview shows it (amber cards when
+  something waits). Live: queries run on the real DB. Tests: backend 418, frontend 245.

@@ -1,5 +1,7 @@
 package com.futuretech.repository;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -10,6 +12,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.futuretech.entity.Order;
 import com.futuretech.entity.enums.OrderStatus;
@@ -46,4 +50,41 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Order> findWithLockById(Long id);
+
+    // ---------- admin dashboard ----------
+
+    long countByStatus(OrderStatus status);
+
+    /** Totals of the orders placed since a moment, leaving out one status (cancelled). */
+    interface SalesTotals {
+        long getOrders();
+
+        BigDecimal getRevenue();
+    }
+
+    @Query("""
+            SELECT COUNT(o) AS orders, COALESCE(SUM(o.totalAmount), 0) AS revenue
+            FROM Order o WHERE o.createdAt >= :from AND o.status <> :excluded""")
+    SalesTotals sumSalesSince(@Param("from") LocalDateTime from, @Param("excluded") OrderStatus excluded);
+
+    interface TopSellerRow {
+        Long getProductId();
+
+        String getName();
+
+        long getUnitsSold();
+
+        BigDecimal getRevenue();
+    }
+
+    /** Most pieces sold first; the Pageable only limits how many come back. */
+    @Query("""
+            SELECT p.id AS productId, p.name AS name, SUM(i.quantity) AS unitsSold,
+                   SUM(i.unitPrice * i.quantity) AS revenue
+            FROM OrderItem i JOIN i.product p JOIN i.order o
+            WHERE o.createdAt >= :from AND o.status <> :excluded
+            GROUP BY p.id, p.name
+            ORDER BY SUM(i.quantity) DESC, SUM(i.unitPrice * i.quantity) DESC""")
+    List<TopSellerRow> findTopSellersSince(@Param("from") LocalDateTime from, @Param("excluded") OrderStatus excluded,
+                                          Pageable limit);
 }
