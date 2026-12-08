@@ -34,7 +34,7 @@ export function openAccountDialog(dialog: MatDialog, tab: AccountTab = 'orders')
   styleUrl: './account-dialog.component.scss',
 })
 export class AccountDialogComponent {
-  readonly isAdmin = inject(AuthService).isAdmin();
+  readonly isStoreTeam = inject(AuthService).isStoreTeam();
   readonly selectedIndex = Math.max(0, TABS.indexOf(inject<{ tab: AccountTab }>(MAT_DIALOG_DATA).tab));
 
   constructor() {

@@ -2,6 +2,9 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
+import { Role } from '../../core/models/auth';
+import { actAs } from '../../testing/act-as';
 import { errorInterceptor } from '../../core/errors/error.interceptor';
 import { AdminProduct, AdminProductSummary, PRODUCT_TYPES, SPEC_FIELDS, specKindOf } from '../../core/models/admin-product';
 import { PageResponse } from '../../core/models/page';
@@ -23,10 +26,11 @@ function summary(p: AdminProduct): AdminProductSummary {
     categoryName: p.category.name, performanceScore: p.performanceScore, imageUrl: p.imageUrl, active: p.active };
 }
 
-function setUp(): HttpTestingController {
+function setUp(role: Role = 'ADMIN'): HttpTestingController {
   TestBed.configureTestingModule({
     providers: [provideRouter([]), provideHttpClient(withInterceptors([errorInterceptor])), provideHttpClientTesting()],
   });
+  actAs(TestBed.inject(AuthService), role);
   return TestBed.inject(HttpTestingController);
 }
 
@@ -198,5 +202,36 @@ describe('AdminProductFormComponent (/admin/products/new, /:id)', () => {
     expect(call.request.method).toBe('POST');
     call.flush({ ...RYZEN, id: 99, name: 'Test CPU' });
     expect(navigate).toHaveBeenCalledWith(['/admin/products', 99], { replaceUrl: true });
+  });
+});
+
+describe('products as STAFF', () => {
+  it('the list has Restock, but no Hide/Show button and no New product', () => {
+    const backend = setUp('STAFF');
+    const fixture = TestBed.createComponent(AdminProductsComponent);
+    fixture.detectChanges();
+    backend.expectOne('/api/admin/products?page=0&size=20').flush(
+      { content: [summary(RYZEN)], page: 0, size: 20, totalElements: 1, totalPages: 1 } as PageResponse<AdminProductSummary>);
+    fixture.detectChanges();
+
+    expect(el(fixture).querySelector('button.restock')).not.toBeNull();
+    expect(el(fixture).querySelector('button.toggle')).toBeNull();
+    expect(el(fixture).querySelector('.toggle.state')?.textContent).toContain('Visible');
+    expect(el(fixture).querySelector('a.new')).toBeNull();
+  });
+
+  it('the product page is read-only, with Restock still there', () => {
+    const backend = setUp('STAFF');
+    const fixture = TestBed.createComponent(AdminProductFormComponent);
+    fixture.componentRef.setInput('id', '5');
+    fixture.detectChanges();
+    backend.expectOne('/api/admin/products/5').flush(RYZEN);
+    fixture.detectChanges();
+
+    expect(el(fixture).querySelector<HTMLInputElement>('#spec-socket')!.disabled).toBe(true);
+    expect(fixture.componentInstance.form.disabled).toBe(true);
+    expect(el(fixture).querySelector('button[type=submit]')).toBeNull();
+    const buttons = Array.from(el(fixture).querySelectorAll('.head button')).map((b) => b.textContent!.trim());
+    expect(buttons).toEqual([expect.stringContaining('Restock')]);
   });
 });

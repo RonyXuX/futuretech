@@ -9,6 +9,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, debounceTime, distinctUntilChanged, finalize, map, of, startWith, switchMap } from 'rxjs';
 import { AdminService } from '../../core/api/admin.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { isApiError } from '../../core/errors/api-error';
 import { AdminProductSummary, PRODUCT_TYPES } from '../../core/models/admin-product';
 import { PageResponse } from '../../core/models/page';
@@ -34,6 +35,7 @@ export class AdminProductsComponent {
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
   private readonly dialog = inject(MatDialog);
+  readonly isAdmin = inject(AuthService).isAdmin;
 
   readonly search = input<string>();
   /** Unknown values from a hand-edited URL are ignored. */

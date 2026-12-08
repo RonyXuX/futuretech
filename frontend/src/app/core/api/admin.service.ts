@@ -3,7 +3,9 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { showErrorsMyself } from '../errors/error.interceptor';
 import { AdminProduct, AdminProductSummary, ProductRequest } from '../models/admin-product';
-import { AdminCustomer, AdminCustomerSummary, AdminDashboard, AdminOrder, AdminOrderSummary } from '../models/admin';
+import {
+  AdminCustomer, AdminCustomerSummary, AdminDashboard, AdminOrder, AdminOrderSummary, CreateStaffRequest, StaffMember,
+} from '../models/admin';
 import { OrderStatus } from '../models/order';
 import { PageResponse } from '../models/page';
 
@@ -95,5 +97,21 @@ export class AdminService {
   /** Everything on the Overview in one call. */
   getDashboard(): Observable<AdminDashboard> {
     return this.http.get<AdminDashboard>('/api/admin/dashboard', { context: showErrorsMyself() });
+  }
+
+  // ---------- staff accounts (admin only) ----------
+
+  listStaff(): Observable<StaffMember[]> {
+    return this.http.get<StaffMember[]>('/api/admin/staff', { context: showErrorsMyself() });
+  }
+
+  /** 409 if the email already has an account (customer or staff). */
+  createStaff(request: CreateStaffRequest): Observable<StaffMember> {
+    return this.http.post<StaffMember>('/api/admin/staff', request, { context: showErrorsMyself() });
+  }
+
+  /** Disabling also logs the account out on every device. */
+  setStaffEnabled(id: number, enabled: boolean): Observable<StaffMember> {
+    return this.http.patch<StaffMember>(`/api/admin/staff/${id}/enabled`, { enabled }, { context: showErrorsMyself() });
   }
 }

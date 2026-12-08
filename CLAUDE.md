@@ -521,3 +521,12 @@ Its main feature is **ForgeAI**, a PC-building engine.
     forgot-password sends nothing. Known limit: an access token already issued stays valid up to 15 min (stateless JWT).
   - Live 2026-12-08: every permission checked on 8081. Local demo staff account (created via the API, NOT seeded):
     `staff.demo@example.com` / `Staff@2026`. Tests: backend 445.
+- 2026-12-08: staff role, frontend. `AuthService.isStaff` / `isStoreTeam` (admin or staff: no shopping, account pop-up = profile
+  only, cart can't check out). `adminGuard` = admin or staff; `adminOnlyGuard` (staff -> /admin) on `/admin/staff` and
+  `/admin/products/new`. Top-bar card says "Store staff"; eyebrow "Staff". Hidden for staff: Staff tab, sales section +
+  best-seller revenue (null from the server), Cancel order, points form, New product, Hide/Show (read-only label), product
+  form (disabled, no Save; Restock stays).
+  - `/admin/staff` (`admin-staff.component`): list (Active/Disabled), "New staff account" (names, email, temporary password
+    shown as text with the live password rules; 409 on the email field), Disable (confirm) / Enable (no confirm).
+  - Disabled login: the login page shows the server's 403 message. Test helper `testing/act-as.ts` (`actAs(auth, role)`).
+    Tests: frontend 265.

@@ -1,11 +1,11 @@
 <div class="head">
-  <h2 mat-dialog-title>{{ isAdmin ? 'My profile' : 'My account' }}</h2>
+  <h2 mat-dialog-title>{{ isStoreTeam ? 'My profile' : 'My account' }}</h2>
   <button mat-icon-button mat-dialog-close aria-label="Close"><mat-icon>close</mat-icon></button>
 </div>
 
 <mat-dialog-content>
-  @if (isAdmin) {
-    <!-- the admin account has no orders, warranties or points -->
+  @if (isStoreTeam) {
+    <!-- admin and staff accounts have no orders, warranties or points -->
     <app-account-profile />
   } @else {
   <!-- matTabContent: a tab only loads its data when it is first opened -->

@@ -69,14 +69,14 @@ describe('CartComponent (/cart)', () => {
     expect(checkoutLink().classList).not.toContain('mat-mdc-button-disabled');
   });
 
-  it('the admin account can\x27t check out (the backend refuses its orders too)', () => {
-    vi.spyOn(TestBed.inject(AuthService), 'isAdmin').mockReturnValue(true);
+  it('store accounts (admin, staff) can\x27t check out (the backend refuses their orders too)', () => {
+    vi.spyOn(TestBed.inject(AuthService), 'isStoreTeam').mockReturnValue(true);
     cart.add(line(1, 100.5));
     open();
     backend.expectOne('/api/products/1').flush(detail(1, 100.5, 10));
     fixture.detectChanges();
 
-    expect(page().querySelector('.summary')?.textContent).toContain("Admin accounts can't place orders");
+    expect(page().querySelector('.summary')?.textContent).toContain("Store accounts (admin and staff) can't place orders");
     expect(checkoutLink().classList).toContain('mat-mdc-button-disabled');
   });
 

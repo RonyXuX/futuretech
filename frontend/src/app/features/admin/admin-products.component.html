@@ -14,7 +14,9 @@
     <button type="button" class="pill" [class.active]="active() === true" (click)="update({ active: true })">Visible</button>
     <button type="button" class="pill" [class.active]="active() === false" (click)="update({ active: false })">Hidden</button>
   </span>
-  <a mat-flat-button class="new" routerLink="/admin/products/new"><mat-icon>add</mat-icon> New product</a>
+  @if (isAdmin()) {
+    <a mat-flat-button class="new" routerLink="/admin/products/new"><mat-icon>add</mat-icon> New product</a>
+  }
 </div>
 
 @let s = state();
@@ -42,10 +44,14 @@
                     title="Restock">
               <mat-icon>add_box</mat-icon>
             </button>
-            <button mat-stroked-button type="button" class="toggle" [disabled]="busyId() === p.id" (click)="toggleActive(p)"
-                    [attr.aria-label]="(p.active ? 'Hide ' : 'Show ') + p.name">
-              <mat-icon>{{ p.active ? 'visibility' : 'visibility_off' }}</mat-icon> {{ p.active ? 'Visible' : 'Hidden' }}
-            </button>
+            @if (isAdmin()) {
+              <button mat-stroked-button type="button" class="toggle" [disabled]="busyId() === p.id" (click)="toggleActive(p)"
+                      [attr.aria-label]="(p.active ? 'Hide ' : 'Show ') + p.name">
+                <mat-icon>{{ p.active ? 'visibility' : 'visibility_off' }}</mat-icon> {{ p.active ? 'Visible' : 'Hidden' }}
+              </button>
+            } @else {
+              <span class="toggle state"><mat-icon>{{ p.active ? 'visibility' : 'visibility_off' }}</mat-icon> {{ p.active ? 'Visible' : 'Hidden' }}</span>
+            }
           </li>
         }
       </ul>

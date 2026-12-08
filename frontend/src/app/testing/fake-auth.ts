@@ -12,6 +12,8 @@ export function fakeAuth(userId: number | null = null) {
     user,
     isLoggedIn: computed(() => user() !== null),
     isAdmin: computed(() => false),
+    isStaff: computed(() => false),
+    isStoreTeam: computed(() => false),
   };
 }
 

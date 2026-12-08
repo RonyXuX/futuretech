@@ -9,6 +9,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { catchError, filter, finalize, map, of, startWith, switchMap, tap } from 'rxjs';
 import { AdminService } from '../../core/api/admin.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { isApiError } from '../../core/errors/api-error';
 import { AdminOrder, NEXT_STATUSES } from '../../core/models/admin';
 import { ORDER_STATUS_TEXT, OrderStatus } from '../../core/models/order';
@@ -51,6 +52,7 @@ export class AdminOrderDetailComponent {
   private readonly admin = inject(AdminService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly isAdmin = inject(AuthService).isAdmin;
 
   readonly id = input.required({ transform: (v: unknown) => numberAttribute(v, 0) });
 
@@ -82,7 +84,9 @@ export class AdminOrderDetailComponent {
 
   readonly next = computed(() => {
     const c = this.current();
-    return c ? NEXT_STATUSES[c.order.status] as Exclude<OrderStatus, 'PLACED'>[] : [];
+    const moves = c ? NEXT_STATUSES[c.order.status] as Exclude<OrderStatus, 'PLACED'>[] : [];
+    // only the admin may cancel (stock, warranties and points change); the server refuses staff too
+    return this.isAdmin() ? moves : moves.filter((to) => to !== 'CANCELLED');
   });
 
   readonly saving = signal(false);

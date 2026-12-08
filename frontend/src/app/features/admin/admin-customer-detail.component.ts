@@ -9,6 +9,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { catchError, finalize, map, of, startWith, switchMap, tap } from 'rxjs';
 import { AdminService } from '../../core/api/admin.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { isApiError } from '../../core/errors/api-error';
 import { pointText } from '../../core/models/account';
 import { AdminCustomer, MAX_POINTS_ADJUSTMENT } from '../../core/models/admin';
@@ -35,6 +36,7 @@ function notZero(control: AbstractControl): ValidationErrors | null {
 export class AdminCustomerDetailComponent {
   private readonly admin = inject(AdminService);
   private readonly snackBar = inject(MatSnackBar);
+  readonly isAdmin = inject(AuthService).isAdmin;
 
   readonly id = input.required({ transform: (v: unknown) => numberAttribute(v, 0) });
 

@@ -57,6 +57,20 @@
   border-radius: 999px;
 }
 
+.toggle.state {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 0.9rem;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
 .product.off .toggle {
   color: var(--ft-text-muted);
 }

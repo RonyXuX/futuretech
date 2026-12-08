@@ -28,7 +28,7 @@ export class CartComponent {
   private readonly productService = inject(ProductService);
   readonly cart = inject(CartService);
   /** The store's admin account can't place orders (backend: POST /api/orders is for customers only). */
-  readonly isAdmin = inject(AuthService).isAdmin;
+  readonly isStoreTeam = inject(AuthService).isStoreTeam;
   readonly productIcon = productIcon;
   readonly maxPerProduct = MAX_PER_PRODUCT;
 

@@ -13,9 +13,11 @@
       <h2>{{ p ? p.name : 'New product' }}</h2>
       @if (p) {
         <span class="badge" [class.hidden]="!p.active">{{ p.active ? 'Visible in the shop' : 'Hidden' }}</span>
-        <button mat-stroked-button type="button" [disabled]="saving()" (click)="toggleActive()">
-          <mat-icon>{{ p.active ? 'visibility_off' : 'visibility' }}</mat-icon> {{ p.active ? 'Hide' : 'Show' }}
-        </button>
+        @if (isAdmin()) {
+          <button mat-stroked-button type="button" [disabled]="saving()" (click)="toggleActive()">
+            <mat-icon>{{ p.active ? 'visibility_off' : 'visibility' }}</mat-icon> {{ p.active ? 'Hide' : 'Show' }}
+          </button>
+        }
         <button mat-stroked-button type="button" (click)="restock()"><mat-icon>add_box</mat-icon> Restock</button>
         @if (p.active) {
           <a mat-button [routerLink]="['/shop/product', p.id]"><mat-icon>open_in_new</mat-icon> See in shop</a>
@@ -107,9 +109,13 @@
         <p class="error" role="alert">{{ message }}</p>
       }
       <div class="actions">
-        <button mat-flat-button type="submit" [disabled]="saving()">
-          @if (saving()) { <mat-spinner diameter="18"></mat-spinner> } @else { {{ p ? 'Save changes' : 'Create product' }} }
-        </button>
+        @if (isAdmin()) {
+          <button mat-flat-button type="submit" [disabled]="saving()">
+            @if (saving()) { <mat-spinner diameter="18"></mat-spinner> } @else { {{ p ? 'Save changes' : 'Create product' }} }
+          </button>
+        } @else {
+          <p class="muted small">Only the store admin can change product details. You can restock above.</p>
+        }
         <a mat-button routerLink="/admin/products">Back to the list</a>
       </div>
     </form>

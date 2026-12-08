@@ -26,6 +26,9 @@ export class AuthService {
   readonly user = computed(() => this.session()?.user ?? null);
   readonly isLoggedIn = computed(() => this.session() !== null);
   readonly isAdmin = computed(() => this.user()?.role === 'ADMIN');
+  readonly isStaff = computed(() => this.user()?.role === 'STAFF');
+  /** Admin or staff: they work in the admin area and don't shop (no orders, warranties or points). */
+  readonly isStoreTeam = computed(() => this.isAdmin() || this.isStaff());
 
   /** The refresh that is running now, shared by everyone who needs a new token at the same moment. */
   private refreshing: Observable<string | null> | null = null;

@@ -5,6 +5,9 @@ import { Type } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
+import { Role } from '../../core/models/auth';
+import { AuthService } from '../../core/auth/auth.service';
+import { actAs } from '../../testing/act-as';
 import { errorInterceptor } from '../../core/errors/error.interceptor';
 import { AdminDashboard, AdminOrder, AdminOrderSummary } from '../../core/models/admin';
 import { PageResponse } from '../../core/models/page';
@@ -32,11 +35,12 @@ function row(id: number, status: AdminOrderSummary['order']['status']): AdminOrd
   return { customer: SARA, order: { id, status, totalAmount: 100, itemCount: 2, createdAt: '2026-12-07T21:00:00' } };
 }
 
-function setUp<T>(component: Type<T>): { fixture: ComponentFixture<T>; backend: HttpTestingController } {
+function setUp<T>(component: Type<T>, role: Role = 'ADMIN'): { fixture: ComponentFixture<T>; backend: HttpTestingController } {
   TestBed.configureTestingModule({
     imports: [component],
     providers: [provideRouter([]), provideHttpClient(withInterceptors([errorInterceptor])), provideHttpClientTesting()],
   });
+  actAs(TestBed.inject(AuthService), role);
   return { fixture: TestBed.createComponent(component), backend: TestBed.inject(HttpTestingController) };
 }
 
@@ -230,5 +234,36 @@ describe('AdminOrderDetailComponent (/admin/orders/:id)', () => {
     fixture.detectChanges();
 
     expect(text(fixture)).toContain('Order not found');
+  });
+});
+
+describe('the admin area as STAFF', () => {
+  it('the Overview has no sales or revenue (the server sends null), but the counts and lists are there', () => {
+    const { fixture, backend } = setUp(AdminOverviewComponent, 'STAFF');
+    fixture.detectChanges();
+    backend.expectOne('/api/admin/dashboard').flush({
+      ordersToShip: 2, hiddenProducts: 5, customers: 4, today: null, last7Days: null, last30Days: null,
+      topProducts: [{ productId: 7, name: 'RTX 4070', unitsSold: 3, revenue: null }],
+      lowStock: [], recentOrders: [row(41, 'PLACED')],
+    } satisfies AdminDashboard);
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+
+    expect(page.querySelector('.sales')).toBeNull();
+    expect(page.textContent).toContain('3 sold');
+    expect(page.textContent).not.toContain('$1,800');
+    expect(page.querySelectorAll('.number')).toHaveLength(4);
+  });
+
+  it('an order can be shipped but not cancelled', () => {
+    const { fixture, backend } = setUp(AdminOrderDetailComponent, 'STAFF');
+    fixture.componentRef.setInput('id', '41');
+    fixture.detectChanges();
+    backend.expectOne('/api/admin/orders/41').flush(ORDER);
+    fixture.detectChanges();
+
+    const labels = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.actions button'))
+      .map((b) => b.textContent!.trim());
+    expect(labels).toEqual([expect.stringContaining('Mark shipped')]);
   });
 });

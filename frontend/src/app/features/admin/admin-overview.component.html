@@ -31,6 +31,7 @@
       </a>
     </section>
 
+    @if (d.today !== null && d.last7Days !== null && d.last30Days !== null) {
     <section class="block sales" aria-labelledby="sales-title">
       <h3 id="sales-title">Sales <span class="muted">(cancelled orders not counted)</span></h3>
       <div class="periods">
@@ -43,6 +44,7 @@
         }
       </div>
     </section>
+    }
 
     <div class="columns">
       <section class="block" aria-labelledby="top-title">
@@ -55,7 +57,7 @@
               <li>
                 <a [routerLink]="['/admin/products', t.productId]">{{ t.name }}</a>
                 <span class="muted">{{ t.unitsSold }} sold</span>
-                <strong>{{ t.revenue | currency }}</strong>
+                @if (t.revenue !== null) { <strong>{{ t.revenue | currency }}</strong> }
               </li>
             }
           </ol>

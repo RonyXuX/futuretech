@@ -10,17 +10,24 @@ export const authGuard: CanActivateFn = (_route, state) => {
   return inject(Router).createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
 };
 
-/** Admin pages (F7): a customer goes home, a guest logs in first. */
+/** The admin area (admin and staff): a customer goes home, a guest logs in first. */
 export const adminGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
-  if (auth.isAdmin()) {
+  if (auth.isStoreTeam()) {
     return true;
   }
   return auth.isLoggedIn()
     ? router.createUrlTree(['/'])
     : router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
 };
+
+/**
+ * Admin-only pages inside the admin area (staff accounts, new product). Staff go back to the admin
+ * overview; the server refuses these calls to staff anyway (403), this only avoids a dead-end page.
+ */
+export const adminOnlyGuard: CanActivateFn = () =>
+  inject(AuthService).isAdmin() ? true : inject(Router).createUrlTree(['/admin']);
 
 /** Login and register: someone already logged in has nothing to do there. */
 export const guestGuard: CanActivateFn = () =>

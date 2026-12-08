@@ -51,16 +51,19 @@ export interface AdminCustomer extends AdminCustomerSummary {
 /** The backend's limits; they only catch typos like an extra zero. */
 export const MAX_POINTS_ADJUSTMENT = 100_000;
 
-/** GET /api/admin/dashboard. Sales and best sellers leave cancelled orders out. */
+/**
+ * GET /api/admin/dashboard. Sales and best sellers leave cancelled orders out.
+ * Staff get no money figures: the three sales periods and the best sellers' revenue are null for them.
+ */
 export interface AdminDashboard {
   ordersToShip: number;
   hiddenProducts: number;
   customers: number;
-  today: Sales;
-  last7Days: Sales;
-  last30Days: Sales;
+  today: Sales | null;
+  last7Days: Sales | null;
+  last30Days: Sales | null;
   /** last 30 days, most pieces sold first (max 5) */
-  topProducts: { productId: number; name: string; unitsSold: number; revenue: number }[];
+  topProducts: { productId: number; name: string; unitsSold: number; revenue: number | null }[];
   /** visible products with 5 or fewer left, fewest first (max 10) */
   lowStock: { productId: number; sku: string; name: string; stockQuantity: number }[];
   /** newest 5 */
@@ -70,4 +73,22 @@ export interface AdminDashboard {
 export interface Sales {
   orders: number;
   revenue: number;
+}
+
+/** GET /api/admin/staff (admin only). A disabled account can't log in. */
+export interface StaffMember {
+  id: number;
+  email: string;
+  firstName: string;
+  lastName: string;
+  enabled: boolean;
+  createdAt: string;
+}
+
+export interface CreateStaffRequest {
+  email: string;
+  /** temporary: they change it under My profile */
+  password: string;
+  firstName: string;
+  lastName: string;
 }

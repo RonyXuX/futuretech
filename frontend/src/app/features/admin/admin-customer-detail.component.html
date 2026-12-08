@@ -77,6 +77,7 @@
         <section class="block">
           <h3>Points</h3>
           <p class="balance"><mat-icon>stars</mat-icon> {{ c.pointsBalance }}</p>
+          @if (isAdmin()) {
           <form class="adjust" [formGroup]="form" (ngSubmit)="adjust(c)" novalidate>
             <label for="amount">Add or remove points</label>
             <input id="amount" type="number" step="1" [min]="-maxAdjustment" [max]="maxAdjustment" formControlName="amount"
@@ -102,6 +103,9 @@
               <p class="error small" role="alert">{{ message }}</p>
             }
           </form>
+          } @else {
+            <p class="muted small">Only the store admin can add or remove points.</p>
+          }
         </section>
       </div>
     </div>

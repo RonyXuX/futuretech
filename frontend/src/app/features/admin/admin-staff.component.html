@@ -1,0 +1,93 @@
+<div class="layout">
+  <section class="block" aria-labelledby="staff-title">
+    <h3 id="staff-title">Staff accounts</h3>
+    <p class="muted small">
+      Staff can ship and deliver orders, restock products and look up customers. They can't cancel orders,
+      change products or prices, add or remove points, or see sales figures.
+    </p>
+    @if (loadError(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    } @else if (staff(); as list) {
+      @if (list.length === 0) {
+        <p class="muted">No staff accounts yet. Create the first one with the form.</p>
+      } @else {
+        <ul class="staff">
+          @for (s of list; track s.id) {
+            <li [class.off]="!s.enabled">
+              <span class="stack">
+                <strong>{{ s.firstName }} {{ s.lastName }}</strong>
+                <span class="muted">{{ s.email }} · since {{ s.createdAt | date: 'mediumDate' }}</span>
+              </span>
+              <span class="state" [class.disabled]="!s.enabled">{{ s.enabled ? 'Active' : 'Disabled' }}</span>
+              @if (s.enabled) {
+                <button mat-stroked-button type="button" class="danger" [disabled]="busyId() === s.id"
+                        (click)="setEnabled(s, false)" [attr.aria-label]="'Disable ' + s.firstName + ' ' + s.lastName">
+                  <mat-icon>block</mat-icon> Disable
+                </button>
+              } @else {
+                <button mat-stroked-button type="button" [disabled]="busyId() === s.id"
+                        (click)="setEnabled(s, true)" [attr.aria-label]="'Enable ' + s.firstName + ' ' + s.lastName">
+                  <mat-icon>check_circle</mat-icon> Enable
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      }
+    } @else {
+      <p class="muted">Loading the staff accounts…</p>
+    }
+  </section>
+
+  <section class="block" aria-labelledby="new-title">
+    <h3 id="new-title">New staff account</h3>
+    <form [formGroup]="form" (ngSubmit)="create()" novalidate>
+      <div class="pair">
+        <div class="field">
+          <label for="staff-first">First name</label>
+          <input id="staff-first" formControlName="firstName" autocomplete="off">
+          @if (form.controls.firstName.touched && form.controls.firstName.invalid) {
+            <span class="error small">{{ form.controls.firstName.getError('server') ?? 'Enter a first name.' }}</span>
+          }
+        </div>
+        <div class="field">
+          <label for="staff-last">Last name</label>
+          <input id="staff-last" formControlName="lastName" autocomplete="off">
+          @if (form.controls.lastName.touched && form.controls.lastName.invalid) {
+            <span class="error small">{{ form.controls.lastName.getError('server') ?? 'Enter a last name.' }}</span>
+          }
+        </div>
+      </div>
+      <div class="field">
+        <label for="staff-email">Email</label>
+        <input id="staff-email" type="email" formControlName="email" autocomplete="off">
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <span class="error small">{{ form.controls.email.getError('server') ?? 'Enter a valid email address.' }}</span>
+        }
+      </div>
+      <div class="field">
+        <label for="staff-password">Temporary password</label>
+        <!-- shown as text: the admin has to pass it on, and the browser shouldn't offer to save it as the admin's own -->
+        <input id="staff-password" formControlName="password" autocomplete="off" spellcheck="false"
+               aria-describedby="staff-password-rules">
+        @if (form.controls.password.touched && form.controls.password.hasError('server')) {
+          <span class="error small">{{ form.controls.password.getError('server') }}</span>
+        }
+        <ul class="rules" id="staff-password-rules" aria-label="Password rules">
+          @for (rule of rules(); track rule.text) {
+            <li [class.met]="rule.met">
+              <mat-icon>{{ rule.met ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon> {{ rule.text }}
+            </li>
+          }
+        </ul>
+      </div>
+      @if (createError(); as message) {
+        <p class="error small" role="alert">{{ message }}</p>
+      }
+      <button mat-flat-button type="submit" [disabled]="creating()">
+        @if (creating()) { <mat-spinner diameter="18"></mat-spinner> } @else { Create account }
+      </button>
+      <p class="muted small">They log in with this email and password, then change the password under My profile.</p>
+    </form>
+  </section>
+</div>

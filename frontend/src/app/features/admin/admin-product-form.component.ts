@@ -10,6 +10,7 @@ import { Router, RouterLink } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
 import { finalize, Subscription } from 'rxjs';
 import { AdminService } from '../../core/api/admin.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { isApiError } from '../../core/errors/api-error';
 import {
   AdminProduct, PRODUCT_TYPES, ProductRequest, SPEC_FIELDS, SpecField, SpecKind, specKindOf, typeInfo,
@@ -42,6 +43,8 @@ export class AdminProductFormComponent implements OnInit {
   private readonly snackBar = inject(MatSnackBar);
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
+  /** Staff see the product read-only (the server refuses their edits); they can still restock. */
+  readonly isAdmin = inject(AuthService).isAdmin;
 
   /** Missing on /admin/products/new. */
   readonly id = input(null, { transform: (v: unknown) => v == null ? null : numberAttribute(v, 0) });
@@ -185,6 +188,9 @@ export class AdminProductFormComponent implements OnInit {
       warrantyMonths: product.warrantyMonths, performanceScore: product.performanceScore,
     });
     this.useSpecsFor(product.productType, product);
+    if (!this.isAdmin()) {
+      this.form.disable({ emitEvent: false });
+    }
     this.form.markAsPristine();
   }
 

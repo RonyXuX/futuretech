@@ -40,7 +40,7 @@ describe('AccountDialogComponent (My account pop-up)', () => {
         { provide: MatDialogRef, useValue: { close: vi.fn() } },
       ],
     });
-    vi.spyOn(TestBed.inject(AuthService), 'isAdmin').mockReturnValue(true);
+    vi.spyOn(TestBed.inject(AuthService), 'isStoreTeam').mockReturnValue(true);
     const fixture = TestBed.createComponent(AccountDialogComponent);
     fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;

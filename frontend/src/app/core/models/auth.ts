@@ -1,6 +1,6 @@
 // Mirrors the backend DTOs in com.futuretech.dto.auth.
 
-export type Role = 'CUSTOMER' | 'ADMIN';
+export type Role = 'CUSTOMER' | 'STAFF' | 'ADMIN';
 
 export interface User {
   id: number;

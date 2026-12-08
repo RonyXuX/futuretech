@@ -1,7 +1,11 @@
 import { Routes } from '@angular/router';
+import { adminOnlyGuard } from '../../core/auth/auth.guards';
 import { AdminLayoutComponent } from './admin-layout.component';
 
-/** /admin/** (adminGuard in app.routes): loaded only when an admin opens it, so customers never download it. */
+/**
+ * /admin/** (adminGuard in app.routes: admin or staff): loaded only when one of them opens it, so customers never
+ * download it. Pages only the admin may use also have adminOnlyGuard.
+ */
 export const ADMIN_ROUTES: Routes = [
   {
     path: '',
@@ -40,6 +44,7 @@ export const ADMIN_ROUTES: Routes = [
       {
         // before products/:id, so "new" isn't read as an id
         path: 'products/new',
+        canActivate: [adminOnlyGuard],
         loadComponent: () => import('./admin-product-form.component').then((m) => m.AdminProductFormComponent),
         title: 'New product | Admin | FutureTech',
       },
@@ -47,6 +52,12 @@ export const ADMIN_ROUTES: Routes = [
         path: 'products/:id',
         loadComponent: () => import('./admin-product-form.component').then((m) => m.AdminProductFormComponent),
         title: 'Product | Admin | FutureTech',
+      },
+      {
+        path: 'staff',
+        canActivate: [adminOnlyGuard],
+        loadComponent: () => import('./admin-staff.component').then((m) => m.AdminStaffComponent),
+        title: 'Staff | Admin | FutureTech',
       },
     ],
   },

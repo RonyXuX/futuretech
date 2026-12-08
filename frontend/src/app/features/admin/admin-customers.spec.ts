@@ -2,6 +2,9 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
+import { Role } from '../../core/models/auth';
+import { actAs } from '../../testing/act-as';
 import { errorInterceptor } from '../../core/errors/error.interceptor';
 import { AdminCustomer, AdminCustomerSummary } from '../../core/models/admin';
 import { PageResponse } from '../../core/models/page';
@@ -26,10 +29,11 @@ function pageOf<T>(content: T[]): PageResponse<T> {
   return { content, page: 0, size: 20, totalElements: content.length, totalPages: 1 };
 }
 
-function setUp() {
+function setUp(role: Role = 'ADMIN') {
   TestBed.configureTestingModule({
     providers: [provideRouter([]), provideHttpClient(withInterceptors([errorInterceptor])), provideHttpClientTesting()],
   });
+  actAs(TestBed.inject(AuthService), role);
   return TestBed.inject(HttpTestingController);
 }
 
@@ -145,5 +149,20 @@ describe('AdminCustomerDetailComponent (/admin/customers/:id)', () => {
     fixture.detectChanges();
 
     expect(el(fixture).querySelector('[role=alert]')?.textContent).toContain('would go below 0');
+  });
+});
+
+describe('AdminCustomerDetailComponent as STAFF', () => {
+  it('shows the points but no form to change them', () => {
+    const backend = setUp('STAFF');
+    const fixture = TestBed.createComponent(AdminCustomerDetailComponent);
+    fixture.componentRef.setInput('id', '2');
+    fixture.detectChanges();
+    backend.expectOne('/api/admin/customers/2').flush(LINA_DETAIL);
+    fixture.detectChanges();
+
+    expect(el(fixture).querySelector('.balance')?.textContent).toContain('120');
+    expect(el(fixture).querySelector('form.adjust')).toBeNull();
+    expect(el(fixture).textContent).toContain('Only the store admin can add or remove points');
   });
 });
