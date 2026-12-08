@@ -37,6 +37,6 @@ class ForgeAiConfigTest {
     }
 
     private static ForgeAiProperties props(String provider) {
-        return new ForgeAiProperties(provider, "", "", "", Duration.ofSeconds(60), 1, 10);
+        return new ForgeAiProperties(provider, "", "", "", Duration.ofSeconds(60), Duration.ofSeconds(60), 1, 10);
     }
 }

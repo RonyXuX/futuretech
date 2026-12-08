@@ -17,7 +17,7 @@ class ClaudeBuildAdvisorTest {
     @Test
     void withoutAnApiKey_theAppStillStarts_andTheAdvisorAnswers503() {
         ClaudeBuildAdvisor advisor = new ClaudeBuildAdvisor(
-                new ForgeAiProperties("claude", "", "", "", Duration.ofSeconds(60), 1, 10));
+                new ForgeAiProperties("claude", "", "", "", Duration.ofSeconds(60), Duration.ofSeconds(60), 1, 10));
 
         assertThatThrownBy(() -> advisor.suggest("catalog", "request", null))
                 .isInstanceOfSatisfying(ForgeAiException.class, e -> {

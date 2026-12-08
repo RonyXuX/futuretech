@@ -26,7 +26,7 @@ class GeminiBuildAdvisorTest {
     @Test
     void withoutAnApiKey_theAppStillStarts_andTheAdvisorAnswers503() {
         try (GeminiBuildAdvisor advisor = new GeminiBuildAdvisor(
-                new ForgeAiProperties("gemini", "", "", "", Duration.ofSeconds(60), 1, 10), jsonMapper)) {
+                new ForgeAiProperties("gemini", "", "", "", Duration.ofSeconds(60), Duration.ofSeconds(60), 1, 10), jsonMapper)) {
 
             assertThatThrownBy(() -> advisor.suggest("catalog", "request", null))
                     .isInstanceOfSatisfying(ForgeAiException.class, e -> {
@@ -79,7 +79,7 @@ class GeminiBuildAdvisorTest {
     @Test
     void withoutAnApiKey_tradeOffsAre503Too_soTheCallerFallsBack() {
         try (GeminiBuildAdvisor advisor = new GeminiBuildAdvisor(
-                new ForgeAiProperties("gemini", "", "", "", Duration.ofSeconds(60), 1, 10), jsonMapper)) {
+                new ForgeAiProperties("gemini", "", "", "", Duration.ofSeconds(60), Duration.ofSeconds(60), 1, 10), jsonMapper)) {
 
             assertThatThrownBy(() -> advisor.suggestTradeOffs("catalog", "request"))
                     .isInstanceOfSatisfying(ForgeAiException.class,
@@ -104,9 +104,9 @@ class GeminiBuildAdvisorTest {
 
     @Test
     void emptyModelSetting_usesTheDefaultModel() {
-        ForgeAiProperties props = new ForgeAiProperties("gemini", " ", "", "", Duration.ofSeconds(60), 1, 10);
+        ForgeAiProperties props = new ForgeAiProperties("gemini", " ", "", "", Duration.ofSeconds(60), Duration.ofSeconds(60), 1, 10);
         assertThat(props.modelOr(GeminiBuildAdvisor.DEFAULT_MODEL)).isEqualTo("gemini-3.8-flash");
-        assertThat(new ForgeAiProperties("gemini", "gemini-3.5-flash-lite", "", "", Duration.ofSeconds(60), 1, 10)
+        assertThat(new ForgeAiProperties("gemini", "gemini-3.5-flash-lite", "", "", Duration.ofSeconds(60), Duration.ofSeconds(60), 1, 10)
                 .modelOr(GeminiBuildAdvisor.DEFAULT_MODEL)).isEqualTo("gemini-3.5-flash-lite");
     }
 

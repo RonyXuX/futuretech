@@ -12,6 +12,7 @@ public record ForgeAiProperties(
         String geminiApiKey,           // GEMINI_API_KEY; empty = ForgeAI answers 503, the rest of the app works
         String anthropicApiKey,        // ANTHROPIC_API_KEY; only needed with provider=claude
         Duration timeout,              // per API call, so a customer never waits minutes
+        Duration fallbackTimeout,      // Gemini only: the lite model is the last chance, so it may take a little longer
         int maxRetries,                // the SDKs retry rate limits, overloads and network errors themselves
         int requestsPerHour) {         // per user: protects the free-tier quota (or the bill, on a paid key)
 
