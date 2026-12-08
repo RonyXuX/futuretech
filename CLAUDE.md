@@ -572,3 +572,8 @@ Its main feature is **ForgeAI**, a PC-building engine.
   `node tools/smoke/smoke-test.mjs http://localhost:8081` (`--no-ai` skips Gemini). It cleans up after itself (test order cancelled,
   build deleted, restock undone); customer `qa.tester@example.com` / `QaTester@2026` is created once. Live: all pass. Found: the Desktops
   category description still says "Pre-built FutureTech desktops"; a Gemini 503 (both models busy) still uses one of the 10 requests.
+- 2026-12-08: F9 fixes. V11: the Desktops category description now names the brands (it still promised FutureTech desktops).
+  A 503 from Gemini on the first /recommend call gives the request back (`RecommendationLimiter.giveBack`); a 422 or a
+  failed retry after an answer still counts. `tools/smoke/demo-orders.mjs` (shared `api-session.mjs`): the demo customers
+  place ~15 orders through the API and the admin ships/delivers 2/3 of them, so the dashboard has today's sales on demo day
+  (kept, not cleaned up). Run steps in `docs/demo-accounts.md` ("Before the demo"). Tests: backend 449.
