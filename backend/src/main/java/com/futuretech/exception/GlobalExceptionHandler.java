@@ -63,7 +63,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return response.body(ProblemDetail.forStatusAndDetail(ex.getStatus(), ex.getMessage()));
     }
 
-    /** The cause (e.g. an API error from Anthropic) is logged, never sent: it can contain internal details. */
+    /** The cause (e.g. an API error from Google) is logged, never sent: it can contain internal details. */
     @ExceptionHandler(ForgeAiException.class)
     public ResponseEntity<ProblemDetail> handleForgeAi(ForgeAiException ex) {
         if (ex.getCause() != null) {

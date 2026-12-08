@@ -3,8 +3,8 @@ package com.futuretech.forge.ai;
 import com.futuretech.exception.ForgeAiException;
 
 /**
- * Something that suggests builds, and trade-offs for a build, from a catalog. GeminiBuildAdvisor and
- * ClaudeBuildAdvisor are the real ones; tests use fakes, so the logic around the AI (validation, retry,
+ * Something that suggests builds, and trade-offs for a build, from a catalog. GeminiBuildAdvisor is the
+ * real one; tests use fakes, so the logic around the AI (validation, retry,
  * fallback) is tested without API calls.
  */
 public interface BuildAdvisor {

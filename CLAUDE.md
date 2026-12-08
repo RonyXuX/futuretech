@@ -19,7 +19,7 @@ Its main feature is **ForgeAI**, a PC-building engine.
 - Backend: Java 21, Spring Boot, Spring Data JPA, Spring Security (JWT), Maven
 - Frontend: Angular + TypeScript, Angular Material
 - Database: PostgreSQL
-- AI: LLM API (Claude API) called from Spring Boot over HTTP/JSON
+- AI: Google Gemini (free tier) through the official google-genai Java SDK (decided 2026-12-01; the Claude option was removed 2026-12-08)
 - Tests: JUnit 5 (backend), focus on the compatibility rules
 - Tools: Git/GitHub, Postman
 
@@ -584,3 +584,8 @@ Its main feature is **ForgeAI**, a PC-building engine.
   collection (folders, 61 requests, checkout got `payment`; admin login uses empty `adminEmail`/`adminPassword` variables),
   `api-tests.http` (dashboard, order search, restock, quota, staff).
   Keep docs in step: new endpoint -> docs/api.md + Postman; new migration -> docs/erd.md table.
+- 2026-12-08 (user): Claude removed: `ClaudeBuildAdvisor` + its test, the `anthropic-java` dependency, `FORGE_AI_PROVIDER` /
+  `ANTHROPIC_API_KEY` (`ForgeAiProperties` is now model, geminiApiKey, timeout, fallbackTimeout, maxRetries, requestsPerHour;
+  `ForgeAiConfig` always builds `GeminiBuildAdvisor`; `ForgeAiConfigTest` deleted). `BuildAdvisor` stays (tests use a fake AI).
+  Unused-code scan (methods, classes, repository methods, exports, dependencies; backend and frontend): only
+  `CartComponent.maxPerProduct` was unused (removed). `LoginRateLimiter.trackedKeys` is test-only on purpose. Tests: backend 445, frontend 277.

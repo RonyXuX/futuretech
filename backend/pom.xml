@@ -58,13 +58,7 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-mail</artifactId>
 		</dependency>
-		<!-- Official Anthropic SDK: ForgeAI calls the Claude API through it (B7) -->
-		<dependency>
-			<groupId>com.anthropic</groupId>
-			<artifactId>anthropic-java</artifactId>
-			<version>3.3.0</version>
-		</dependency>
-		<!-- Official Google GenAI SDK: ForgeAI's default provider, Gemini (free tier) -->
+		<!-- Official Google GenAI SDK: ForgeAI's AI, Gemini (free tier) -->
 		<dependency>
 			<groupId>com.google.genai</groupId>
 			<artifactId>google-genai</artifactId>

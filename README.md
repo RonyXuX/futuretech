@@ -30,8 +30,8 @@ and find cheaper or faster alternatives. University senior project (2026).
 | Backend | Java 21, Spring Boot 4.1, Spring Data JPA, Spring Security (JWT + refresh cookie), Flyway, Maven |
 | Database | PostgreSQL 18 |
 | Frontend | Angular 22, TypeScript, Angular Material 22 |
-| AI | Google Gemini (`google-genai` SDK), Claude selectable (`anthropic-java`) |
-| Tests | JUnit 5 + Mockito (449 backend tests), Vitest (277 frontend tests), API smoke test |
+| AI | Google Gemini, free tier (official `google-genai` Java SDK) |
+| Tests | JUnit 5 + Mockito (445 backend tests), Vitest (277 frontend tests), API smoke test |
 
 ## Architecture
 
@@ -107,7 +107,7 @@ Customers `lina.haddad@example.com`, `omar.khalil@example.com`, `sara.mansour@ex
 ## Tests
 
 ```bash
-cd backend && ./mvnw test                     # 449 unit and web tests (no database or AI needed)
+cd backend && ./mvnw test                     # 445 unit and web tests (no database or AI needed)
 cd frontend && npx ng test --watch=false      # 277 component and service tests
 node tools/smoke/smoke-test.mjs http://localhost:8080   # every main flow against the running app
 ```

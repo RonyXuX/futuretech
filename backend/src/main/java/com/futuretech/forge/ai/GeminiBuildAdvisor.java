@@ -32,7 +32,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Talks to Google's Gemini API (official Google GenAI Java SDK). The default provider: it has a free tier.
+ * Talks to Google's Gemini API (official Google GenAI Java SDK). Chosen for its free tier.
  *
  * - Structured output: responseSchema describes the same shape as AiRecommendation, and the API forces
  *   the reply to match it, so the answer is always JSON of that shape.
@@ -98,7 +98,7 @@ public class GeminiBuildAdvisor implements BuildAdvisor, AutoCloseable {
     /** Until when the main model is skipped; shared by all requests (volatile: read by many request threads). */
     private volatile Instant mainRestsUntil = Instant.MIN;
 
-    /** Created by ForgeAiConfig when FORGE_AI_PROVIDER=gemini (the default). */
+    /** Created by ForgeAiConfig. */
     public GeminiBuildAdvisor(ForgeAiProperties props, JsonMapper jsonMapper) {
         this(props, jsonMapper, Clock.systemUTC());
     }

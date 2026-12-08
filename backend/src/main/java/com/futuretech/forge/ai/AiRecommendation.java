@@ -5,8 +5,8 @@ import java.util.List;
 import com.fasterxml.jackson.annotation.JsonPropertyDescription;
 
 /**
- * The exact JSON shape Claude must answer with. The SDK turns these records into a JSON schema and
- * the API forces the reply to match it (structured outputs), so we never parse free text.
+ * The exact JSON shape Gemini must answer with. GeminiBuildAdvisor sends a responseSchema that mirrors these
+ * records (a test keeps the two equal), and the API forces the reply to match it, so we never parse free text.
  * The descriptions are part of the schema the model sees.
  */
 public record AiRecommendation(

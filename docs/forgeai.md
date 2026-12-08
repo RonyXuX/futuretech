@@ -10,7 +10,7 @@ every build it proposes is checked by plain Java rules before a customer sees it
 | AI recommendation (budget + use case -> one build + trade-offs) | `POST /api/forge/recommend` | logged-in | yes |
 | AI advice on your own build (trade-offs) | `POST /api/forge/advise` | logged-in | yes, with a Java fallback |
 
-Code: `backend/.../forge` (rules), `forge/ai` (Gemini/Claude clients), `service/CompatibilityService`,
+Code: `backend/.../forge` (rules), `forge/ai` (Gemini client), `service/CompatibilityService`,
 `BudgetOptimizerService`, `RecommendationService`, `TradeOffService`. Frontend: `frontend/src/app/features/forge`.
 
 ## 1. The rule engine (plain Java, no AI)
@@ -109,11 +109,12 @@ Design rules:
 | Trade-off call fails | the plain-Java optimizer supplies the trade-offs (`RULES`); never an error |
 | More than 10 requests in an hour | 429 with the minutes to wait; the page shows "N of 10 left" |
 
-### Provider
+### Why Gemini
 
-`FORGE_AI_PROVIDER=gemini` (default, free tier) or `claude` (`ClaudeBuildAdvisor`, Anthropic SDK). Both
-implement `BuildAdvisor`; the shared prompt text is in `AdvisorPrompt`. Gemini was chosen because the free
-tier costs nothing for a student project; Claude stays selectable.
+The original plan named the Claude API. Google Gemini was chosen instead because its free tier costs nothing
+for a student project. `GeminiBuildAdvisor` is the only class that talks to Google; the services only know the
+`BuildAdvisor` interface, so the tests plug in a fake AI (no API calls) and another provider would be one new
+class. The prompt text is in `AdvisorPrompt`.
 
 Privacy: Google may use free-tier requests to improve its products, so Gemini receives only the catalog and
 the request (budget, use case, wishes, build parts), never a name, email, address or order.

@@ -1,12 +1,12 @@
 package com.futuretech.forge.ai;
 
 /**
- * The prompt text every AI provider gets, kept in one place so Gemini and Claude can never drift apart.
+ * The prompt text sent to Gemini, kept apart from the API code so it reads as plain instructions.
  * The instructions state the same rules the rule engine checks afterwards.
  */
 public final class AdvisorPrompt {
 
-    // Stable text first: providers can cache a prompt prefix that doesn't change between requests
+    // Stable text first: Gemini can cache a prompt prefix that doesn't change between requests
     public static final String INSTRUCTIONS = """
             You are ForgeAI, the PC-building assistant of the FutureTech computer store.
             You suggest desktop PC builds, or changes to a build, using ONLY products from the catalog,

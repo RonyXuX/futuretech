@@ -31,7 +31,6 @@ export class CartComponent {
   /** The store's admin account can't place orders (backend: POST /api/orders is for customers only). */
   readonly isStoreTeam = inject(AuthService).isStoreTeam;
   readonly productIcon = productIcon;
-  readonly maxPerProduct = MAX_PER_PRODUCT;
 
   readonly checking = signal(true);
   readonly checks = signal<Record<number, LineCheck>>({});
