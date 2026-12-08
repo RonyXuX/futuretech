@@ -533,3 +533,10 @@ Its main feature is **ForgeAI**, a PC-building engine.
     shown as text with the live password rules; 409 on the email field), Disable (confirm) / Enable (no confirm).
   - Disabled login: the login page shows the server's 403 message. Test helper `testing/act-as.ts` (`actAs(auth, role)`).
     Tests: frontend 265.
+- Decided 2026-12-08 (user): F8 polish = 4 commits in this order: 404 + tab icon, builder redesign (sketch first),
+  loading & empty states (skeletons), mobile & accessibility pass (user sends phone-width screenshots).
+- 2026-12-08: F8 part 1. Unknown URLs show `features/not-found` ("Page not found", the path WITHOUT the query, links to
+  shop / ForgeAI / home) instead of redirecting home; it is the last route. Tab icon = FutureTech emblem (`favicon.ico` with
+  32+48 px PNGs inside, `images/favicon-48.png`, `images/apple-touch-icon.png`, made with sharp from `futuretech-emblem-256.png`);
+  meta description in `index.html`. Trap: Vitest test files share globals, so stub `localStorage` in `beforeEach` BEFORE
+  creating a component that uses the cart or the build draft. Tests: frontend 267.

@@ -18,6 +18,8 @@ describe('ForgeModelsComponent (shop tab)', () => {
   let backend: HttpTestingController;
 
   beforeEach(() => {
+    // before the component: it creates the cart, which reads localStorage once (test files share globals)
+    vi.stubGlobal('localStorage', memoryStorage());
     TestBed.configureTestingModule({
       imports: [ForgeModelsComponent],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
@@ -80,7 +82,6 @@ describe('ForgeModelsComponent (shop tab)', () => {
   });
 
   it('"Add all parts to cart" loads the parts and adds the ones still sold', () => {
-    vi.stubGlobal('localStorage', memoryStorage());
     answer();
     const cart = TestBed.inject(CartService);
     const add = Array.from(page().querySelectorAll<HTMLButtonElement>('.model .actions button'))
