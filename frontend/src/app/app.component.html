@@ -46,12 +46,19 @@
     <div class="account-card" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
       <strong>{{ user.firstName }} {{ user.lastName }}</strong>
       <span class="email">{{ user.email }}</span>
-      <span class="points"><mat-icon>stars</mat-icon> {{ user.pointsBalance }} points</span>
+      @if (auth.isAdmin()) {
+        <span class="points"><mat-icon>admin_panel_settings</mat-icon> Store admin</span>
+      } @else {
+        <span class="points"><mat-icon>stars</mat-icon> {{ user.pointsBalance }} points</span>
+      }
     </div>
-    <button mat-menu-item (click)="openAccount('orders')"><mat-icon>receipt_long</mat-icon> My orders</button>
-    <button mat-menu-item (click)="openAccount('profile')"><mat-icon>manage_accounts</mat-icon> My account</button>
     @if (auth.isAdmin()) {
+      <!-- the store's account doesn't shop: no orders, warranties or points to show -->
       <a mat-menu-item routerLink="/admin"><mat-icon>admin_panel_settings</mat-icon> Admin</a>
+      <button mat-menu-item (click)="openAccount('profile')"><mat-icon>manage_accounts</mat-icon> My profile</button>
+    } @else {
+      <button mat-menu-item (click)="openAccount('orders')"><mat-icon>receipt_long</mat-icon> My orders</button>
+      <button mat-menu-item (click)="openAccount('profile')"><mat-icon>manage_accounts</mat-icon> My account</button>
     }
     <button mat-menu-item (click)="auth.logout()"><mat-icon>logout</mat-icon> Log out</button>
   }
@@ -65,12 +72,13 @@
   <a mat-menu-item routerLink="/forge"><mat-icon>auto_awesome</mat-icon> ForgeAI</a>
   <a mat-menu-item routerLink="/build"><mat-icon>construction</mat-icon> ForgeAI builder</a>
   <a mat-menu-item routerLink="/cart"><mat-icon>shopping_cart</mat-icon> Cart ({{ cart.count() }})</a>
-  @if (auth.isLoggedIn()) {
+  @if (auth.isAdmin()) {
+    <a mat-menu-item routerLink="/admin"><mat-icon>admin_panel_settings</mat-icon> Admin</a>
+    <button mat-menu-item (click)="openAccount('profile')"><mat-icon>manage_accounts</mat-icon> My profile</button>
+    <button mat-menu-item (click)="auth.logout()"><mat-icon>logout</mat-icon> Log out</button>
+  } @else if (auth.isLoggedIn()) {
     <button mat-menu-item (click)="openAccount('orders')"><mat-icon>receipt_long</mat-icon> My orders</button>
     <button mat-menu-item (click)="openAccount('profile')"><mat-icon>manage_accounts</mat-icon> My account</button>
-    @if (auth.isAdmin()) {
-      <a mat-menu-item routerLink="/admin"><mat-icon>admin_panel_settings</mat-icon> Admin</a>
-    }
     <button mat-menu-item (click)="auth.logout()"><mat-icon>logout</mat-icon> Log out</button>
   } @else {
     <a mat-menu-item routerLink="/login" [queryParams]="{ returnUrl: router.url }"><mat-icon>login</mat-icon> Log in</a>

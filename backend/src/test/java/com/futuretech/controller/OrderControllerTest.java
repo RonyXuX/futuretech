@@ -21,6 +21,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -51,6 +53,20 @@ class OrderControllerTest {
              "shipping": {"fullName": "Lina Haddad", "address": "12 Hamra Street", "city": "Beirut", "phone": "+961 70 000 001"},
              "payment": {"cardNumber": "4242 4242 4242 4242", "expiry": "12/30", "cvc": "123"}}""";
 
+    /** Placing an order needs the CUSTOMER role (SecurityConfig). */
+    private static RequestPostProcessor customer() {
+        return jwt().jwt(j -> j.subject("5")).authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"));
+    }
+
+    @Test
+    void placeOrder_asAdmin_returns403AndPlacesNothing() throws Exception {
+        mockMvc.perform(post("/api/orders").with(jwt().jwt(j -> j.subject("1")).authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
+                        .contentType(MediaType.APPLICATION_JSON).content(VALID_ORDER))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(orderService);
+    }
+
     @Test
     void placeOrder_withoutLogin_returns401() throws Exception {
         mockMvc.perform(post("/api/orders").contentType(MediaType.APPLICATION_JSON).content(VALID_ORDER))
@@ -61,7 +77,7 @@ class OrderControllerTest {
     void placeOrder_usesTheUserIdFromTheToken_andReturns201() throws Exception {
         when(orderService.placeOrder(eq(5L), any())).thenReturn(order(77L));
 
-        mockMvc.perform(post("/api/orders").with(jwt().jwt(j -> j.subject("5")))
+        mockMvc.perform(post("/api/orders").with(customer())
                         .contentType(MediaType.APPLICATION_JSON).content(VALID_ORDER))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", "/api/orders/77"))
@@ -73,7 +89,7 @@ class OrderControllerTest {
     void placeOrder_quantityZero_returns400WithFieldName() throws Exception {
         String body = VALID_ORDER.replace("\"quantity\": 2", "\"quantity\": 0");
 
-        mockMvc.perform(post("/api/orders").with(jwt().jwt(j -> j.subject("5")))
+        mockMvc.perform(post("/api/orders").with(customer())
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors['items[0].quantity']").exists());
@@ -85,7 +101,7 @@ class OrderControllerTest {
                 {"items": [], "shipping": {"fullName": "L", "address": "A", "city": "B", "phone": "1"},
                  "payment": {"cardNumber": "4242424242424242", "expiry": "12/30", "cvc": "123"}}""";
 
-        mockMvc.perform(post("/api/orders").with(jwt().jwt(j -> j.subject("5")))
+        mockMvc.perform(post("/api/orders").with(customer())
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.items").exists());
@@ -95,7 +111,7 @@ class OrderControllerTest {
     void placeOrder_cardFailsLuhn_returns400WithoutEchoingTheNumber() throws Exception {
         String body = VALID_ORDER.replace("4242 4242 4242 4242", "4242 4242 4242 4241");
 
-        String response = mockMvc.perform(post("/api/orders").with(jwt().jwt(j -> j.subject("5")))
+        String response = mockMvc.perform(post("/api/orders").with(customer())
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors['payment.cardNumber']").value("is not a valid card number"))
@@ -108,7 +124,7 @@ class OrderControllerTest {
     void placeOrder_expiredCardAndBadCvc_returns400ForEachField() throws Exception {
         String body = VALID_ORDER.replace("\"12/30\"", "\"01/20\"").replace("\"123\"", "\"12\"");
 
-        mockMvc.perform(post("/api/orders").with(jwt().jwt(j -> j.subject("5")))
+        mockMvc.perform(post("/api/orders").with(customer())
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors['payment.expiry']").exists())
@@ -121,7 +137,7 @@ class OrderControllerTest {
                 {"items": [{"productId": 1, "quantity": 2}],
                  "shipping": {"fullName": "Lina Haddad", "address": "12 Hamra Street", "city": "Beirut", "phone": "+961"}}""";
 
-        mockMvc.perform(post("/api/orders").with(jwt().jwt(j -> j.subject("5")))
+        mockMvc.perform(post("/api/orders").with(customer())
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.payment").exists());
@@ -132,7 +148,7 @@ class OrderControllerTest {
         when(orderService.placeOrder(eq(5L), any())).thenThrow(new ConflictException(
                 "Some items in your cart can't be ordered.", List.of("Logitech G502 X: only 2 left in stock (you asked for 3).")));
 
-        mockMvc.perform(post("/api/orders").with(jwt().jwt(j -> j.subject("5")))
+        mockMvc.perform(post("/api/orders").with(customer())
                         .contentType(MediaType.APPLICATION_JSON).content(VALID_ORDER))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.problems[0]").value("Logitech G502 X: only 2 left in stock (you asked for 3)."));

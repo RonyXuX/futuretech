@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AppComponent } from './app.component';
 import { AuthService } from './core/auth/auth.service';
-import { authResponse } from './testing/auth-fixtures';
+import { authResponse, SARA } from './testing/auth-fixtures';
 
 describe('AppComponent (layout)', () => {
   beforeEach(() => {
@@ -56,5 +56,24 @@ describe('AppComponent (layout)', () => {
 
     expect(page.querySelector('.topbar')?.textContent).not.toContain('Processors');
     expect(page.querySelectorAll('.topbar a[href*="category="]')).toHaveLength(0);
+  });
+
+  it("an admin's menu: Admin, My profile and Log out (no orders or points)", () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    TestBed.inject(AuthService).login({ email: 'admin@example.com', password: 'secret123' }).subscribe();
+    TestBed.inject(HttpTestingController).expectOne('/api/auth/login')
+      .flush(authResponse('token', { ...SARA, id: 1, firstName: 'Store', role: 'ADMIN' }));
+    fixture.detectChanges();
+
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.topbar .account')!.click();
+    fixture.detectChanges();
+
+    const menu = document.querySelector('.mat-mdc-menu-panel')!;
+    const items = Array.from(menu.querySelectorAll('[mat-menu-item]')).map((i) => i.textContent!.trim());
+    expect(items).toEqual([expect.stringContaining('Admin'), expect.stringContaining('My profile'),
+      expect.stringContaining('Log out')]);
+    expect(menu.textContent).toContain('Store admin');
+    expect(menu.textContent).not.toContain('points');
   });
 });

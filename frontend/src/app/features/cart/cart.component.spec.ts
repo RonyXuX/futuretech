@@ -5,6 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { CartService } from '../../core/cart/cart.service';
 import { errorInterceptor } from '../../core/errors/error.interceptor';
+import { AuthService } from '../../core/auth/auth.service';
 import { CartComponent } from './cart.component';
 
 function line(id: number, price: number) {
@@ -66,6 +67,17 @@ describe('CartComponent (/cart)', () => {
     expect(page().querySelector('.summary')?.textContent).toContain('$251.00');
     expect(page().querySelector('.points')?.textContent).toContain('251 points');
     expect(checkoutLink().classList).not.toContain('mat-mdc-button-disabled');
+  });
+
+  it('the admin account can\x27t check out (the backend refuses its orders too)', () => {
+    vi.spyOn(TestBed.inject(AuthService), 'isAdmin').mockReturnValue(true);
+    cart.add(line(1, 100.5));
+    open();
+    backend.expectOne('/api/products/1').flush(detail(1, 100.5, 10));
+    fixture.detectChanges();
+
+    expect(page().querySelector('.summary')?.textContent).toContain("Admin accounts can't place orders");
+    expect(checkoutLink().classList).toContain('mat-mdc-button-disabled');
   });
 
   it('updates a changed price and says so', () => {

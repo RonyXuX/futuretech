@@ -487,4 +487,9 @@ Its main feature is **ForgeAI**, a PC-building engine.
     Backend 400 keys like `specs.threads` land on the field (`form.get` follows the dot path).
   - Live 2026-12-08: for one product of each type the spec keys equal SPEC_FIELDS and an unchanged PUT keeps it identical;
     `specs.threads`/`specs.cores` 400s; hide + show. Tests: frontend 242.
-- F7 complete. Next: F8 polish.
+- F7 complete.
+- Decided 2026-12-08 (user): more admin powers before F8: admin menu cleanup, dashboard, quick restock, order search
+  (one commit each). Staff accounts, image upload, activity log, emails = maybe later.
+- 2026-12-08: admin menu cleanup. The store account doesn't shop: its menu = Admin, My profile, Log out ("Store admin"
+  instead of points); the account pop-up shows only Profile; the cart says admins can't order. Backend: `POST /api/orders`
+  needs role CUSTOMER (SecurityConfig; admin = 403). Tests: backend 413, frontend 245.

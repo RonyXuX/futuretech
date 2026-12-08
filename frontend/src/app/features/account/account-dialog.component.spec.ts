@@ -4,6 +4,7 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { provideRouter, Router } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
 import { AccountDialogComponent } from './account-dialog.component';
 
 @Component({ template: '' })
@@ -27,5 +28,25 @@ describe('AccountDialogComponent (My account pop-up)', () => {
     await TestBed.inject(Router).navigateByUrl('/orders/41');
 
     expect(close).toHaveBeenCalled();
+  });
+
+  it('the admin account sees only its profile (no orders, warranties or points)', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: MAT_DIALOG_DATA, useValue: { tab: 'profile' } },
+        { provide: MatDialogRef, useValue: { close: vi.fn() } },
+      ],
+    });
+    vi.spyOn(TestBed.inject(AuthService), 'isAdmin').mockReturnValue(true);
+    const fixture = TestBed.createComponent(AccountDialogComponent);
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+
+    expect(page.querySelector('h2')?.textContent).toContain('My profile');
+    expect(page.querySelector('mat-tab-group')).toBeNull();
+    expect(page.querySelector('app-account-profile')).not.toBeNull();
   });
 });

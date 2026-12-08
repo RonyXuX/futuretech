@@ -70,13 +70,15 @@
         <div class="row total"><span>Total</span><span>{{ cart.total() | currency }}</span></div>
         <p class="points"><mat-icon>stars</mat-icon> You'll earn {{ points() }} points</p>
 
-        @if (checking()) {
+        @if (isAdmin()) {
+          <p class="note bad">Admin accounts can't place orders. Log in as a customer to try checkout.</p>
+        } @else if (checking()) {
           <p class="muted">Checking prices and stock…</p>
         } @else if (blocked()) {
           <p class="note bad">Fix the items marked above to check out.</p>
         }
         <!-- Material's [disabled] on a link: greyed out, not focusable, clicks blocked, aria-disabled set -->
-        <a mat-flat-button class="checkout" routerLink="/checkout" [disabled]="checking() || blocked()">
+        <a mat-flat-button class="checkout" routerLink="/checkout" [disabled]="checking() || blocked() || isAdmin()">
           Go to checkout
         </a>
         <p class="muted small">Prices are checked again when you place the order.</p>

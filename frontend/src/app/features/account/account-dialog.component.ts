@@ -5,6 +5,7 @@ import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angu
 import { MatIconModule } from '@angular/material/icon';
 import { MatTabsModule } from '@angular/material/tabs';
 import { NavigationEnd, Router } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
 import { filter } from 'rxjs';
 import { AccountOrdersComponent } from './account-orders.component';
 import { AccountPointsComponent } from './account-points.component';
@@ -33,6 +34,7 @@ export function openAccountDialog(dialog: MatDialog, tab: AccountTab = 'orders')
   styleUrl: './account-dialog.component.scss',
 })
 export class AccountDialogComponent {
+  readonly isAdmin = inject(AuthService).isAdmin();
   readonly selectedIndex = Math.max(0, TABS.indexOf(inject<{ tab: AccountTab }>(MAT_DIALOG_DATA).tab));
 
   constructor() {
