@@ -469,4 +469,10 @@ Its main feature is **ForgeAI**, a PC-building engine.
     `OrderStatus.canChangeTo`): Mark shipped / Cancel order, then Mark delivered. Every move asks first (all final);
     `confirmAction` got `danger: false` for a non-red button. 409 shown in place.
   - Live 2026-12-08: counts, list, detail, admin cancel, 409 on a final order, customer token = 403. Tests: frontend 226.
-- Next: F7b (admin customers).
+- 2026-12-08: F7b done (admin customers). Tab "Customers"; the Overview card and the order page link to it.
+  - `/admin/customers?search=&page=`: name, email, joined, points; search box -> URL after 300 ms (same wiring as the shop).
+  - `/admin/customers/:id`: contact, orders (-> admin order page), points history, "Add or remove points" (whole number,
+    not 0, +-100000, shows the new balance first; below 0 refused before sending; 400 on `amount`, 409 shown).
+  - `pointText` moved to `core/models/account.ts` (customer + admin). List/pager/block styles in `admin/_admin-shared.scss`.
+  - Tests: frontend 232.
+- Next: F7c (admin products).

@@ -1,0 +1,109 @@
+<a class="back" routerLink="/admin/customers"><mat-icon>arrow_back</mat-icon> All customers</a>
+
+@let s = state();
+@switch (s.status) {
+  @case ('loading') { <p class="muted">Loading the customer…</p> }
+  @case ('not-found') {
+    <h2>Customer not found</h2>
+    <p class="muted">There is no customer #{{ id() }}.</p>
+  }
+  @case ('error') { <p class="error" role="alert">{{ s.message }}</p> }
+  @case ('ready') {
+    @let c = customer() ?? s.value;
+    <div class="head">
+      <h2>{{ c.firstName }} {{ c.lastName }}</h2>
+      <span class="muted">Customer #{{ c.id }} · joined {{ c.createdAt | date: 'mediumDate' }}</span>
+    </div>
+
+    <div class="layout">
+      <div class="main">
+        <section class="block">
+          <h3>Orders</h3>
+          @if (c.orders.length === 0) {
+            <p class="muted">No orders yet.</p>
+          } @else {
+            <ul class="list">
+              @for (o of c.orders; track o.id) {
+                <li>
+                  <a class="row order" [routerLink]="['/admin/orders', o.id]">
+                    <span class="stack">
+                      <strong>Order #{{ o.id }}</strong>
+                      <span class="muted">{{ o.createdAt | date: 'mediumDate' }} · {{ o.itemCount }}
+                        {{ o.itemCount === 1 ? 'item' : 'items' }}</span>
+                    </span>
+                    <span class="status" [attr.data-status]="o.status">{{ statusText[o.status] }}</span>
+                    <span class="amount">{{ o.totalAmount | currency }}</span>
+                    <mat-icon aria-hidden="true">chevron_right</mat-icon>
+                  </a>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+
+        <section class="block">
+          <h3>Points history</h3>
+          @if (c.pointsHistory.length === 0) {
+            <p class="muted">No points yet.</p>
+          } @else {
+            <ul class="history">
+              @for (e of c.pointsHistory; track $index) {
+                <li>
+                  <span class="stack">
+                    @if (e.orderId) {
+                      <a [routerLink]="['/admin/orders', e.orderId]">{{ pointText(e) }}</a>
+                    } @else {
+                      <span>{{ pointText(e) }}</span>
+                    }
+                    <span class="muted">{{ e.createdAt | date: 'medium' }}</span>
+                  </span>
+                  <span class="points" [class.minus]="e.points < 0">{{ e.points > 0 ? '+' : '' }}{{ e.points }}</span>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      </div>
+
+      <div class="side">
+        <section class="block">
+          <h3>Contact</h3>
+          <p class="lines">
+            {{ c.email }}<br>
+            <span class="muted">{{ c.phone ?? 'No phone number' }}</span>
+          </p>
+        </section>
+
+        <section class="block">
+          <h3>Points</h3>
+          <p class="balance"><mat-icon>stars</mat-icon> {{ c.pointsBalance }}</p>
+          <form class="adjust" [formGroup]="form" (ngSubmit)="adjust(c)" novalidate>
+            <label for="amount">Add or remove points</label>
+            <input id="amount" type="number" step="1" [min]="-maxAdjustment" [max]="maxAdjustment" formControlName="amount"
+                   placeholder="e.g. 50 or -20" aria-describedby="amount-help">
+            <p id="amount-help" class="muted small">A minus sign removes points. The balance can't go below 0.</p>
+            @if (amount.touched && amount.errors; as e) {
+              <p class="error small">
+                @if (e['server']) { {{ e['server'] }} }
+                @else if (e['zero']) { Enter a number other than 0. }
+                @else { Enter whole points between -{{ maxAdjustment }} and {{ maxAdjustment }}. }
+              </p>
+            }
+            @let b = newBalance();
+            @if (b !== null && b < 0) {
+              <p class="error small">That would leave {{ b }} points. They have only {{ c.pointsBalance }}.</p>
+            } @else if (b !== null) {
+              <p class="muted small">New balance: {{ b }} points</p>
+            }
+            <button mat-flat-button type="submit" [disabled]="saving()">
+              @if (saving()) { <mat-spinner diameter="18"></mat-spinner> } @else { Save points }
+            </button>
+            @if (saveError(); as message) {
+              <p class="error small" role="alert">{{ message }}</p>
+            }
+          </form>
+        </section>
+      </div>
+    </div>
+  }
+}

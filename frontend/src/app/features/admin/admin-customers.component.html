@@ -1,0 +1,46 @@
+<div class="filters">
+  <label class="search">
+    <mat-icon aria-hidden="true">search</mat-icon>
+    <input type="search" [formControl]="searchBox" placeholder="Search by name or email" aria-label="Search customers">
+  </label>
+</div>
+
+@let s = state();
+@switch (s.status) {
+  @case ('loading') { <p class="muted">Loading customers…</p> }
+  @case ('error') { <p class="error" role="alert">{{ s.message }}</p> }
+  @case ('ready') {
+    @if (s.page.content.length === 0) {
+      <p class="muted">{{ search() ? 'No customer matches "' + search() + '".' : 'No customers yet.' }}</p>
+    } @else {
+      <p class="muted count">{{ s.page.totalElements }} {{ s.page.totalElements === 1 ? 'customer' : 'customers' }}</p>
+      <ul class="list">
+        @for (c of s.page.content; track c.id) {
+          <li>
+            <a class="row" [routerLink]="['/admin/customers', c.id]">
+              <span class="stack">
+                <strong>{{ c.firstName }} {{ c.lastName }}</strong>
+                <span class="muted">{{ c.email }}</span>
+              </span>
+              <span class="muted joined">Joined {{ c.createdAt | date: 'mediumDate' }}</span>
+              <span class="amount">{{ c.pointsBalance }} pts</span>
+              <mat-icon aria-hidden="true">chevron_right</mat-icon>
+            </a>
+          </li>
+        }
+      </ul>
+
+      @if (s.page.totalPages > 1) {
+        <nav class="pager" aria-label="Pages">
+          @if (s.page.page > 0) {
+            <a routerLink="/admin/customers" [queryParams]="pageParams(s.page.page - 1)" queryParamsHandling="merge">← Previous</a>
+          }
+          <span>Page {{ s.page.page + 1 }} of {{ s.page.totalPages }}</span>
+          @if (s.page.page < s.page.totalPages - 1) {
+            <a routerLink="/admin/customers" [queryParams]="pageParams(s.page.page + 1)" queryParamsHandling="merge">Next →</a>
+          }
+        </nav>
+      }
+    }
+  }
+}

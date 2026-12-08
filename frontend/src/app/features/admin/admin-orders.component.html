@@ -20,12 +20,12 @@
         @for (row of s.page.content; track row.order.id) {
           <li>
             <a class="row" [routerLink]="['/admin/orders', row.order.id]">
-              <span class="grow">
+              <span class="stack">
                 <strong>Order #{{ row.order.id }}</strong>
                 <span class="muted">{{ row.order.createdAt | date: 'medium' }} · {{ row.order.itemCount }}
                   {{ row.order.itemCount === 1 ? 'item' : 'items' }}</span>
               </span>
-              <span class="customer">
+              <span class="stack customer">
                 {{ row.customer.firstName }} {{ row.customer.lastName }}
                 <span class="muted">{{ row.customer.email }}</span>
               </span>

@@ -3,19 +3,8 @@ import { Component, inject } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { AccountService } from '../../core/api/account.service';
-import { PointEntry } from '../../core/models/account';
+import { pointText } from '../../core/models/account';
 import { loadState } from './load-state';
-
-export function pointText(entry: PointEntry): string {
-  switch (entry.reason) {
-    case 'EARNED_PURCHASE':
-      return `Earned from order #${entry.orderId}`;
-    case 'ORDER_CANCELLED':
-      return `Order #${entry.orderId} cancelled`;
-    case 'ADMIN_ADJUSTMENT':
-      return 'Adjusted by the store';
-  }
-}
 
 @Component({
   selector: 'app-account-points',

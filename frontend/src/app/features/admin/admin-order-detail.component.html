@@ -42,7 +42,7 @@
         <section class="block">
           <h3>Customer</h3>
           <p class="lines">
-            <strong>{{ a.customer.firstName }} {{ a.customer.lastName }}</strong><br>
+            <a class="customer" [routerLink]="['/admin/customers', a.customer.id]">{{ a.customer.firstName }} {{ a.customer.lastName }}</a><br>
             <span class="muted">{{ a.customer.email }}</span>
           </p>
         </section>

@@ -11,6 +11,18 @@ export interface PointEntry {
   createdAt: string;
 }
 
+/** One line of a points history, as the customer and the admin see it. */
+export function pointText(entry: PointEntry): string {
+  switch (entry.reason) {
+    case 'EARNED_PURCHASE':
+      return `Earned from order #${entry.orderId}`;
+    case 'ORDER_CANCELLED':
+      return `Order #${entry.orderId} cancelled`;
+    case 'ADMIN_ADJUSTMENT':
+      return 'Adjusted by the store';
+  }
+}
+
 export interface PointsHistory {
   balance: number;
   /** newest first */

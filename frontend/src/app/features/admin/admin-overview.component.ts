@@ -32,7 +32,7 @@ import { loadState } from '../account/load-state';
 export class AdminOverviewComponent {
   private readonly admin = inject(AdminService);
 
-  // Products and customers link to their lists once F7b / F7c add them
+  // Hidden products links to its list once F7c adds it
   readonly cards = [
     {
       label: 'Orders to ship', hint: 'Placed and waiting to be shipped', icon: 'local_shipping',
@@ -46,7 +46,7 @@ export class AdminOverviewComponent {
     },
     {
       label: 'Customers', hint: 'Customer accounts', icon: 'group',
-      link: null, query: null,
+      link: '/admin/customers', query: null,
       state: loadState(this.admin.countCustomers(), "Couldn't load."),
     },
   ];
