@@ -36,6 +36,15 @@ describe('AppComponent (layout)', () => {
     expect(forge?.querySelector('img')?.getAttribute('src')).toBe('images/forgeai-logo-64.png');
   });
 
+  it('the first element is "Skip to main content", which moves the focus to the page', () => {
+    const page = render();
+    const skip = page.firstElementChild as HTMLButtonElement;
+    expect(skip.textContent?.trim()).toBe('Skip to main content');
+
+    skip.click();
+    expect(document.activeElement).toBe(page.querySelector('main'));
+  });
+
   it('a guest sees "Log in"; once logged in, their name instead', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();

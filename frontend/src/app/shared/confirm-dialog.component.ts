@@ -34,7 +34,8 @@ export function confirmAction(dialog: MatDialog, options: ConfirmOptions): Obser
       <button mat-flat-button [class.danger]="data.danger !== false" [mat-dialog-close]="true">{{ data.confirm }}</button>
     </mat-dialog-actions>
   `,
-  styles: `.danger { background: var(--ft-danger); color: #fff; }`,
+  // 15% darker than --ft-danger: white text on the plain red was 3.9:1, below the 4.5:1 that small text needs
+  styles: `.danger { background: color-mix(in srgb, var(--ft-danger) 85%, #000); color: #fff; }`,
 })
 export class ConfirmDialogComponent {
   readonly data = inject<ConfirmOptions>(MAT_DIALOG_DATA);

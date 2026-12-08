@@ -45,6 +45,10 @@ export class AppComponent {
   readonly footerLinks = MAIN_LINKS.filter((link) => link.path !== '/');
   readonly year = new Date().getFullYear();
 
+  skipToMain(main: HTMLElement): void {
+    main.focus();
+  }
+
   constructor() {
     // after every page change, the page's route data decides the look (store or ForgeAI)
     this.router.events

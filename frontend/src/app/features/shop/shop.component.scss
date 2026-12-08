@@ -93,6 +93,7 @@
 // Rounded like the tabs and filter pills, so the whole shop is one family
 .search {
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -142,7 +143,8 @@
 // Narrow screens: one column; the filters open above the products with the "Filters" button
 @media (max-width: 900px) {
   .layout {
-    grid-template-columns: 1fr;
+    // minmax(0, ...): a plain 1fr never gets narrower than its widest content (the search row) and overflows a phone
+    grid-template-columns: minmax(0, 1fr);
   }
   .sidebar {
     display: none;

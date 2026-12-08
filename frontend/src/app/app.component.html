@@ -1,3 +1,6 @@
+<!-- keyboard users: the first Tab stop jumps past the top bar (a #main link would make the router navigate home) -->
+<button type="button" class="skip-link" (click)="skipToMain(main)">Skip to main content</button>
+
 <mat-toolbar class="topbar">
   <a routerLink="/" class="brand" aria-label="FutureTech home">
     <img src="images/futuretech-emblem-64.png" alt="" width="36" height="36">
@@ -87,7 +90,7 @@
   }
 </mat-menu>
 
-<main class="page">
+<main class="page" #main tabindex="-1">
   <router-outlet />
 </main>
 

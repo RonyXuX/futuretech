@@ -1,5 +1,7 @@
 .recommend {
   max-width: 920px;
+  // no page header above it (like the builder), so the page brings its own space under the top bar
+  padding-top: 28px;
 
   p {
     margin: 0;
@@ -124,8 +126,13 @@
 
 .under {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 12px;
+  gap: 4px 12px;
+
+  .privacy {
+    flex: 1 1 240px;
+  }
 }
 
 .privacy {

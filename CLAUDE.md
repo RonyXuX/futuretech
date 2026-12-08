@@ -555,3 +555,14 @@ Its main feature is **ForgeAI**, a PC-building engine.
   text (model parts, filter brands, builder "Checking..."). `shared/empty-state.component` (icon, title, text, projected
   buttons) on customer pages: shop (no match / empty category), ForgeAI Models, cart (+ Ask ForgeAI), account orders,
   warranties, points. Admin keeps short text. Tests: frontend 276.
+- 2026-12-08: F8 part 4, mobile + accessibility (checked in 390 px iframes and by WCAG contrast math).
+  - Phone fixes: top bar under 480 px (smaller brand name, account button hidden: the menu has the same entries) so the
+    menu button fits; shop column `minmax(0, 1fr)` + search `min-width: 0` (a plain 1fr overflowed); /forge privacy note
+    and counter wrap; /forge got top spacing (no page header above it).
+  - Contrast: all text colors >= 5.4:1 on every surface except `--ft-danger` (borders/backgrounds only; text uses
+    `--ft-error-text`); the staff Disable text now uses it; the confirm dialog's red button is 15% darker (white text 3.9 -> 5.2:1).
+  - Checked OK: global `:focus-visible` outline (inputs show focus by border color), icon buttons all have aria-labels,
+    every field has a label. New: "Skip to main content" button (first Tab stop; focuses `<main tabindex=-1>`; a #main
+    link would make the router navigate home).
+  - About Us: the "FutureTech Forge desktops" card was no longer true (hidden since B9) -> "ForgeAI Models". Tests: frontend 277.
+- F8 complete.

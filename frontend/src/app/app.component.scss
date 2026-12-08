@@ -152,6 +152,32 @@
 
 .page {
   flex: 1;
+
+  // focused only by the skip link, so no outline around the whole page
+  &:focus {
+    outline: none;
+  }
+}
+
+// hidden until a keyboard user tabs to it
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ft-primary);
+  color: var(--ft-on-primary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transform: translateY(-150%);
+
+  &:focus-visible {
+    transform: none;
+  }
 }
 
 .footer {
@@ -189,6 +215,32 @@
   // the menu has "Log in" too; the account button keeps only its icon
   .login,
   .account-name {
+    display: none;
+  }
+}
+
+// a phone: logo + name, ForgeAI, cart and the menu must fit in ~360-400 px
+@media (max-width: 480px) {
+  .topbar {
+    gap: 4px;
+    padding: 0 8px;
+  }
+  .brand {
+    gap: 8px;
+    margin-right: 4px;
+    font-size: 1.05rem;
+    letter-spacing: 0.03em;
+
+    img {
+      width: 30px;
+      height: 30px;
+    }
+  }
+  .cart-link {
+    margin: 0;
+  }
+  // the menu button has the same account entries (orders, account, admin, log out)
+  .account {
     display: none;
   }
 }

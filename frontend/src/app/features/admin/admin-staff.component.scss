@@ -41,7 +41,7 @@
     border-radius: 999px;
   }
   .danger {
-    color: var(--ft-danger);
+    color: var(--ft-error-text);   // --ft-danger is for borders: too dark for text (4.2:1)
   }
 }
 

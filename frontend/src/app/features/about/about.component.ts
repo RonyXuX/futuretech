@@ -17,9 +17,9 @@ export const OFFERS: Point[] = [
     text: 'Laptops, pre-built desktops, every PC part and the accessories around them, in one place.',
   },
   {
-    icon: 'desktop_windows',
-    title: 'FutureTech Forge desktops',
-    text: 'Our own pre-built desktops, from quiet office machines to 4K workstations, assembled and tested by us.',
+    icon: 'auto_awesome',
+    title: 'ForgeAI Models',
+    text: 'PCs our customers built with ForgeAI and chose to share, ready to add to your cart or open in the builder to change.',
   },
   {
     icon: 'verified_user',
