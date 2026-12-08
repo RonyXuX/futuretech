@@ -99,3 +99,35 @@ export interface AdviceResponse {
   /** RULES = the AI couldn't help, so the plain-Java optimizer answered */
   source: 'AI' | 'AI_AND_RULES' | 'RULES';
 }
+
+/** POST /api/forge/recommend (logged-in; 10 AI requests per hour). preferences = the customer's own wishes. */
+export interface RecommendRequest {
+  budget: number;
+  useCase: UseCase;
+  preferences?: string;
+}
+
+/** One part of ForgeAI's build (all sold and in stock when it answered). */
+export interface RecommendedLine {
+  productId: number;
+  sku: string;
+  name: string;
+  productType: ProductType;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+}
+
+/**
+ * ForgeAI's answer: one build that passed the rule engine, plus checked trade-offs for it.
+ * withinBudget false: nothing compatible fits the budget, so build is the closest one above it (see message).
+ */
+export interface RecommendationResponse {
+  build: { name: string; summary: string; items: RecommendedLine[]; report: CompatibilityReport };
+  tradeOffs: TradeOff[];
+  tradeOffSource: AdviceResponse['source'];
+  /** the AI's first answer had problems and it was asked once to fix them */
+  retried: boolean;
+  withinBudget: boolean;
+  message: string | null;
+}

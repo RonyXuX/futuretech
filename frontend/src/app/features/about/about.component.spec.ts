@@ -17,7 +17,7 @@ describe('AboutComponent', () => {
 
     expect(page.querySelector('h1')?.textContent).toContain('About FutureTech');
     expect(page.querySelectorAll('.ft-card')).toHaveLength(6);
-    expect(page.querySelector('.forge a[href="/build"]')).not.toBeNull();
+    expect(page.querySelector('.forge a[href="/forge"]')).not.toBeNull();
     expect(page.querySelector('a[href="/contact"]')).not.toBeNull();
   });
 });
@@ -28,7 +28,7 @@ describe('ContactComponent', () => {
 
     const mail = page.querySelector<HTMLAnchorElement>('a[href^="mailto:"]');
     expect(mail?.getAttribute('href')).toBe(`mailto:${CONTACT.email}`);
-    expect(page.querySelector('a[href="/build"]')).not.toBeNull();
+    expect(page.querySelector('a[href="/forge"]')).not.toBeNull();
     expect(page.querySelector('a[href="/shop"]')).not.toBeNull();
   });
 });

@@ -1,0 +1,23 @@
+<ul class="swaps">
+  @for (s of swaps(); track $index) {
+    <li [class.upgrade]="s.upgrade">
+      <div class="swap-head">
+        <span class="kind">{{ s.label }}</span>
+        <span class="money" [class.plus]="s.priceChange > 0">
+          {{ s.priceChange > 0 ? '+' + (s.priceChange | currency) : 'Save ' + (-s.priceChange | currency) }}
+        </span>
+        <span class="score" [class.down]="s.scoreChange < 0">
+          {{ s.scoreChange > 0 ? '+' : '' }}{{ s.scoreChange }} performance
+        </span>
+      </div>
+      <p class="parts">
+        <span class="old">{{ s.replace.name }}</span>
+        <mat-icon aria-label="becomes">arrow_forward</mat-icon>
+        <strong>{{ s.with.name }}</strong>
+        @if (s.quantity > 1) { <span class="muted">× {{ s.quantity }}</span> }
+      </p>
+      <p class="reason">{{ s.reason }}</p>
+      <button mat-stroked-button type="button" (click)="apply.emit(s)">Apply</button>
+    </li>
+  }
+</ul>

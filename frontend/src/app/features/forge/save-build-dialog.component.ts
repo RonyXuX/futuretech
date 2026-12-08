@@ -10,7 +10,7 @@ import { finalize, Observable } from 'rxjs';
 import { SavedBuildService } from '../../core/api/saved-build.service';
 import { isApiError } from '../../core/errors/api-error';
 import { BuildItem, USE_CASES } from '../../core/models/forge';
-import { BuildVisibility, SaveBuildRequest, SavedBuild } from '../../core/models/saved-build';
+import { BuildSource, BuildVisibility, SaveBuildRequest, SavedBuild } from '../../core/models/saved-build';
 import { showFieldErrors } from '../auth/auth-errors';
 import { OpenedBuild } from './build-draft.service';
 
@@ -20,6 +20,8 @@ export interface SaveBuildData {
   items: BuildItem[];
   /** compatible and complete: only then may it be shared in the shop (the backend checks it too) */
   shareable: boolean;
+  /** a ForgeAI recommendation: its name and use case prefilled, saved as an AI build */
+  suggested?: { name: string; useCase: string; source: BuildSource };
 }
 
 /** Opens the pop-up; emits the saved build, or undefined when closed without saving. */
@@ -51,10 +53,10 @@ export class SaveBuildDialogComponent {
   readonly loseSharing = !this.data.shareable && (this.data.opened?.visibility ?? 'PRIVATE') !== 'PRIVATE';
 
   readonly form = new FormGroup({
-    name: new FormControl(this.data.opened?.name ?? '', {
+    name: new FormControl(this.data.opened?.name ?? this.data.suggested?.name ?? '', {
       nonNullable: true, validators: [Validators.required, Validators.maxLength(100)],
     }),
-    useCase: new FormControl(this.data.opened?.useCase ?? '', { nonNullable: true }),
+    useCase: new FormControl(this.data.opened?.useCase ?? this.data.suggested?.useCase ?? '', { nonNullable: true }),
     visibility: new FormControl<BuildVisibility>(
       this.data.shareable ? this.data.opened?.visibility ?? 'PRIVATE' : 'PRIVATE', { nonNullable: true }),
   });
@@ -67,7 +69,8 @@ export class SaveBuildDialogComponent {
       return;
     }
     const { name, useCase, visibility } = this.form.getRawValue();
-    const request: SaveBuildRequest = { name, useCase: useCase || undefined, items: this.data.items, visibility };
+    const request: SaveBuildRequest = { name, useCase: useCase || undefined, items: this.data.items, visibility,
+      source: this.data.suggested?.source };
     const opened = this.data.opened;
     const call = opened && !asNew ? this.savedBuilds.update(opened.id, request) : this.savedBuilds.create(request);
 

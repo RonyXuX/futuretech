@@ -28,6 +28,12 @@ export const routes: Routes = [
   },
   // ForgeAI pages switch the whole site to the orange ForgeAI look (ThemeService)
   {
+    path: 'forge',
+    loadComponent: () => import('./features/forge/recommend.component').then((m) => m.RecommendComponent),
+    data: { theme: 'forge' },
+    title: 'ForgeAI | FutureTech',
+  },
+  {
     path: 'build',
     loadComponent: () => import('./features/forge/build.component').then((m) => m.BuildComponent),
     data: { theme: 'forge' },

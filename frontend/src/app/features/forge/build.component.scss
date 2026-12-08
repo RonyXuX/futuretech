@@ -45,8 +45,13 @@
     color: var(--ft-accent);
     font-size: 0.75rem;
   }
-  .clear {
+  .ai-pick {
+    flex-shrink: 0;
     margin-left: auto;
+    border-radius: 999px;
+  }
+  .clear {
+    flex-shrink: 0;
     border-radius: 999px;
   }
 }

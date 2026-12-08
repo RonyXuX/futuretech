@@ -10,6 +10,7 @@
         </p>
       }
     </div>
+    <a mat-stroked-button routerLink="/forge" class="ai-pick"><mat-icon>auto_awesome</mat-icon> Let ForgeAI pick</a>
     @if (!draft.isEmpty()) {
       <button mat-stroked-button type="button" class="clear" (click)="clear()"><mat-icon>delete_sweep</mat-icon> Clear build</button>
     }

@@ -58,7 +58,7 @@ describe('HomeComponent (FutureTech introduction)', () => {
     const page = render();
 
     const links = Array.from(page.querySelectorAll<HTMLAnchorElement>('.closing .actions a'));
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/build', '/shop']);
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/forge', '/shop']);
     expect(links.map((a) => a.textContent?.trim())).toEqual(['Start with ForgeAI', 'Browse the store']);
   });
 });

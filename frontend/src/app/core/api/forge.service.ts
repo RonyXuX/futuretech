@@ -2,7 +2,8 @@ import { HttpClient, HttpContext } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { SHOW_ERRORS_MYSELF } from '../errors/error.interceptor';
-import { AdviceResponse, BuildItem, CompatibilityReport, ImproveRequest, OptimizeResponse } from '../models/forge';
+import { AdviceResponse, BuildItem, CompatibilityReport, ImproveRequest, OptimizeResponse, RecommendationResponse,
+  RecommendRequest } from '../models/forge';
 
 /** ForgeAI endpoints. /check is open to guests and is plain Java (the rule engine), no AI. */
 @Injectable({ providedIn: 'root' })
@@ -23,6 +24,11 @@ export class ForgeService {
   /** Logged-in only; counts as one of the user's AI requests (10 per hour, then 429). Takes 15-60 s (a retry or the fallback model). */
   advise(request: ImproveRequest): Observable<AdviceResponse> {
     return this.http.post<AdviceResponse>('/api/forge/advise', request, { context: showErrorsMyself() });
+  }
+
+  /** Logged-in only, one of the 10 AI requests per hour. Two AI calls (build, then trade-offs): 30-120 s. */
+  recommend(request: RecommendRequest): Observable<RecommendationResponse> {
+    return this.http.post<RecommendationResponse>('/api/forge/recommend', request, { context: showErrorsMyself() });
   }
 }
 

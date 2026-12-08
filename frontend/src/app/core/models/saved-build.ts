@@ -48,4 +48,6 @@ export interface SaveBuildRequest {
   useCase?: string;
   items: BuildItem[];
   visibility?: BuildVisibility;
+  /** AI when saving a ForgeAI recommendation; missing = MANUAL. Ignored on update. */
+  source?: BuildSource;
 }

@@ -32,7 +32,7 @@ describe('AppComponent (layout)', () => {
     expect(links.map((a) => a.getAttribute('href'))).toEqual(['/', '/shop', '/about', '/contact']);
 
     const forge = page.querySelector<HTMLAnchorElement>('.forge-link');
-    expect(forge?.getAttribute('href')).toBe('/build');
+    expect(forge?.getAttribute('href')).toBe('/forge');
     expect(forge?.querySelector('img')?.getAttribute('src')).toBe('images/forgeai-logo-64.png');
   });
 

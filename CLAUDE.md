@@ -422,4 +422,18 @@ Its main feature is **ForgeAI**, a PC-building engine.
   - `my-builds` panel under the summary (user: right column): name, parts, total, date, visibility / ForgeAI / "Open now"
     badges, N/20. Open asks first when there are unsaved parts; parts no longer sold are skipped. Delete asks first.
     Header shows "Editing <name>" + "unsaved changes". Tests: frontend 195.
-- Next: F6 (ForgeAI recommend page, with the Gemini privacy note under the wishes box).
+- 2026-12-08: F6 done (ForgeAI recommend), `features/forge/recommend.component` at `/forge` (ForgeAI theme, open to guests;
+  asking needs login -> "Log in to ask ForgeAI" with returnUrl /forge, or "build it yourself").
+  - Decided (user): the top bar's ForgeAI button goes to `/forge` (lit on /forge and /build via `ThemeService.current`);
+    /forge links "Build it myself" -> /build, the builder links "Let ForgeAI pick" -> /forge. Mobile menu has both.
+  - Form: budget ($1-20,000), use case pills (required), wishes (optional, 500, counter) with the privacy note
+    "Sent to Google Gemini to suggest a build. Don't include personal details." Wishes are trimmed; empty = left out.
+  - Waiting: status line with a seconds counter. Live 2026-12-08: 79 s for $1500 gaming (two AI calls: build + trade-offs),
+    so the page says "about a minute, sometimes up to two".
+  - Result: name, summary, total, watts, over-budget note (`message`), "checked by our compatibility rules" (+ note if
+    `retried`), parts linked to product pages, trade-offs. Apply swaps the part in the shown build and clears the
+    other trade-offs (same as the builder). Add all to cart; Open in builder (asks if unsaved parts; forgets the open
+    saved build); Save build = the F5c pop-up prefilled (`suggested` name + use case, `source: 'AI'`).
+  - Errors: 429 "try again in N min", 503 "unavailable, try again or build it yourself", 400 on the fields, 422 reason.
+  - Shared `swap-list` component (the Save/Upgrade cards) used by "Improve this build" and /forge. Tests: frontend 207.
+- Next: F7 (admin pages).

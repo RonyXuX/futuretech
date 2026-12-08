@@ -11,18 +11,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { isApiError } from '../../core/errors/api-error';
 import { AdviceResponse, ImproveRequest, OptimizeResponse, PartInfo, USE_CASES, UseCase } from '../../core/models/forge';
 import { BuildDraftService } from './build-draft.service';
-
-/** One swap to show, whichever endpoint found it. priceChange < 0 saves money. */
-export interface Swap {
-  label: string;
-  upgrade: boolean;
-  replace: PartInfo;
-  with: PartInfo;
-  quantity: number;
-  priceChange: number;
-  scoreChange: number;
-  reason: string;
-}
+import { fromTradeOffs, Swap, SwapListComponent } from './swap-list.component';
 
 const OPTIMIZE_LABELS = { SAME_PERFORMANCE: 'Same performance', SMALL_CUT: 'Small cut, big saving', WORTH_UPGRADE: 'Worth the upgrade' };
 
@@ -32,13 +21,7 @@ export function fromOptimize(response: OptimizeResponse): Swap[] {
     reason: s.reason }));
 }
 
-export function fromAdvice(response: AdviceResponse): Swap[] {
-  return response.tradeOffs.map((t) => ({ label: t.kind === 'SAVE' ? 'Save' : 'Upgrade', upgrade: t.kind === 'UPGRADE',
-    replace: t.replace, with: t.with, quantity: t.quantity, priceChange: t.priceChange, scoreChange: t.scoreChange,
-    reason: t.reason }));
-}
-
-const SOURCE_TEXT: Record<AdviceResponse['source'], string> = {
+export const SOURCE_TEXT: Record<AdviceResponse['source'], string> = {
   AI: 'Suggested by ForgeAI and checked by our compatibility rules.',
   AI_AND_RULES: 'From ForgeAI, topped up by our optimizer. All checked by our compatibility rules.',
   RULES: "ForgeAI couldn't help right now, so these come from our optimizer.",
@@ -59,7 +42,8 @@ interface Result {
  */
 @Component({
   selector: 'app-build-improve',
-  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
+  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule,
+    SwapListComponent],
   templateUrl: './build-improve.component.html',
   styleUrl: './build-improve.component.scss',
 })
@@ -105,7 +89,7 @@ export class BuildImproveComponent {
 
   advise(): void {
     this.run('advise', this.forgeService.advise(this.request()), (r: AdviceResponse) => ({
-      from: 'advise', swaps: fromAdvice(r), note: SOURCE_TEXT[r.source], all: null,
+      from: 'advise', swaps: fromTradeOffs(r.tradeOffs), note: SOURCE_TEXT[r.source], all: null,
     }));
   }
 

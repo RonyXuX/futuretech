@@ -1,0 +1,137 @@
+<main class="ft-page-body recommend">
+  <header class="intro">
+    <img src="images/forgeai-logo-64.png" alt="" width="56" height="56">
+    <div>
+      <h1>Let <span>ForgeAI</span> build it</h1>
+      <p>Tell us your budget and what the PC is for. ForgeAI picks every part from our catalog, and our compatibility
+        rules check the build before you see it.</p>
+    </div>
+    <a mat-stroked-button routerLink="/build" class="myself"><mat-icon>construction</mat-icon> Build it myself</a>
+  </header>
+
+  <form [formGroup]="form" (ngSubmit)="ask()" class="ask" novalidate>
+    <div class="field">
+      <label for="budget">Budget</label>
+      <div class="money-input">
+        <span aria-hidden="true">$</span>
+        <input id="budget" type="number" formControlName="budget" min="1" max="20000" step="50" placeholder="1500">
+      </div>
+      @if (form.controls.budget.invalid && form.controls.budget.touched) {
+        <p class="error">{{ form.controls.budget.getError('server') ?? 'Enter a budget between $1 and $20,000.' }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <span class="label" id="use-case-label">What is it for?</span>
+      <div class="pills" role="group" aria-labelledby="use-case-label">
+        @for (u of useCases; track u.value) {
+          <button type="button" class="pill" [class.active]="form.controls.useCase.value === u.value"
+                  [attr.aria-pressed]="form.controls.useCase.value === u.value" (click)="pickUseCase(u.value)">
+            {{ u.label }}
+          </button>
+        }
+      </div>
+      @if (form.controls.useCase.invalid && form.controls.useCase.touched) {
+        <p class="error">Pick what the PC is for.</p>
+      }
+    </div>
+
+    <div class="field">
+      <label for="wishes">Anything else? <span class="muted">(optional)</span></label>
+      <textarea id="wishes" formControlName="preferences" rows="3" [attr.maxlength]="maxWishes"
+                placeholder="e.g. quiet, white case, 1440p gaming, lots of storage"></textarea>
+      <div class="under">
+        <p class="privacy"><mat-icon>shield</mat-icon> Sent to Google Gemini to suggest a build. Don't include personal details.</p>
+        <span class="counter">{{ form.controls.preferences.value.length }}/{{ maxWishes }}</span>
+      </div>
+      @if (form.controls.preferences.getError('server'); as e) {
+        <p class="error">{{ e }}</p>
+      }
+    </div>
+
+    <div class="actions">
+      @if (auth.isLoggedIn()) {
+        <button mat-flat-button type="submit" class="go" [disabled]="busy()">
+          @if (busy()) { <mat-spinner diameter="18"></mat-spinner> } @else { <mat-icon>auto_awesome</mat-icon> }
+          Forge my PC
+        </button>
+        <span class="muted small">Up to 10 requests per hour.</span>
+      } @else {
+        <a mat-flat-button class="go" routerLink="/login" [queryParams]="{ returnUrl: '/forge' }">
+          <mat-icon>login</mat-icon> Log in to ask ForgeAI
+        </a>
+        <span class="muted small">or <a routerLink="/build">build it yourself</a>, no account needed.</span>
+      }
+    </div>
+  </form>
+
+  @if (busy()) {
+    <p class="thinking" role="status">
+      <mat-icon>local_fire_department</mat-icon>
+      ForgeAI is choosing parts and our rules are checking them. It takes about a minute, sometimes up to two… ({{ seconds() }} s)
+    </p>
+  }
+
+  @if (error(); as e) {
+    <div class="problem" role="alert">
+      <p>{{ e.message }}</p>
+      @if (e.problems.length > 0) {
+        <ul>
+          @for (p of e.problems; track p) { <li>{{ p }}</li> }
+        </ul>
+      }
+    </div>
+  }
+
+  @if (shown(); as s) {
+    <section class="result" aria-labelledby="result-title">
+      <div class="result-head">
+        <div>
+          <h2 id="result-title">{{ s.response.build.name }}</h2>
+          <p class="summary">{{ s.response.build.summary }}</p>
+        </div>
+        <div class="total">
+          <span>{{ total() | currency }}</span>
+          @if (!s.applied && s.response.build.report.estimatedWattage; as watts) {
+            <span class="muted small"><mat-icon>bolt</mat-icon> About {{ watts }} W under load</span>
+          }
+        </div>
+      </div>
+
+      @if (!s.response.withinBudget && s.response.message) {
+        <p class="over-budget" role="status"><mat-icon>info</mat-icon> {{ s.response.message }}</p>
+      }
+      <p class="checked"><mat-icon>verified</mat-icon> Compatible and complete: checked by our compatibility rules, not guessed by AI.
+        @if (s.response.retried) { <span class="muted">(ForgeAI fixed its first answer after our rules found a problem.)</span> }
+      </p>
+
+      <ul class="parts">
+        @for (p of s.parts; track p.productId) {
+          <li>
+            <span class="icon" aria-hidden="true">{{ productIcon(p.productType) }}</span>
+            <span class="type">{{ slotLabel(p.productType) }}</span>
+            <a class="name" [routerLink]="['/shop/product', p.productId]">{{ p.name }}</a>
+            <span class="muted">{{ p.quantity > 1 ? '× ' + p.quantity : '' }}</span>
+            <span class="price">{{ p.lineTotal | currency }}</span>
+          </li>
+        }
+      </ul>
+
+      <div class="result-actions">
+        <button mat-flat-button type="button" (click)="addAllToCart()"><mat-icon>add_shopping_cart</mat-icon> Add all to cart</button>
+        <button mat-stroked-button type="button" (click)="openInBuilder()"><mat-icon>construction</mat-icon> Open in builder</button>
+        <button mat-stroked-button type="button" (click)="save()"><mat-icon>bookmark_add</mat-icon> Save build</button>
+      </div>
+
+      <h3>Trade-offs</h3>
+      @if (s.applied) {
+        <p class="done" role="status"><mat-icon>check_circle</mat-icon> Applied. Open it in the builder to optimize further.</p>
+      } @else if (s.swaps.length === 0) {
+        <p class="muted">No trade-offs worth it: this build is already good value for {{ total() | currency }}.</p>
+      } @else {
+        <app-swap-list [swaps]="s.swaps" (apply)="apply($event)" />
+        <p class="muted small">{{ sourceText[s.response.tradeOffSource] }}</p>
+      }
+    </section>
+  }
+</main>

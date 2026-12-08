@@ -16,7 +16,7 @@
 
   <span class="spacer"></span>
 
-  <a routerLink="/build" routerLinkActive="active" class="forge-link">
+  <a routerLink="/forge" class="forge-link" [class.active]="theme.current() === 'forge'">
     <img src="images/forgeai-logo-64.png" alt="" width="32" height="32">
     <span>Forge<strong>AI</strong></span>
   </a>
@@ -59,7 +59,8 @@
   @for (link of mainLinks; track link.path) {
     <a mat-menu-item [routerLink]="link.path">{{ link.label }}</a>
   }
-  <a mat-menu-item routerLink="/build"><mat-icon>construction</mat-icon> ForgeAI</a>
+  <a mat-menu-item routerLink="/forge"><mat-icon>auto_awesome</mat-icon> ForgeAI</a>
+  <a mat-menu-item routerLink="/build"><mat-icon>construction</mat-icon> ForgeAI builder</a>
   <a mat-menu-item routerLink="/cart"><mat-icon>shopping_cart</mat-icon> Cart ({{ cart.count() }})</a>
   @if (auth.isLoggedIn()) {
     <button mat-menu-item (click)="openAccount('orders')"><mat-icon>receipt_long</mat-icon> My orders</button>
@@ -81,5 +82,5 @@
     <a [routerLink]="link.path">{{ link.label }}</a>
   }
   <span class="dot">·</span>
-  <a routerLink="/build">Build your PC with ForgeAI</a>
+  <a routerLink="/forge">Build your PC with ForgeAI</a>
 </footer>
