@@ -7,11 +7,11 @@ every build it proposes is checked by plain Java rules before a customer sees it
 |---|---|---|---|
 | Live compatibility check (manual builder) | `POST /api/forge/check` | everyone | no |
 | Budget optimizer | `POST /api/forge/optimize` | everyone | no |
-| AI recommendation (budget + use case -> one build + trade-offs) | `POST /api/forge/recommend` | logged-in | yes |
+| AI recommendation (budget + use case -> one build + trade-offs) | `POST /api/forge/recommend` | logged-in | yes, with a Java fallback |
 | AI advice on your own build (trade-offs) | `POST /api/forge/advise` | logged-in | yes, with a Java fallback |
 
 Code: `backend/.../forge` (rules), `forge/ai` (Gemini client), `service/CompatibilityService`,
-`BudgetOptimizerService`, `RecommendationService`, `TradeOffService`. Frontend: `frontend/src/app/features/forge`.
+`BudgetOptimizerService`, `RecommendationService`, `TradeOffService`, `RuleBasedBuilder`. Frontend: `frontend/src/app/features/forge`.
 
 ## 1. The rule engine (plain Java, no AI)
 
@@ -101,13 +101,46 @@ Design rules:
 
 | Problem | What happens |
 |---|---|
-| No API key | the app runs; `/recommend` answers 503 |
+| No API key | the app runs; the rule engine builds every PC |
 | Main model busy (503/429) or slower than 25 s | the same question goes to the lite model (`gemini-3.5-flash-lite`, 35 s limit) |
 | Main model failed | for the next 5 minutes every call goes straight to the lite model, then the main one is tried again |
-| Both models fail | 503 "ForgeAI is unavailable right now" + link to the manual builder; the customer's request is given back |
-| Bad JSON, cut-off answer, refusal | treated as unavailable (503) |
+| Both models fail | the rule engine builds the PC (section 3.1); the customer's request is given back |
+| Bad JSON, cut-off answer, refusal | treated as unavailable: the rule engine builds the PC |
+| Every AI build broken, even after the one retry | the rule engine builds the PC |
 | Trade-off call fails | the plain-Java optimizer supplies the trade-offs (`RULES`); never an error |
 | More than 10 requests in an hour | 429 with the minutes to wait; the page shows "N of 10 left" |
+
+### 3.1 The rule-engine build (when the AI can't answer)
+
+`RuleBasedBuilder` picks a whole PC with plain Java, so `/recommend` never ends in an error page because of
+Google. It answers in under a second, and the response says `buildSource: "RULES"` (the page then shows
+"ForgeAI's AI wasn't available this time, so our rule engine picked these parts").
+
+For every CPU in stock:
+
+1. **Start cheap**: the cheapest board, RAM (16 GB; 32 GB for editing, streaming and programming), SSD and,
+   when the use needs one or the CPU has no integrated graphics, GPU that fit that CPU.
+2. **Upgrade step by step**: of the GPU, RAM and storage upgrades that keep the build within budget, take the
+   one with the most *weighted* performance points per extra dollar; repeat until nothing fits.
+3. **Case, cooler and PSU** are fitted around those parts every time: the cheapest that work with them.
+
+The CPU whose build has the highest weighted score wins. The weights say what matters for each use:
+
+| Use case | CPU | GPU | RAM | Storage |
+|---|---|---|---|---|
+| Gaming | 2 | 3 | 1 | 1 |
+| Editing | 3 | 2 | 2 | 1 |
+| Streaming | 3 | 3 | 1 | 1 |
+| Programming | 3 | - | 2 | 1 |
+| General | 2 | 2 | 1 | 1 |
+| Office | the cheapest complete PC, no upgrades | | | |
+
+Every step goes through the same rule engine, and the build may have no warnings. If even the cheapest
+build costs more than the budget, it is shown with the usual "costs $X ($Y more)" message. Trade-offs come
+from the optimizer only (`RULES`), because asking the AI that just failed would only add waiting.
+
+**`FORGE_AI_MODE=rules`** skips Gemini completely: every recommendation comes from the rule engine at once,
+and the app works without internet. Useful when the Gemini free tier is overloaded during a demo.
 
 ### Why Gemini
 
@@ -123,6 +156,7 @@ the request (budget, use case, wishes, build parts), never a name, email, addres
 
 - Check and optimize: about 0.1 s.
 - Recommend: 10-80 s (two AI calls: the build, then the trade-offs). The page says "about a minute".
+- Rule-engine build: 0.1-0.9 s.
 
 ## 4. Saving and sharing builds
 

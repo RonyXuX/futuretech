@@ -271,7 +271,7 @@ await section('Saved builds + sharing', async () => {
   check('delete (204)', del.status === 204, brief(del));
 });
 
-await section('ForgeAI (Gemini)', async () => {
+await section('ForgeAI (Gemini, or the rule engine when it is down)', async () => {
   const quota = await customer.call('GET', '/api/forge/quota');
   check('quota', quota.status === 200 && quota.json.limit === 10, brief(quota));
   if (!WITH_AI) {
@@ -282,18 +282,25 @@ await section('ForgeAI (Gemini)', async () => {
     console.log('  SKIP  recommend (no requests left this hour)');
     return;
   }
-  console.log('  ...   asking Gemini for a $1500 gaming build (can take a minute)');
+  console.log('  ...   asking ForgeAI for a $1500 gaming build (up to a minute with Gemini)');
   const rec = await customer.call('POST', '/api/forge/recommend', { budget: 1500, useCase: 'GAMING' }, 180_000);
   check(`recommend 200 (${Math.round(rec.ms / 1000)} s)`, rec.status === 200, brief(rec));
+  const fromRules = rec.json?.buildSource === 'RULES';
   if (rec.status === 200) {
     const items = rec.json.build.items.map((l) => ({ productId: l.productId, quantity: l.quantity }));
     const re = await guest.call('POST', '/api/forge/check', { items });
-    check('AI build re-checks compatible + complete', re.json.compatible && re.json.complete, brief(re));
+    check('the build re-checks compatible + complete', re.json.compatible && re.json.complete, brief(re));
     console.log(`        ${rec.json.build.name}: $${rec.json.build.report.totalPrice}, `
       + `${rec.json.tradeOffs.length} trade-offs (${rec.json.tradeOffSource})`);
+    if (fromRules) {
+      console.log('  NOTE  Gemini did not answer (busy, no key, or FORGE_AI_MODE=rules): the rule engine built it');
+    }
   }
+  // a rule-engine build used no AI, so it gives the request back
   const after = await customer.call('GET', '/api/forge/quota');
-  check('quota went down by 1', after.json.remaining === quota.json.remaining - 1, brief(after));
+  const expected = fromRules ? quota.json.remaining : quota.json.remaining - 1;
+  check(fromRules ? 'quota unchanged (no AI used)' : 'quota went down by 1', after.json.remaining === expected,
+    brief(after));
 });
 
 await section('Admin', async () => {

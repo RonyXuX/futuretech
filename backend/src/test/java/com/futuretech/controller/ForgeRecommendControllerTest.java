@@ -79,7 +79,7 @@ class ForgeRecommendControllerTest {
     void aVeryLowBudget_isNotRefused_theServiceAnswersWithTheClosestBuild() throws Exception {
         when(recommendationService.recommend(eq(5L), any())).thenReturn(new RecommendationResponse(
                 response().build(), List.of(), TradeOff.Source.RULES, true, false,
-                "No compatible PC fits your budget of $300.00."));
+                "No compatible PC fits your budget of $300.00.", RecommendationResponse.BuildSource.AI));
 
         mockMvc.perform(post("/api/forge/recommend").with(customer()).contentType(MediaType.APPLICATION_JSON)
                         .content(REQUEST.replace("1500", "300")))
@@ -190,6 +190,7 @@ class ForgeRecommendControllerTest {
                 new PartInfo(33L, "RX 9070 GRE", ProductType.GPU, new BigDecimal("549.99"), 74),
                 new PartInfo(34L, "RTX 5070", ProductType.GPU, new BigDecimal("649.99"), 86),
                 1, new BigDecimal("100.00"), 12, "12 more points for $100.");
-        return new RecommendationResponse(build, List.of(upgrade), TradeOff.Source.AI, false, true, null);
+        return new RecommendationResponse(build, List.of(upgrade), TradeOff.Source.AI, false, true, null,
+                RecommendationResponse.BuildSource.AI);
     }
 }

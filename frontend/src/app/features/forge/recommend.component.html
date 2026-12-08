@@ -104,6 +104,10 @@
       @if (!s.response.withinBudget && s.response.message) {
         <p class="over-budget" role="status"><mat-icon>info</mat-icon> {{ s.response.message }}</p>
       }
+      @if (s.response.buildSource === 'RULES') {
+        <p class="rule-built" role="status"><mat-icon>engineering</mat-icon> ForgeAI's AI wasn't available this time, so our
+          rule engine picked these parts from the performance scores. Ask again later for the AI's pick.</p>
+      }
       <p class="checked"><mat-icon>verified</mat-icon> Compatible and complete: checked by our compatibility rules, not guessed by AI.
         @if (s.response.retried) { <span class="muted">(ForgeAI fixed its first answer after our rules found a problem.)</span> }
       </p>

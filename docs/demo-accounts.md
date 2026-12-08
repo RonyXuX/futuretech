@@ -53,3 +53,7 @@ node tools/smoke/demo-orders.mjs http://localhost:8080         # ~15 fresh order
 
 The demo orders are kept (stock goes down, points and warranties go up), which is the point. Run the
 demo-orders script once, on the day.
+
+If the smoke test prints `NOTE Gemini did not answer`, the Gemini free tier is busy. ForgeAI still works:
+the rule engine builds the PC. To skip Gemini for the whole demo (instant answers, no internet needed),
+add `FORGE_AI_MODE=rules` to `.env` and restart the backend; remove it afterwards.

@@ -130,6 +130,8 @@ export interface RecommendationResponse {
   retried: boolean;
   withinBudget: boolean;
   message: string | null;
+  /** RULES: the AI couldn't answer (or is switched off), so the plain-Java rule engine built this PC */
+  buildSource: 'AI' | 'RULES';
 }
 
 /** GET /api/forge/quota: ForgeAI requests left this hour (/recommend and /advise share them). */

@@ -589,3 +589,17 @@ Its main feature is **ForgeAI**, a PC-building engine.
   `ForgeAiConfig` always builds `GeminiBuildAdvisor`; `ForgeAiConfigTest` deleted). `BuildAdvisor` stays (tests use a fake AI).
   Unused-code scan (methods, classes, repository methods, exports, dependencies; backend and frontend): only
   `CartComponent.maxPerProduct` was unused (removed). `LoginRateLimiter.trackedKeys` is test-only on purpose. Tests: backend 445, frontend 277.
+- 2026-12-08: Gemini free tier answered 503 "high demand" on BOTH models during a test. Decided (user: "a free option I can show
+  anytime", "it must not stop while I present"; Nemotron/NVIDIA free tier considered and rejected: also a shared free endpoint):
+  rule-engine fallback build. Replaces the old 503 ("ForgeAI unavailable") and 422 ("no valid build") of `/recommend`.
+  - `RuleBasedBuilder` (plain Java): per CPU in stock, start with the cheapest fitting board, RAM (16 GB; 32 for editing/streaming/
+    programming), SSD, GPU (if the use weights it or the CPU has no iGPU); then greedy upgrades of GPU/RAM/storage by weighted
+    points per extra dollar within budget; case, cooler, PSU = cheapest that fit, re-fitted each step; no warnings allowed.
+    Best weighted score wins (weights per use case in `weight()`); OFFICE = cheapest complete PC. Over budget -> cheapest build +
+    the usual message. Empty (422) only if no complete PC exists.
+  - `RecommendationService`: first AI call 503 -> request given back + rule build; every AI build broken after the retry -> rule
+    build. Rule builds get optimizer-only trade-offs (`TradeOffService.rulesOnly`, no second AI wait). Response `buildSource` AI | RULES.
+  - `FORGE_AI_MODE=rules` (`ForgeAiProperties.mode`): `ForgeAiConfig` gives an always-unavailable advisor, so Gemini is never
+    called (instant, no internet). Default `ai`. /forge shows "ForgeAI's AI wasn't available this time, so our rule engine picked
+    these parts..." for RULES. Smoke test: rule build = quota unchanged + a NOTE line.
+  - Live: real catalog, 8 budgets/use cases, 0.07-0.9 s each, all compatible + complete, no warnings. Tests: backend 455, frontend 278.

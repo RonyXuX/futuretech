@@ -18,6 +18,7 @@ import com.futuretech.dto.forge.BuildCheckRequest;
 import com.futuretech.dto.forge.CompatibilityReport;
 import com.futuretech.dto.forge.RecommendRequest;
 import com.futuretech.dto.forge.RecommendationResponse;
+import com.futuretech.dto.forge.RecommendationResponse.BuildSource;
 import com.futuretech.dto.forge.RecommendationResponse.Line;
 import com.futuretech.dto.forge.RecommendationResponse.RecommendedBuild;
 import com.futuretech.entity.Product;
@@ -39,7 +40,9 @@ import com.futuretech.service.CatalogPrompt.Catalog;
  * 3. If no build passed, send the problems back to the AI ONCE and check its new answer.
  * 4. Add worthwhile trade-offs for that build (TradeOffService): SAVE and UPGRADE swaps.
  * 5. If no build fits the budget (e.g. "a gaming PC for $300"), show the closest working build above it,
- *    with a message. Only if every build is broken: a 422.
+ *    with a message.
+ * 6. If the AI can't answer (busy, timeout, no key, switched off) or every build it sent is broken, the
+ *    plain-Java RuleBasedBuilder makes the build instead, so the customer never gets an error page.
  */
 @Service
 public class RecommendationService {
@@ -53,15 +56,17 @@ public class RecommendationService {
     private final CompatibilityService compatibilityService;
     private final RecommendationLimiter limiter;
     private final TradeOffService tradeOffService;
+    private final RuleBasedBuilder ruleBasedBuilder;
 
     public RecommendationService(BuildAdvisor advisor, CatalogPrompt catalogPrompt,
                                  CompatibilityService compatibilityService, RecommendationLimiter limiter,
-                                 TradeOffService tradeOffService) {
+                                 TradeOffService tradeOffService, RuleBasedBuilder ruleBasedBuilder) {
         this.advisor = advisor;
         this.catalogPrompt = catalogPrompt;
         this.compatibilityService = compatibilityService;
         this.limiter = limiter;
         this.tradeOffService = tradeOffService;
+        this.ruleBasedBuilder = ruleBasedBuilder;
     }
 
     /**
@@ -90,10 +95,14 @@ public class RecommendationService {
         try {
             first = check(advisor.suggest(catalog.text(), ask, null), catalog, budget);
         } catch (ForgeAiException e) {
-            if (e.getStatus() == HttpStatus.SERVICE_UNAVAILABLE) {
-                limiter.giveBack(userId);
+            if (e.getStatus() != HttpStatus.SERVICE_UNAVAILABLE) {
+                throw e;
             }
-            throw e;
+            // no AI was used, so the customer gets the request back
+            limiter.giveBack(userId);
+            log.warn("ForgeAI unavailable, the rule engine builds the PC: {}",
+                    e.getCause() == null ? e.getMessage() : e.getCause().toString());
+            return fromRules(catalog, request);
         }
         List<Checked> passed = new ArrayList<>(first.stream().filter(Checked::passed).toList());
         List<Checked> overBudget = new ArrayList<>(first.stream().filter(Checked::onlyOverBudget).toList());
@@ -122,16 +131,35 @@ public class RecommendationService {
         if (withinBudget) {
             // the AI is asked for one build; if it sent more, the dearest one within budget uses the money best
             build = passed.stream().map(Checked::build).max(Comparator.comparing(RecommendationService::price)).orElseThrow();
-        } else {
+        } else if (!overBudget.isEmpty()) {
             // nothing fits the budget: the closest working build is more useful than a refusal
             build = overBudget.stream().map(Checked::build).min(Comparator.comparing(RecommendationService::price))
-                    .orElseThrow(() -> ForgeAiException.noValidBuild(budget));
+                    .orElseThrow();
             message = overBudgetMessage(budget, price(build));
+        } else {
+            log.info("Every ForgeAI build was broken, the rule engine builds the PC");
+            return fromRules(catalog, request);
         }
 
         TradeOffService.Advice advice = tradeOffService.forBuild(catalog, quantities(build), build.report(), budget,
                 request.useCase());
-        return new RecommendationResponse(build, advice.tradeOffs(), advice.source(), retried, withinBudget, message);
+        return new RecommendationResponse(build, advice.tradeOffs(), advice.source(), retried, withinBudget, message,
+                BuildSource.AI);
+    }
+
+    /** The plain-Java build, with the optimizer's trade-offs. 422 only if the catalog can't make any PC. */
+    private RecommendationResponse fromRules(Catalog catalog, RecommendRequest request) {
+        BigDecimal budget = request.budget();
+        RuleBasedBuilder.Result result = ruleBasedBuilder.build(catalog.products().values(), budget, request.useCase())
+                .orElseThrow(() -> ForgeAiException.noValidBuild(budget));
+        List<AiPart> parts = result.parts().entrySet().stream().map(e -> new AiPart(e.getKey(), e.getValue())).toList();
+        RecommendedBuild build = new RecommendedBuild(RuleBasedBuilder.name(request.useCase()),
+                RuleBasedBuilder.summary(request.useCase()), lines(parts, catalog.products()), result.report());
+        boolean withinBudget = result.price().compareTo(budget) <= 0;
+        String message = withinBudget ? null : overBudgetMessage(budget, result.price());
+        TradeOffService.Advice advice = tradeOffService.rulesOnly(result.parts(), budget, request.useCase());
+        return new RecommendationResponse(build, advice.tradeOffs(), advice.source(), false, withinBudget, message,
+                BuildSource.RULES);
     }
 
     private static Map<Long, Integer> quantities(RecommendedBuild build) {

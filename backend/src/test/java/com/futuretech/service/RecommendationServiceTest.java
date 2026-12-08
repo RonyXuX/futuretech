@@ -10,14 +10,17 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Queue;
 import java.util.stream.Collectors;
 
@@ -61,6 +64,7 @@ class RecommendationServiceTest {
     @Mock private CompatibilityService compatibilityService;
     @Mock private RecommendationLimiter limiter;
     @Mock private TradeOffService tradeOffService;   // has its own tests; here: it is asked, and its answer is passed on
+    @Mock private RuleBasedBuilder ruleBasedBuilder; // has its own tests; here: when it is used instead of the AI
 
     /** What the fake AI answers, in order; it also records every feedback it got. */
     private final Queue<Object> answers = new LinkedList<>();
@@ -97,11 +101,14 @@ class RecommendationServiceTest {
             }
             return (AiRecommendation) next;
         };
-        service = new RecommendationService(fakeAi, catalogPrompt, compatibilityService, limiter, tradeOffService);
+        service = new RecommendationService(fakeAi, catalogPrompt, compatibilityService, limiter, tradeOffService,
+                ruleBasedBuilder);
         lenient().when(catalogPrompt.build()).thenReturn(new Catalog("the catalog text", catalog));
         lenient().when(compatibilityService.check(any())).thenAnswer(call -> fakeRuleEngine(call.getArgument(0)));
         lenient().when(tradeOffService.forBuild(any(), any(), any(), any(), any()))
                 .thenReturn(new TradeOffService.Advice(List.of(A_TRADE_OFF), TradeOff.Source.AI));
+        lenient().when(tradeOffService.rulesOnly(any(), any(), any()))
+                .thenReturn(new TradeOffService.Advice(List.of(A_TRADE_OFF), TradeOff.Source.RULES));
     }
 
     // ---------- happy path: one build + its trade-offs ----------
@@ -121,6 +128,8 @@ class RecommendationServiceTest {
         assertThat(result.build().report().totalPrice()).isEqualByComparingTo("1390.00");
         assertThat(result.tradeOffs()).containsExactly(A_TRADE_OFF);
         assertThat(result.tradeOffSource()).isEqualTo(TradeOff.Source.AI);
+        assertThat(result.buildSource()).isEqualTo(RecommendationResponse.BuildSource.AI);
+        verifyNoInteractions(ruleBasedBuilder);
     }
 
     @Test
@@ -238,15 +247,17 @@ class RecommendationServiceTest {
     }
 
     @Test
-    void brokenBuildsAreNeverAFallback_onlyOverBudgetOnes() {
+    void brokenBuildsAreNeverShown_theRuleEngineBuildsInstead() {
         answers.add(answer(build("Wrong socket", 1, 9, 3, 4, 5, 6, 7, 8)));     // incompatible
         answers.add(answer(build("Made up", 999)));
+        ruleEngineBuilds(GOOD);
 
-        RecommendRequest lowBudget = request("1000");
-        assertThatThrownBy(() -> service.recommend(USER_ID, lowBudget))
-                .isInstanceOfSatisfying(ForgeAiException.class,
-                        e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT));
-        verifyNoInteractions(tradeOffService);
+        RecommendationResponse result = service.recommend(USER_ID, request());
+
+        assertThat(result.buildSource()).isEqualTo(RecommendationResponse.BuildSource.RULES);
+        assertThat(result.build().items()).extracting(RecommendationResponse.Line::productId)
+                .containsExactly(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L);
+        assertThat(feedbacks).hasSize(1);   // the AI still got its ONE retry first
     }
 
     @Test
@@ -303,17 +314,17 @@ class RecommendationServiceTest {
     }
 
     @Test
-    void stillBrokenAfterTheRetry_givesAClear422() {
+    void stillBrokenAfterTheRetry_noThirdTry_theRuleEngineBuilds() {
         answers.add(answer(build("Made up", 999)));
         answers.add(answer(build("Still made up", 998)));
+        ruleEngineBuilds(GOOD);
 
-        RecommendRequest gamingRequest = request();
-        assertThatThrownBy(() -> service.recommend(USER_ID, gamingRequest))
-                .isInstanceOfSatisfying(ForgeAiException.class, e -> {
-                    assertThat(e.getStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
-                    assertThat(e.getMessage()).contains("$1500");
-                });
+        RecommendationResponse result = service.recommend(USER_ID, request());
+
         assertThat(feedbacks).hasSize(1);   // only ONE retry, never a loop
+        assertThat(result.buildSource()).isEqualTo(RecommendationResponse.BuildSource.RULES);
+        assertThat(result.tradeOffSource()).isEqualTo(TradeOff.Source.RULES);
+        verify(limiter, never()).giveBack(any());   // the AI did answer twice
     }
 
     @Test
@@ -328,14 +339,45 @@ class RecommendationServiceTest {
     // ---------- failures ----------
 
     @Test
-    void aiDownOnTheFirstCall_givesThe503() {
+    void aiDown_theRuleEngineBuildsThePc_withTheOptimizersTradeOffs() {
         answers.add(ForgeAiException.unavailable(new RuntimeException("no API key")));
+        ruleEngineBuilds(GOOD);
+
+        RecommendationResponse result = service.recommend(USER_ID, request());
+
+        assertThat(result.buildSource()).isEqualTo(RecommendationResponse.BuildSource.RULES);
+        assertThat(result.withinBudget()).isTrue();
+        assertThat(result.message()).isNull();
+        assertThat(result.retried()).isFalse();
+        assertThat(result.build().name()).isEqualTo(RuleBasedBuilder.name(UseCase.GAMING));
+        assertThat(result.build().items()).hasSize(8);
+        assertThat(result.tradeOffSource()).isEqualTo(TradeOff.Source.RULES);
+        verify(ruleBasedBuilder).build(any(), eq(BUDGET), eq(UseCase.GAMING));
+        // the AI just failed: its trade-offs are not asked for (another long wait for nothing)
+        verify(tradeOffService, never()).forBuild(any(), any(), any(), any(), any());
+        verify(limiter).giveBack(USER_ID);   // our provider's outage doesn't cost the customer a try
+    }
+
+    @Test
+    void aiDown_andTheRuleBuildCostsMore_saysHowMuchMore() {
+        answers.add(ForgeAiException.unavailable(new RuntimeException("busy")));
+        ruleEngineBuilds(GOOD);   // $1390
+
+        RecommendationResponse result = service.recommend(USER_ID, request("1000"));
+
+        assertThat(result.withinBudget()).isFalse();
+        assertThat(result.message()).contains("$1000.00").contains("$390.00 more");
+    }
+
+    @Test
+    void aiDown_andTheCatalogCantMakeAnyPc_givesThe422() {
+        answers.add(ForgeAiException.unavailable(new RuntimeException("busy")));
+        when(ruleBasedBuilder.build(any(), any(), any())).thenReturn(Optional.empty());
 
         RecommendRequest gamingRequest = request();
         assertThatThrownBy(() -> service.recommend(USER_ID, gamingRequest))
                 .isInstanceOfSatisfying(ForgeAiException.class,
-                        e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
-        verify(limiter).giveBack(USER_ID);   // our provider's outage doesn't cost the customer a try
+                        e -> assertThat(e.getStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT));
     }
 
     @Test
@@ -371,6 +413,15 @@ class RecommendationServiceTest {
     }
 
     // ---------- helpers ----------
+
+    /** The fake rule engine's build for these product ids, as RuleBasedBuilder would return it. */
+    private void ruleEngineBuilds(long... ids) {
+        Map<Long, Integer> parts = new LinkedHashMap<>();
+        Arrays.stream(ids).forEach(id -> parts.put(id, 1));
+        CompatibilityReport report = fakeRuleEngine(Arrays.stream(ids).mapToObj(id -> new Item(id, 1)).toList());
+        when(ruleBasedBuilder.build(any(), any(), any()))
+                .thenReturn(Optional.of(new RuleBasedBuilder.Result(parts, report)));
+    }
 
     /**
      * A tiny stand-in for the real rule engine (which has its own tests): board 9 has the wrong socket,

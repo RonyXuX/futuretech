@@ -126,6 +126,14 @@ public class TradeOffService {
         return new Advice(merged, source);
     }
 
+    /**
+     * Trade-offs from the plain-Java optimizer only. For a build of the rule engine: the AI just failed,
+     * so asking it again would only make the customer wait for another failure.
+     */
+    public Advice rulesOnly(Map<Long, Integer> build, BigDecimal budget, UseCase useCase) {
+        return new Advice(fromOptimizer(build, useCase, budget), Source.RULES);
+    }
+
     /** The AI's swaps first, then the optimizer's (skipping the same swap twice), up to 3 of each kind. */
     static List<TradeOff> filledUp(List<TradeOff> fromAi, List<TradeOff> fromRules) {
         List<TradeOff> result = new ArrayList<>();

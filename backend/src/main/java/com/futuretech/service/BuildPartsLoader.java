@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import com.futuretech.entity.Product;
 import com.futuretech.entity.enums.ProductType;
+import com.futuretech.entity.enums.StorageType;
 import com.futuretech.entity.spec.CaseSpec;
 import com.futuretech.entity.spec.CoolerSpec;
 import com.futuretech.entity.spec.CpuSpec;
@@ -79,6 +80,12 @@ class BuildPartsLoader {
             case STORAGE -> storageSpecs.findById(p.getId()).map(StorageSpec::getCapacityGb).orElse(null);
             default -> null;
         };
+    }
+
+    /** True for an NVMe or SATA SSD, false for a hard disk or another part. Uses preload's cache. */
+    boolean isSsd(Product p) {
+        return p.getProductType() == ProductType.STORAGE && storageSpecs.findById(p.getId())
+                .map(s -> s.getStorageType() != StorageType.HDD).orElse(false);
     }
 
     /** Products must already be checked (PC parts only, at most one of each single part). Needs a transaction. */

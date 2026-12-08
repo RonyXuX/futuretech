@@ -26,10 +26,10 @@ Every error is a Problem Details object (RFC 9457):
 | 403 | Logged in but not allowed (e.g. staff cancelling an order), or account disabled |
 | 404 | Not found, including other people's orders and builds |
 | 409 | Conflict: not enough stock, email already used, order can't move to that status, 20-build limit |
-| 422 | Valid request that can't be done: a broken build sent to the optimizer, no valid AI build (`problems` lists why) |
+| 422 | Valid request that can't be done: a broken build sent to the optimizer (`problems` lists why) |
 | 423 | Account locked after 5 wrong passwords (`Retry-After`) |
 | 429 | Too many logins or ForgeAI requests (`Retry-After`) |
-| 503 | ForgeAI (Gemini) unavailable |
+| 503 | Not used by `/recommend` any more: when Gemini fails, the rule engine builds the PC |
 
 Lists are paged: `?page=0&size=20` (max 100) and answer
 `{ content, page, size, totalElements, totalPages }`.
@@ -91,7 +91,7 @@ whole dollar of the total.
 |---|---|---|---|
 | POST | `/api/forge/check` | G | `{items:[{productId, quantity}]}` -> `compatible`, `complete`, `errors`, `warnings`, `missingParts`, `estimatedWattage`, `totalPrice` |
 | POST | `/api/forge/optimize` | G | `{items, useCase?, budget?}` -> cheaper swaps + `optimized` build; 422 if the build has errors |
-| POST | `/api/forge/recommend` | U | `{budget, useCase, preferences?}` -> one checked build + trade-offs (10-80 s) |
+| POST | `/api/forge/recommend` | U | `{budget, useCase, preferences?}` -> one checked build + trade-offs (10-80 s with Gemini, under 1 s from the rule engine); `buildSource` AI or RULES |
 | POST | `/api/forge/advise` | U | `{items, useCase?, budget?}` -> AI + rule trade-offs for your build |
 | GET | `/api/forge/quota` | U | `{limit, remaining, resetsInSeconds}`; asking uses nothing |
 

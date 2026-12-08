@@ -195,7 +195,8 @@
 .thinking,
 .done,
 .checked,
-.over-budget {
+.over-budget,
+.rule-built {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -275,6 +276,13 @@
   border-left: 3px solid var(--ft-accent);
   border-radius: 6px;
   background: color-mix(in srgb, var(--ft-accent) 12%, transparent);
+}
+
+.rule-built {
+  padding: 10px 12px;
+  border-left: 3px solid var(--ft-primary);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--ft-primary) 10%, transparent);
 }
 
 .checked,

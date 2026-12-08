@@ -30,6 +30,7 @@ function answer(overrides: Partial<RecommendationResponse> = {}): Recommendation
     retried: false,
     withinBudget: true,
     message: null,
+    buildSource: 'AI',
     ...overrides,
   };
 }
@@ -125,6 +126,19 @@ describe('RecommendComponent (/forge, ask ForgeAI for a build)', () => {
     fixture.detectChanges();
 
     expect(page().querySelector('.over-budget')?.textContent).toContain('$596.92 more');
+  });
+
+  it('a build from the rule engine (AI unavailable) says so; an AI build does not', () => {
+    askFor(1500);
+    backend.expectOne('/api/forge/recommend').flush(answer());
+    fixture.detectChanges();
+    expect(page().querySelector('.rule-built')).toBeNull();
+
+    askFor(1500);
+    backend.expectOne('/api/forge/recommend').flush(answer({ buildSource: 'RULES', tradeOffSource: 'RULES' }));
+    fixture.detectChanges();
+    expect(page().querySelector('.rule-built')?.textContent).toContain('rule engine picked these parts');
+    expect(page().querySelector('.checked')?.textContent).toContain('Compatible and complete');
   });
 
   it('"Open in builder" copies the parts into an empty builder and goes there', () => {

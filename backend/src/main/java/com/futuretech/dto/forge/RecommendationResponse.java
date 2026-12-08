@@ -14,9 +14,15 @@ import com.futuretech.entity.enums.ProductType;
  * @param retried        true if the AI's first answer had problems and it was asked once to fix them
  * @param withinBudget   false when no compatible PC fits the budget; build is then the closest one above it
  * @param message        null when withinBudget; otherwise tells the customer how much more the build costs
+ * @param buildSource    AI, or RULES when the plain-Java builder made the build because the AI couldn't (or is off)
  */
 public record RecommendationResponse(RecommendedBuild build, List<TradeOff> tradeOffs, TradeOff.Source tradeOffSource,
-                                     boolean retried, boolean withinBudget, String message) {
+                                     boolean retried, boolean withinBudget, String message,
+                                     BuildSource buildSource) {
+
+    public enum BuildSource {
+        AI, RULES
+    }
 
     /** report is the same CompatibilityReport the manual builder shows (compatible and complete here). */
     public record RecommendedBuild(String name, String summary, List<Line> items, CompatibilityReport report) {

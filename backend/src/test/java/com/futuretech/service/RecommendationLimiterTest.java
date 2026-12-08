@@ -19,7 +19,7 @@ class RecommendationLimiterTest {
 
     private final MutableClock clock = new MutableClock(Instant.parse("2026-12-01T10:00:00Z"));
     private final RecommendationLimiter limiter = new RecommendationLimiter(
-            new ForgeAiProperties("", "", Duration.ofSeconds(60), Duration.ofSeconds(60), 1, 10), clock);
+            new ForgeAiProperties("", "", Duration.ofSeconds(60), Duration.ofSeconds(60), 1, 10, null), clock);
 
     @Test
     void tenPerHour_areAllowed() {

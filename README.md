@@ -16,7 +16,8 @@ and find cheaper or faster alternatives. University senior project (2026).
   - *Builder*: choose parts; 10 plain-Java compatibility rules check the build live (socket, RAM type, RAM slots,
     PSU wattage, case size, GPU length, PSU size, cooler socket, cooler height, radiator fit).
   - *Recommend*: budget + use case -> Google Gemini picks a build from our catalog; Java validates it before it is
-    shown, and sends the errors back once if it fails.
+    shown, and sends the errors back once if it fails. If Gemini can't answer, a plain-Java rule engine builds
+    the PC instead (under a second), so the page never ends in an error.
   - *Optimize / advise*: cheaper swaps that keep performance, or small upgrades worth the money.
   - *Saved builds* and *ForgeAI Models*: save up to 20 builds, share them in the shop.
 - **Admin area**: dashboard (sales, top sellers, low stock), orders (search, ship, deliver, cancel), customers
@@ -31,7 +32,7 @@ and find cheaper or faster alternatives. University senior project (2026).
 | Database | PostgreSQL 18 |
 | Frontend | Angular 22, TypeScript, Angular Material 22 |
 | AI | Google Gemini, free tier (official `google-genai` Java SDK) |
-| Tests | JUnit 5 + Mockito (445 backend tests), Vitest (277 frontend tests), API smoke test |
+| Tests | JUnit 5 + Mockito (455 backend tests), Vitest (278 frontend tests), API smoke test |
 
 ## Architecture
 
@@ -107,8 +108,8 @@ Customers `lina.haddad@example.com`, `omar.khalil@example.com`, `sara.mansour@ex
 ## Tests
 
 ```bash
-cd backend && ./mvnw test                     # 445 unit and web tests (no database or AI needed)
-cd frontend && npx ng test --watch=false      # 277 component and service tests
+cd backend && ./mvnw test                     # 455 unit and web tests (no database or AI needed)
+cd frontend && npx ng test --watch=false      # 278 component and service tests
 node tools/smoke/smoke-test.mjs http://localhost:8080   # every main flow against the running app
 ```
 
