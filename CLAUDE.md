@@ -566,3 +566,9 @@ Its main feature is **ForgeAI**, a PC-building engine.
     link would make the router navigate home).
   - About Us: the "FutureTech Forge desktops" card was no longer true (hidden since B9) -> "ForgeAI Models". Tests: frontend 277.
 - F8 complete.
+- 2026-12-08: F9 step 1, API smoke test `tools/smoke/smoke-test.mjs` (Node 18+, no dependencies): 79 checks of every main flow
+  (catalog, models, check/optimize, register/login, checkout + cancel, saved builds + sharing, ForgeAI, admin, staff, security)
+  against a running backend. Run: start the backend on 8081, load ADMIN_EMAIL/ADMIN_PASSWORD from .env into the shell, then
+  `node tools/smoke/smoke-test.mjs http://localhost:8081` (`--no-ai` skips Gemini). It cleans up after itself (test order cancelled,
+  build deleted, restock undone); customer `qa.tester@example.com` / `QaTester@2026` is created once. Live: all pass. Found: the Desktops
+  category description still says "Pre-built FutureTech desktops"; a Gemini 503 (both models busy) still uses one of the 10 requests.
