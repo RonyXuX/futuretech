@@ -102,6 +102,40 @@ describe('BuildComponent (/build, the ForgeAI builder)', () => {
     expect(page().querySelectorAll('.part.error')).toHaveLength(2);
   });
 
+  it('shows progress and the rule checklist: compared parts green, the rest waiting', async () => {
+    draft.choose(CPU);
+    draft.choose(BOARD);
+    await open();
+    answer(report({ missingParts: ['RAM', 'GPU', 'STORAGE', 'PSU', 'CASE', 'COOLER'] }));
+
+    expect(page().querySelector('.progress')?.textContent).toContain('2 of 8 parts chosen');
+    expect(page().querySelector('.progress')?.getAttribute('aria-valuenow')).toBe('2');
+    const rows = Array.from(page().querySelectorAll('.rule-checks li'));
+    expect(rows).toHaveLength(9);
+    const socket = rows.find((li) => li.textContent!.includes('CPU socket'))!;
+    expect(socket.getAttribute('data-state')).toBe('ok');
+    expect(rows.filter((li) => li.getAttribute('data-state') === 'waiting')).toHaveLength(8);
+  });
+
+  it('a CPU with built-in graphics: the GPU slot says Optional and 7 parts are needed', async () => {
+    draft.choose(CPU);
+    await open();
+    answer(report({ missingParts: ['MOTHERBOARD', 'RAM', 'STORAGE', 'PSU', 'CASE', 'COOLER'] }));
+
+    const gpu = Array.from(page().querySelectorAll('.slot')).find((li) => li.textContent!.includes('Graphics card'))!;
+    expect(gpu.querySelector('.tag')?.textContent).toContain('Optional');
+    expect(page().querySelector('.progress-text')?.textContent).toContain('1 of 7 parts chosen');
+  });
+
+  it('an empty slot is one big Choose button', async () => {
+    await open();
+    answer(report({ missingParts: ['CPU'] }));
+    const cpu = page().querySelectorAll('.slot')[0];
+    expect(cpu.classList).toContain('empty');
+    expect(cpu.querySelector('.tag.needed')).not.toBeNull();
+    expect(cpu.querySelector('button.choose-empty')?.textContent).toContain('Choose');
+  });
+
   it('a complete build without errors says so', async () => {
     draft.choose(CPU);
     await open();

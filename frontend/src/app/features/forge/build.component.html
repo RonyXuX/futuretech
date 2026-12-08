@@ -16,52 +16,75 @@
     }
   </header>
 
+  @let p = progress();
+  <div class="progress" role="progressbar" aria-label="Parts chosen" aria-valuemin="0" [attr.aria-valuemax]="p.needed"
+       [attr.aria-valuenow]="p.complete ? p.needed : p.filled" [attr.aria-valuetext]="p.text">
+    <div class="bar" [class.done]="p.complete"><span [style.width.%]="p.percent"></span></div>
+    <span class="progress-text">{{ p.text }}</span>
+  </div>
+
   <div class="layout">
     <div class="main">
       <ol class="slots">
         @for (slot of slots; track slot.type) {
           @let parts = partsIn(slot);
-          <li class="slot" [class.missing]="isMissing(slot)" [class.filled]="parts.length > 0">
+          <li class="slot" [class.missing]="isMissing(slot)" [class.filled]="parts.length > 0" [class.empty]="parts.length === 0">
             <div class="slot-head">
-              <span class="slot-icon" aria-hidden="true">{{ productIcon(slot.type) }}</span>
+              <span class="tile" aria-hidden="true"><mat-icon>{{ slot.icon }}</mat-icon></span>
               <h2>{{ slot.label }}</h2>
               @if (isMissing(slot)) {
                 <span class="tag needed">Needed</span>
+              } @else if (isOptional(slot)) {
+                <span class="tag optional" title="The processor has built-in graphics">Optional</span>
               }
-              <button mat-stroked-button type="button" class="choose" (click)="choose(slot)">
-                {{ parts.length === 0 ? 'Choose' : slot.multiple ? 'Add another' : 'Change' }}
-              </button>
             </div>
 
-            @for (part of parts; track part.productId) {
-              <div class="part" [class.error]="hasError(part)" [class.warning]="hasWarning(part)">
-                @if (hasError(part)) {
-                  <mat-icon class="flag" aria-label="Problem">error</mat-icon>
-                } @else if (hasWarning(part)) {
-                  <mat-icon class="flag" aria-label="Warning">warning</mat-icon>
-                }
-                <div class="part-info">
-                  <a [routerLink]="['/shop/product', part.productId]">{{ part.name }}</a>
-                  @if (part.brand) {
-                    <span class="muted">{{ part.brand }}</span>
-                  }
-                </div>
-                @if (slot.multiple) {
-                  <div class="qty" role="group" [attr.aria-label]="'Quantity of ' + part.name">
-                    <button type="button" aria-label="One less" [disabled]="part.quantity <= 1" (click)="changeQuantity(part, -1)">
-                      <mat-icon>remove</mat-icon>
-                    </button>
-                    <span>{{ part.quantity }}</span>
-                    <button type="button" aria-label="One more" [disabled]="part.quantity >= maxQuantity" (click)="changeQuantity(part, 1)">
-                      <mat-icon>add</mat-icon>
+            @if (parts.length === 0) {
+              <!-- the whole card is clickable (the button's ::after covers it) -->
+              <button type="button" class="choose-empty" (click)="choose(slot)">
+                <mat-icon>add</mat-icon> Choose
+              </button>
+            } @else {
+              @for (part of parts; track part.productId) {
+                <div class="part" [class.error]="hasError(part)" [class.warning]="hasWarning(part)">
+                  <div class="part-info">
+                    @if (hasError(part)) {
+                      <mat-icon class="flag" aria-label="Problem">error</mat-icon>
+                    } @else if (hasWarning(part)) {
+                      <mat-icon class="flag" aria-label="Warning">warning</mat-icon>
+                    }
+                    @if (part.imageUrl) {
+                      <img class="thumb" [src]="part.imageUrl" alt="" width="44" height="44" loading="lazy">
+                    }
+                    <div class="name">
+                      <a [routerLink]="['/shop/product', part.productId]">{{ part.name }}</a>
+                      @if (part.brand) {
+                        <span class="muted">{{ part.brand }}</span>
+                      }
+                    </div>
+                  </div>
+                  <div class="part-row">
+                    @if (slot.multiple) {
+                      <div class="qty" role="group" [attr.aria-label]="'Quantity of ' + part.name">
+                        <button type="button" aria-label="One less" [disabled]="part.quantity <= 1" (click)="changeQuantity(part, -1)">
+                          <mat-icon>remove</mat-icon>
+                        </button>
+                        <span>{{ part.quantity }}</span>
+                        <button type="button" aria-label="One more" [disabled]="part.quantity >= maxQuantity" (click)="changeQuantity(part, 1)">
+                          <mat-icon>add</mat-icon>
+                        </button>
+                      </div>
+                    }
+                    <span class="price">{{ part.price * part.quantity | currency }}</span>
+                    <button type="button" class="remove" [attr.aria-label]="'Remove ' + part.name" (click)="draft.remove(part.productId)">
+                      <mat-icon>close</mat-icon>
                     </button>
                   </div>
-                }
-                <span class="price">{{ part.price * part.quantity | currency }}</span>
-                <button type="button" class="remove" [attr.aria-label]="'Remove ' + part.name" (click)="draft.remove(part.productId)">
-                  <mat-icon>close</mat-icon>
-                </button>
-              </div>
+                </div>
+              }
+              <button mat-stroked-button type="button" class="choose" (click)="choose(slot)">
+                <mat-icon>{{ slot.multiple ? 'add' : 'swap_horiz' }}</mat-icon> {{ slot.multiple ? 'Add another' : 'Change' }}
+              </button>
             }
           </li>
         }
@@ -111,6 +134,20 @@
       @if (check().checking && !draft.isEmpty()) {
         <p class="muted checking">Checking…</p>
       }
+
+      <section class="rule-checks" aria-labelledby="rule-checks-title">
+        <h3 id="rule-checks-title">Rule checks</h3>
+        <ul>
+          @for (rule of ruleChecks; track rule.label; let i = $index) {
+            @let state = ruleStateList()[i];
+            <li [attr.data-state]="state">
+              <mat-icon role="img" [attr.aria-label]="ruleStateText[state]">{{ ruleStateIcon[state] }}</mat-icon>
+              {{ rule.label }}
+            </li>
+          }
+        </ul>
+        <p class="muted small">Grey = waiting for the parts it compares.</p>
+      </section>
 
       <button mat-flat-button type="button" class="cart" [disabled]="draft.isEmpty()" (click)="addAllToCart()">
         <mat-icon>add_shopping_cart</mat-icon> Add all to cart

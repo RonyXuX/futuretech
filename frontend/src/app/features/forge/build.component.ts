@@ -16,12 +16,12 @@ import { toCartProduct } from '../../core/cart/cart.service';
 import { CompatibilityReport } from '../../core/models/forge';
 import { ForgeModelDetail } from '../../core/models/forge-model';
 import { confirmAction } from '../../shared/confirm-dialog.component';
-import { productIcon } from '../shop/product-icon';
 import { BuildDraftService, BuildPart, ChooseResult, MAX_QUANTITY, toBuildPart } from './build-draft.service';
 import { BuildImproveComponent } from './build-improve.component';
 import { MyBuildsComponent } from './my-builds.component';
 import { PART_SLOTS, PartSlot, slotLabel } from './part-slots';
 import { pickPart } from './part-picker.component';
+import { RULE_CHECKS, ruleStates, RuleState } from './rule-checks';
 import { saveBuild } from './save-build-dialog.component';
 
 /** report = the last answer, kept on screen while the next check runs (no flicker). */
@@ -55,9 +55,15 @@ export class BuildComponent {
   private readonly myBuilds = viewChild(MyBuildsComponent);
 
   readonly slots = PART_SLOTS;
-  readonly productIcon = productIcon;
   readonly slotLabel = slotLabel;
   readonly maxQuantity = MAX_QUANTITY;
+  readonly ruleChecks = RULE_CHECKS;
+  readonly ruleStateIcon: Record<RuleState, string> = {
+    waiting: 'radio_button_unchecked', ok: 'check_circle', warning: 'warning', error: 'cancel',
+  };
+  readonly ruleStateText: Record<RuleState, string> = {
+    waiting: 'Waiting for parts', ok: 'Passed', warning: 'Warning', error: 'Problem',
+  };
 
   readonly add = input<string>();
   readonly model = input<string>();
@@ -82,6 +88,24 @@ export class BuildComponent {
   private readonly errorIds = computed(() => new Set(this.report()?.errors.flatMap((i) => i.productIds) ?? []));
   private readonly warningIds = computed(() => new Set(this.report()?.warnings.flatMap((i) => i.productIds) ?? []));
 
+  private readonly types = computed(() => new Set(this.draft.parts().map((part) => part.productType)));
+
+  readonly ruleStateList = computed(() => ruleStates(this.types(), this.report()));
+
+  /** Slots filled out of those needed (7 when the CPU's built-in graphics make the GPU optional). */
+  readonly progress = computed(() => {
+    const filled = this.slots.filter((slot) => this.types().has(slot.type)).length;
+    const needed = this.slots.filter((slot) => !this.isOptional(slot)).length;
+    const complete = this.report()?.complete === true && !this.draft.isEmpty();
+    return {
+      filled,
+      needed,
+      complete,
+      percent: complete ? 100 : Math.round((Math.min(filled, needed) / needed) * 100),
+      text: complete ? 'All parts chosen' : `${filled} of ${needed} parts chosen`,
+    };
+  });
+
   constructor() {
     effect(() => {
       const id = Number(this.add());
@@ -103,6 +127,12 @@ export class BuildComponent {
 
   isMissing(slot: PartSlot): boolean {
     return this.report()?.missingParts.includes(slot.type) ?? false;
+  }
+
+  /** Only the GPU can be left out: the rule engine stops asking for it when the CPU has built-in graphics. */
+  isOptional(slot: PartSlot): boolean {
+    return slot.type === 'GPU' && !!this.report() && this.types().has('CPU') && !this.types().has('GPU')
+      && !this.isMissing(slot);
   }
 
   hasError(part: BuildPart): boolean {

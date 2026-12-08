@@ -7,18 +7,20 @@ export interface PartSlot {
   category: string;
   /** RAM sticks and drives: several products and a quantity; every other slot holds one part */
   multiple: boolean;
+  /** Material Symbols icon for the slot's tile */
+  icon: string;
 }
 
 /** The 8 parts of a PC, in the order the builder shows them. */
 export const PART_SLOTS: PartSlot[] = [
-  { type: 'CPU', label: 'Processor (CPU)', category: 'processors', multiple: false },
-  { type: 'MOTHERBOARD', label: 'Motherboard', category: 'motherboards', multiple: false },
-  { type: 'RAM', label: 'Memory (RAM)', category: 'memory', multiple: true },
-  { type: 'GPU', label: 'Graphics card (GPU)', category: 'graphics-cards', multiple: false },
-  { type: 'STORAGE', label: 'Storage', category: 'storage', multiple: true },
-  { type: 'PSU', label: 'Power supply (PSU)', category: 'power-supplies', multiple: false },
-  { type: 'CASE', label: 'Case', category: 'cases', multiple: false },
-  { type: 'COOLER', label: 'CPU cooler', category: 'cpu-coolers', multiple: false },
+  { type: 'CPU', label: 'Processor (CPU)', category: 'processors', multiple: false, icon: 'memory' },
+  { type: 'MOTHERBOARD', label: 'Motherboard', category: 'motherboards', multiple: false, icon: 'developer_board' },
+  { type: 'RAM', label: 'Memory (RAM)', category: 'memory', multiple: true, icon: 'memory_alt' },
+  { type: 'GPU', label: 'Graphics card (GPU)', category: 'graphics-cards', multiple: false, icon: 'videogame_asset' },
+  { type: 'STORAGE', label: 'Storage', category: 'storage', multiple: true, icon: 'hard_drive' },
+  { type: 'PSU', label: 'Power supply (PSU)', category: 'power-supplies', multiple: false, icon: 'power' },
+  { type: 'CASE', label: 'Case', category: 'cases', multiple: false, icon: 'computer' },
+  { type: 'COOLER', label: 'CPU cooler', category: 'cpu-coolers', multiple: false, icon: 'mode_fan' },
 ];
 
 export function slotOf(type: ProductType): PartSlot | undefined {

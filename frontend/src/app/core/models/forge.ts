@@ -9,7 +9,7 @@ export interface BuildItem {
 }
 
 export interface Issue {
-  /** the rule that found it, e.g. "socket", "psu-wattage" */
+  /** the rule that found it, e.g. "SOCKET", "PSU_WATTAGE" (backend forge/rules NAME) */
   rule: string;
   severity: 'ERROR' | 'WARNING';
   message: string;

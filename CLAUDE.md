@@ -540,3 +540,12 @@ Its main feature is **ForgeAI**, a PC-building engine.
   32+48 px PNGs inside, `images/favicon-48.png`, `images/apple-touch-icon.png`, made with sharp from `futuretech-emblem-256.png`);
   meta description in `index.html`. Trap: Vitest test files share globals, so stub `localStorage` in `beforeEach` BEFORE
   creating a component that uses the cart or the build draft. Tests: frontend 267.
+- 2026-12-08: F8 part 2, builder redesign (user approved the sketch). Progress bar ("N of 8 parts chosen"; 7 when the GPU
+  is optional = CPU chosen, GPU not chosen and not in `missingParts`; full + green when `complete`). Slots = 2-column grid
+  of cards (1 column under 1000 px) with a Material icon tile (`PartSlot.icon`); empty slot = dashed card whose "Choose"
+  button covers the whole card (::after); GPU "Optional" tag. Summary: "Rule checks" list from `forge/rule-checks.ts`
+  (`RULE_CHECKS`: the 10 backend rules as 9 rows, cooler height + radiator fit share one; `ruleStates()`: waiting until
+  both compared part types are chosen and a report exists, then ok / warning / error by `Issue.rule`). Summary scrolls
+  itself when taller than the screen. Component style budget raised to 8 kB warning / 12 kB error.
+  - Screenshots: headless Edge can't go below 496 px wide, so phone views are taken in a 390 px iframe (scratchpad
+    `phone.html`). Seen for part 4: at 390 px the top bar's Log in / menu button are pushed off-screen. Tests: frontend 273.
