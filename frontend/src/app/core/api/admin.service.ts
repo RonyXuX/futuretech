@@ -84,6 +84,11 @@ export class AdminService {
     return this.http.patch<AdminProduct>(`/api/admin/products/${id}/active`, { active }, { context: showErrorsMyself() });
   }
 
+  /** Adds pieces to the stock (negative removes); 409 if it would go below 0. Answers with the updated product. */
+  addStock(id: number, amount: number): Observable<AdminProduct> {
+    return this.http.post<AdminProduct>(`/api/admin/products/${id}/stock`, { amount }, { context: showErrorsMyself() });
+  }
+
   /** Everything on the Overview in one call. */
   getDashboard(): Observable<AdminDashboard> {
     return this.http.get<AdminDashboard>('/api/admin/dashboard', { context: showErrorsMyself() });

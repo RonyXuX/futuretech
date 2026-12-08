@@ -72,6 +72,11 @@
   color: var(--ft-error-text);
 }
 
+.restock {
+  flex-shrink: 0;
+  color: var(--ft-primary);
+}
+
 .toggle {
   flex-shrink: 0;
   width: 120px;

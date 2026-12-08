@@ -16,6 +16,7 @@
         <button mat-stroked-button type="button" [disabled]="saving()" (click)="toggleActive()">
           <mat-icon>{{ p.active ? 'visibility_off' : 'visibility' }}</mat-icon> {{ p.active ? 'Hide' : 'Show' }}
         </button>
+        <button mat-stroked-button type="button" (click)="restock()"><mat-icon>add_box</mat-icon> Restock</button>
         @if (p.active) {
           <a mat-button [routerLink]="['/shop/product', p.id]"><mat-icon>open_in_new</mat-icon> See in shop</a>
         }
@@ -41,7 +42,7 @@
           <ng-container *ngTemplateOutlet="input; context: { key: 'name', label: 'Name', type: 'text', wide: true }" />
           <ng-container *ngTemplateOutlet="input; context: { key: 'brand', label: 'Brand', type: 'text' }" />
           <ng-container *ngTemplateOutlet="input; context: { key: 'price', label: 'Price ($)', type: 'number', step: '0.01' }" />
-          <ng-container *ngTemplateOutlet="input; context: { key: 'stockQuantity', label: 'In stock', type: 'number', step: '1' }" />
+          <ng-container *ngTemplateOutlet="input; context: { key: 'stockQuantity', label: 'In stock', type: 'number', step: '1', hint: p ? 'Saving sets this exact number. For a delivery, use Restock.' : null }" />
           <ng-container *ngTemplateOutlet="input; context: { key: 'warrantyMonths', label: 'Warranty (months)', type: 'number', step: '1' }" />
           <ng-container *ngTemplateOutlet="input; context: { key: 'performanceScore', label: 'Performance score (0-100)', type: 'number', step: '1' }" />
           <ng-container *ngTemplateOutlet="input; context: { key: 'imageUrl', label: 'Image path', type: 'text', wide: true, hint: 'e.g. images/products/ft-cpu-001.webp (optional)' }" />

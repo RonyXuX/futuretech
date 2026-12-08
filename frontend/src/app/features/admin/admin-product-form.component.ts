@@ -4,6 +4,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
@@ -15,6 +16,7 @@ import {
 } from '../../core/models/admin-product';
 import { ProductType } from '../../core/models/product';
 import { showFieldErrors } from '../auth/auth-errors';
+import { restock } from './restock-dialog.component';
 import { applyVisibility, buildSpecsGroup, isShown, specsRequest, SpecsGroup } from './spec-form';
 
 type PageState = 'loading' | 'not-found' | 'error' | 'ready';
@@ -38,6 +40,7 @@ export class AdminProductFormComponent implements OnInit {
   private readonly admin = inject(AdminService);
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
 
   /** Missing on /admin/products/new. */
@@ -153,6 +156,22 @@ export class AdminProductFormComponent implements OnInit {
           this.snackBar.open(saved.active ? 'Shown in the shop again.' : 'Hidden from the shop.', 'OK', { duration: 4000 });
         },
         error: (error: unknown) => this.saveError.set(isApiError(error) ? error.message : "Couldn't change it."),
+      });
+  }
+
+  /** Adds to the saved stock right away (not on "Save changes"), and shows the new number in the form. */
+  restock(): void {
+    const product = this.product();
+    if (!product) {
+      return;
+    }
+    restock(this.dialog, { productId: product.id, name: product.name, stockQuantity: product.stockQuantity })
+      .subscribe((saved) => {
+        if (saved) {
+          this.product.set(saved);
+          this.form.controls.stockQuantity.setValue(saved.stockQuantity);
+          this.snackBar.open(`${saved.stockQuantity} in stock now.`, 'OK', { duration: 4000 });
+        }
       });
   }
 

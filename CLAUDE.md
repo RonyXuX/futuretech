@@ -498,3 +498,7 @@ Its main feature is **ForgeAI**, a PC-building engine.
   top 5 sellers of 30 days by pieces; low stock = visible products with <= 5 left (`LOW_STOCK`, max 10, fewest first);
   latest 5 orders. JPQL with interface projections in `OrderRepository`. /admin Overview shows it (amber cards when
   something waits). Live: queries run on the real DB. Tests: backend 418, frontend 245.
+- 2026-12-08: quick restock. `POST /api/admin/products/{id}/stock {amount}` ADDS to the stock (negative removes; +-10000;
+  0 = 400) in one UPDATE that refuses going below 0 (409), so a sale made meanwhile is never overwritten (a full PUT sets
+  the number). Frontend `restock-dialog` (+5/+10/+25, new stock shown first) from the dashboard's low-stock list, each
+  product row and the product page. Tests: backend 424, frontend 249.

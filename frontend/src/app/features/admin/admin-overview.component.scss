@@ -137,6 +137,14 @@ ol.rows {
   &.out {
     color: var(--ft-error-text);
   }
+  &.ok {
+    color: var(--ft-success);
+  }
+}
+
+.restock {
+  flex-shrink: 0;
+  border-radius: 999px;
 }
 
 .more {

@@ -72,9 +72,13 @@
               <li>
                 <a [routerLink]="['/admin/products', p.productId]">{{ p.name }}</a>
                 <span class="muted">{{ p.sku }}</span>
-                <strong class="stock" [class.out]="p.stockQuantity === 0">
-                  {{ p.stockQuantity === 0 ? 'Sold out' : p.stockQuantity + ' left' }}
+                @let left = stockOf(p);
+                <strong class="stock" [class.out]="left === 0" [class.ok]="left > 5">
+                  {{ left === 0 ? 'Sold out' : left + ' left' }}
                 </strong>
+                <button mat-stroked-button type="button" class="restock" (click)="restock(p)">
+                  <mat-icon>add_box</mat-icon> Restock
+                </button>
               </li>
             }
           </ul>

@@ -38,6 +38,10 @@
               <span class="muted stock" [class.low]="p.stockQuantity === 0">{{ p.stockQuantity }} in stock</span>
               <span class="amount">{{ p.price | currency }}</span>
             </a>
+            <button mat-icon-button type="button" class="restock" (click)="restock(p)" [attr.aria-label]="'Restock ' + p.name"
+                    title="Restock">
+              <mat-icon>add_box</mat-icon>
+            </button>
             <button mat-stroked-button type="button" class="toggle" [disabled]="busyId() === p.id" (click)="toggleActive(p)"
                     [attr.aria-label]="(p.active ? 'Hide ' : 'Show ') + p.name">
               <mat-icon>{{ p.active ? 'visibility' : 'visibility_off' }}</mat-icon> {{ p.active ? 'Visible' : 'Hidden' }}

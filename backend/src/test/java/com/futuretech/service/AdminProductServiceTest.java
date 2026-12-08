@@ -295,6 +295,44 @@ class AdminProductServiceTest {
         verify(productRepository, never()).saveAndFlush(any());
     }
 
+    // ---------- restock ----------
+
+    @Test
+    void addStock_addsInOneUpdate_andReturnsTheFreshProduct() {
+        Product before = product(5L, ProductType.ACCESSORY);
+        Product after = product(5L, ProductType.ACCESSORY);
+        after.setStockQuantity(13);
+        when(productRepository.findById(5L)).thenReturn(Optional.of(before), Optional.of(after));
+        when(productRepository.addStockIfNotNegative(5L, 10)).thenReturn(1);
+
+        ProductDetailDto dto = service.addStock(5L, 10);
+
+        assertThat(dto.stockQuantity()).isEqualTo(13);
+    }
+
+    @Test
+    void addStock_belowZero_is409() {
+        when(productRepository.findById(5L)).thenReturn(Optional.of(product(5L, ProductType.ACCESSORY)));
+        when(productRepository.addStockIfNotNegative(5L, -4)).thenReturn(0);
+
+        assertThatThrownBy(() -> service.addStock(5L, -4))
+                .isInstanceOf(ConflictException.class)
+                .hasMessage("Only 3 in stock, so -4 would make it negative.");
+    }
+
+    @Test
+    void addStock_zero_is400_andChangesNothing() {
+        assertThatThrownBy(() -> service.addStock(5L, 0)).isInstanceOf(InvalidInputException.class);
+        verify(productRepository, never()).addStockIfNotNegative(any(), org.mockito.ArgumentMatchers.anyInt());
+    }
+
+    @Test
+    void addStock_unknownProduct_is404() {
+        when(productRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.addStock(99L, 5)).isInstanceOf(ResourceNotFoundException.class);
+    }
+
     private static ProductRequest request(ProductType type, SpecsRequest specs) {
         return request(type, specs, type.categorySlug());
     }

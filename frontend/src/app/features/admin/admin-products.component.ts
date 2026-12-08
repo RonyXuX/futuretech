@@ -4,6 +4,7 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, debounceTime, distinctUntilChanged, finalize, map, of, startWith, switchMap } from 'rxjs';
@@ -12,6 +13,7 @@ import { isApiError } from '../../core/errors/api-error';
 import { AdminProductSummary, PRODUCT_TYPES } from '../../core/models/admin-product';
 import { PageResponse } from '../../core/models/page';
 import { KEEP_SCROLL } from '../../core/scroll/scroll-handling';
+import { restock } from './restock-dialog.component';
 
 type ListState =
   | { status: 'loading' }
@@ -31,6 +33,7 @@ export class AdminProductsComponent {
   private readonly admin = inject(AdminService);
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly dialog = inject(MatDialog);
 
   readonly search = input<string>();
   /** Unknown values from a hand-edited URL are ignored. */
@@ -41,7 +44,7 @@ export class AdminProductsComponent {
   readonly types = PRODUCT_TYPES;
   readonly searchBox = new FormControl('', { nonNullable: true });
 
-  /** Rows changed by Hide/Show since the page loaded (so the list updates without reloading). */
+  /** Rows changed by Hide/Show or Restock since the page loaded (so the list updates without reloading). */
   private readonly toggled = signal(new Map<number, AdminProductSummary>());
   readonly busyId = signal<number | null>(null);
 
@@ -94,6 +97,17 @@ export class AdminProductsComponent {
 
   pageParams(page: number) {
     return { page: page === 0 ? null : page };
+  }
+
+  restock(product: AdminProductSummary): void {
+    restock(this.dialog, { productId: product.id, name: product.name, stockQuantity: product.stockQuantity })
+      .subscribe((saved) => {
+        if (saved) {
+          this.toggled.update((m) => new Map(m).set(product.id,
+            { ...product, stockQuantity: saved.stockQuantity, inStock: saved.stockQuantity > 0 }));
+          this.snackBar.open(`"${saved.name}": ${saved.stockQuantity} in stock.`, 'OK', { duration: 4000 });
+        }
+      });
   }
 
   /** Reversible (Show again), so no "are you sure?". */

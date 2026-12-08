@@ -13,6 +13,7 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -52,4 +53,16 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
     long countByActiveFalse();
 
     List<Product> findByActiveTrueAndStockQuantityLessThanEqual(int maxStock, Pageable limit);
+
+    // ---------- admin restock ----------
+
+    /**
+     * Adds to the stock in one UPDATE (a negative amount removes), and changes nothing (returns 0) if it would go
+     * below 0. Adding, not setting: a checkout that sold one a second ago is not undone by the admin's number.
+     * clearAutomatically: a Product loaded earlier in this transaction would otherwise keep the old stock.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE Product p SET p.stockQuantity = p.stockQuantity + :amount "
+            + "WHERE p.id = :id AND p.stockQuantity + :amount >= 0")
+    int addStockIfNotNegative(@Param("id") Long id, @Param("amount") int amount);
 }

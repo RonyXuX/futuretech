@@ -119,6 +119,19 @@ public class AdminProductService {
         return toDto(product);
     }
 
+    /** Restock (positive) or write off (negative). The stock never goes below 0 (409 instead). */
+    @Transactional
+    public ProductDetailDto addStock(Long id, int amount) {
+        if (amount == 0) {
+            throw new InvalidInputException("amount", "must not be 0");
+        }
+        int before = findProduct(id).getStockQuantity();
+        if (productRepository.addStockIfNotNegative(id, amount) == 0) {
+            throw new ConflictException("Only " + before + " in stock, so " + amount + " would make it negative.");
+        }
+        return toDto(findProduct(id));
+    }
+
     /**
      * PC parts and computers need specs (the compatibility rules and the AI read them);
      * accessories and peripherals have no spec table, so they must not send any.

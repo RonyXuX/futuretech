@@ -153,6 +153,25 @@ class AdminProductControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void addStock_passesTheAmount() throws Exception {
+        when(adminProductService.addStock(42L, 10)).thenReturn(detail());
+
+        mockMvc.perform(post("/api/admin/products/42/stock").with(admin())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"amount\": 10}"))
+                .andExpect(status().isOk());
+
+        verify(adminProductService).addStock(42L, 10);
+    }
+
+    @Test
+    void addStock_hugeTypo_returns400OnAmount() throws Exception {
+        mockMvc.perform(post("/api/admin/products/42/stock").with(admin())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"amount\": 100000}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.amount").exists());
+    }
+
     // ---------- helpers ----------
 
     private static RequestPostProcessor admin() {

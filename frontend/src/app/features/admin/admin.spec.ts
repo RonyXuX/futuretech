@@ -68,6 +68,21 @@ describe('AdminOverviewComponent (/admin)', () => {
     expect(page.textContent).toContain('Sold out');
     expect(page.querySelector('a[href="/admin/orders/41"]')).not.toBeNull();
   });
+
+  it('restocking from the low-stock list shows the new number without reloading', () => {
+    const { fixture, backend } = setUp(AdminOverviewComponent);
+    fixture.detectChanges();
+    backend.expectOne('/api/admin/dashboard').flush(DASHBOARD);
+    fixture.detectChanges();
+    vi.spyOn(TestBed.inject(MatDialog), 'open')
+      .mockReturnValue({ afterClosed: () => of({ id: 9, stockQuantity: 12 }) } as never);
+
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button.restock')!.click();
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('.stock')?.textContent).toContain('12 left');
+    backend.expectNone('/api/admin/dashboard');
+  });
 });
 
 describe('AdminOrdersComponent (/admin/orders)', () => {

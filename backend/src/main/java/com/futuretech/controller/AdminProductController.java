@@ -21,6 +21,7 @@ import com.futuretech.dto.ProductSort;
 import com.futuretech.dto.ProductSummaryDto;
 import com.futuretech.dto.admin.ActiveRequest;
 import com.futuretech.dto.admin.ProductRequest;
+import com.futuretech.dto.admin.StockAdjustmentRequest;
 import com.futuretech.entity.enums.ProductType;
 import com.futuretech.service.AdminProductService;
 
@@ -74,5 +75,11 @@ public class AdminProductController {
     @PatchMapping("/{id}/active")
     public ProductDetailDto setActive(@PathVariable Long id, @Valid @RequestBody ActiveRequest request) {
         return adminProductService.setActive(id, request.active());
+    }
+
+    // POST, not PUT: each call adds to the stock instead of setting it
+    @PostMapping("/{id}/stock")
+    public ProductDetailDto addStock(@PathVariable Long id, @Valid @RequestBody StockAdjustmentRequest request) {
+        return adminProductService.addStock(id, request.amount());
     }
 }
