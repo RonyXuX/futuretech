@@ -32,7 +32,6 @@ import { loadState } from '../account/load-state';
 export class AdminOverviewComponent {
   private readonly admin = inject(AdminService);
 
-  // Hidden products links to its list once F7c adds it
   readonly cards = [
     {
       label: 'Orders to ship', hint: 'Placed and waiting to be shipped', icon: 'local_shipping',
@@ -41,7 +40,7 @@ export class AdminOverviewComponent {
     },
     {
       label: 'Hidden products', hint: 'Not shown in the shop', icon: 'visibility_off',
-      link: null, query: null,
+      link: '/admin/products', query: { active: false },
       state: loadState(this.admin.countHiddenProducts(), "Couldn't load."),
     },
     {

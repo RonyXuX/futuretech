@@ -24,7 +24,7 @@
           @for (line of o.items; track line.productId) {
             <li>
               <div>
-                <a [routerLink]="['/shop/product', line.productId]">{{ line.name }}</a>
+                <a [routerLink]="['/admin/products', line.productId]">{{ line.name }}</a>
                 <span class="muted">{{ line.sku }} · {{ line.quantity }} × {{ line.unitPrice | currency }}</span>
                 @if (line.warrantyExpiresOn) {
                   <span class="muted">Warranty until {{ line.warrantyExpiresOn | date: 'mediumDate' }}</span>

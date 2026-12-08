@@ -32,6 +32,22 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('./admin-customer-detail.component').then((m) => m.AdminCustomerDetailComponent),
         title: 'Customer | Admin | FutureTech',
       },
+      {
+        path: 'products',
+        loadComponent: () => import('./admin-products.component').then((m) => m.AdminProductsComponent),
+        title: 'Products | Admin | FutureTech',
+      },
+      {
+        // before products/:id, so "new" isn't read as an id
+        path: 'products/new',
+        loadComponent: () => import('./admin-product-form.component').then((m) => m.AdminProductFormComponent),
+        title: 'New product | Admin | FutureTech',
+      },
+      {
+        path: 'products/:id',
+        loadComponent: () => import('./admin-product-form.component').then((m) => m.AdminProductFormComponent),
+        title: 'Product | Admin | FutureTech',
+      },
     ],
   },
 ];

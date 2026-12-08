@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { showErrorsMyself } from '../errors/error.interceptor';
+import { AdminProduct, AdminProductSummary, ProductRequest } from '../models/admin-product';
 import { AdminCustomer, AdminCustomerSummary, AdminOrder, AdminOrderSummary } from '../models/admin';
 import { OrderStatus } from '../models/order';
 import { PageResponse } from '../models/page';
@@ -47,6 +48,40 @@ export class AdminService {
   /** Positive adds, negative takes away; 409 if the balance would go below 0. Answers with the updated customer. */
   adjustPoints(id: number, amount: number): Observable<AdminCustomer> {
     return this.http.post<AdminCustomer>(`/api/admin/customers/${id}/points`, { amount }, { context: showErrorsMyself() });
+  }
+
+  /** Visible and hidden products; active true/false = only visible/hidden, null = both. Newest first. */
+  listProducts(query: { search: string | null; category: string | null; active: boolean | null; page: number }):
+    Observable<PageResponse<AdminProductSummary>> {
+    let params = new HttpParams().set('page', query.page).set('size', ADMIN_PAGE_SIZE);
+    if (query.search) {
+      params = params.set('search', query.search);
+    }
+    if (query.category) {
+      params = params.set('category', query.category);
+    }
+    if (query.active !== null) {
+      params = params.set('active', query.active);
+    }
+    return this.http.get<PageResponse<AdminProductSummary>>('/api/admin/products', { params, context: showErrorsMyself() });
+  }
+
+  /** Hidden products too (the shop's /api/products/{id} answers 404 for them). */
+  getProduct(id: number): Observable<AdminProduct> {
+    return this.http.get<AdminProduct>(`/api/admin/products/${id}`, { context: showErrorsMyself() });
+  }
+
+  createProduct(request: ProductRequest): Observable<AdminProduct> {
+    return this.http.post<AdminProduct>('/api/admin/products', request, { context: showErrorsMyself() });
+  }
+
+  updateProduct(id: number, request: ProductRequest): Observable<AdminProduct> {
+    return this.http.put<AdminProduct>(`/api/admin/products/${id}`, request, { context: showErrorsMyself() });
+  }
+
+  /** Hide or show in the shop. Products are never deleted: old orders and saved builds still point to them. */
+  setProductActive(id: number, active: boolean): Observable<AdminProduct> {
+    return this.http.patch<AdminProduct>(`/api/admin/products/${id}/active`, { active }, { context: showErrorsMyself() });
   }
 
   // The Overview counts: a one-row page of each list, read only for its totalElements (no extra endpoint needed)

@@ -1,0 +1,108 @@
+@use './admin-shared';
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+
+  h2 {
+    margin: 0;
+    font-size: 1.5rem;
+  }
+  button,
+  a {
+    border-radius: 999px;
+  }
+}
+
+.badge {
+  padding: 3px 12px;
+  border: 1px solid var(--ft-primary);
+  border-radius: 999px;
+  color: var(--ft-primary);
+  font-size: 0.82rem;
+  font-weight: 700;
+
+  &.hidden {
+    border-color: var(--ft-text-muted);
+    color: var(--ft-text-muted);
+  }
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  &.wide {
+    grid-column: 1 / -1;
+  }
+  &.check {
+    justify-content: center;
+  }
+  label {
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+  input:not([type='checkbox']),
+  select,
+  textarea {
+    padding: 9px 12px;
+    border: 1px solid var(--ft-border);
+    border-radius: 10px;
+    background: var(--ft-bg);
+    color: var(--ft-text);
+    font: inherit;
+    color-scheme: dark;
+
+    &:focus {
+      outline: 0;
+      border-color: var(--ft-primary);
+    }
+    &:disabled {
+      opacity: 0.6;
+    }
+    &.ng-invalid.ng-touched {
+      border-color: var(--ft-danger);
+    }
+  }
+  input[type='checkbox'] {
+    accent-color: var(--ft-primary);
+    width: 18px;
+    height: 18px;
+    vertical-align: middle;
+  }
+  textarea {
+    resize: vertical;
+  }
+}
+
+.small {
+  font-size: 0.8rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+
+  button,
+  a {
+    border-radius: 999px;
+  }
+}

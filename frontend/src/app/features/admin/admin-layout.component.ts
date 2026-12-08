@@ -30,10 +30,10 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
   styleUrl: './admin-layout.component.scss',
 })
 export class AdminLayoutComponent {
-  // Products joins in F7c
   readonly tabs = [
     { path: '/admin', label: 'Overview', icon: 'dashboard', exact: true },
     { path: '/admin/orders', label: 'Orders', icon: 'receipt_long', exact: false },
     { path: '/admin/customers', label: 'Customers', icon: 'group', exact: false },
+    { path: '/admin/products', label: 'Products', icon: 'inventory_2', exact: false },
   ];
 }

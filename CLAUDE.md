@@ -475,4 +475,16 @@ Its main feature is **ForgeAI**, a PC-building engine.
     not 0, +-100000, shows the new balance first; below 0 refused before sending; 400 on `amount`, 409 shown).
   - `pointText` moved to `core/models/account.ts` (customer + admin). List/pager/block styles in `admin/_admin-shared.scss`.
   - Tests: frontend 232.
-- Next: F7c (admin products).
+- 2026-12-08: F7c done (admin products). Tab "Products"; Overview "Hidden products" -> `?active=false`; admin order items
+  link to the admin product page (hidden products 404 in the shop).
+  - `/admin/products?search=&category=&active=&page=` (search = name or brand): Visible/Hidden toggle per row (no confirm:
+    reversible), "New product".
+  - `/admin/products/new` and `/:id` (`admin-product-form`): type (locked when editing; it decides the category, sent as
+    `categorySlug`), SKU, name, brand, price, stock, warranty, score, image path, description, + specs.
+  - Specs: `SPEC_FIELDS` in `core/models/admin-product.ts` lists the fields of each of the 9 kinds (text/int/decimal/bool/
+    select/list, `showIf` for air vs liquid cooler); `features/admin/spec-form.ts` builds the FormGroup and the request
+    (`{kind, ...}`, hidden fields null, sockets "AM5, LGA1700" -> array). One template draws every kind.
+    Backend 400 keys like `specs.threads` land on the field (`form.get` follows the dot path).
+  - Live 2026-12-08: for one product of each type the spec keys equal SPEC_FIELDS and an unchanged PUT keeps it identical;
+    `specs.threads`/`specs.cores` 400s; hide + show. Tests: frontend 242.
+- F7 complete. Next: F8 polish.

@@ -1,0 +1,62 @@
+<div class="filters">
+  <label class="search">
+    <mat-icon aria-hidden="true">search</mat-icon>
+    <input type="search" [formControl]="searchBox" placeholder="Search name or brand" aria-label="Search products">
+  </label>
+  <select class="category" aria-label="Category" [value]="category() ?? ''" (change)="onCategory($event)">
+    <option value="">All categories</option>
+    @for (t of types; track t.type) {
+      <option [value]="t.category" [selected]="category() === t.category">{{ t.label }}</option>
+    }
+  </select>
+  <span class="pills" role="group" aria-label="Visibility">
+    <button type="button" class="pill" [class.active]="active() === null" (click)="update({ active: null })">All</button>
+    <button type="button" class="pill" [class.active]="active() === true" (click)="update({ active: true })">Visible</button>
+    <button type="button" class="pill" [class.active]="active() === false" (click)="update({ active: false })">Hidden</button>
+  </span>
+  <a mat-flat-button class="new" routerLink="/admin/products/new"><mat-icon>add</mat-icon> New product</a>
+</div>
+
+@let s = state();
+@switch (s.status) {
+  @case ('loading') { <p class="muted">Loading products…</p> }
+  @case ('error') { <p class="error" role="alert">{{ s.message }}</p> }
+  @case ('ready') {
+    @if (s.page.content.length === 0) {
+      <p class="muted">No products match these filters.</p>
+    } @else {
+      <p class="muted count">{{ s.page.totalElements }} {{ s.page.totalElements === 1 ? 'product' : 'products' }}</p>
+      <ul class="list">
+        @for (item of s.page.content; track item.id) {
+          @let p = row(item);
+          <li class="product" [class.off]="!p.active">
+            <a class="row" [routerLink]="['/admin/products', p.id]">
+              <span class="stack">
+                <strong>{{ p.name }}</strong>
+                <span class="muted">{{ p.sku }} · {{ p.brand }} · {{ p.categoryName }}</span>
+              </span>
+              <span class="muted stock" [class.low]="p.stockQuantity === 0">{{ p.stockQuantity }} in stock</span>
+              <span class="amount">{{ p.price | currency }}</span>
+            </a>
+            <button mat-stroked-button type="button" class="toggle" [disabled]="busyId() === p.id" (click)="toggleActive(p)"
+                    [attr.aria-label]="(p.active ? 'Hide ' : 'Show ') + p.name">
+              <mat-icon>{{ p.active ? 'visibility' : 'visibility_off' }}</mat-icon> {{ p.active ? 'Visible' : 'Hidden' }}
+            </button>
+          </li>
+        }
+      </ul>
+
+      @if (s.page.totalPages > 1) {
+        <nav class="pager" aria-label="Pages">
+          @if (s.page.page > 0) {
+            <a routerLink="/admin/products" [queryParams]="pageParams(s.page.page - 1)" queryParamsHandling="merge">← Previous</a>
+          }
+          <span>Page {{ s.page.page + 1 }} of {{ s.page.totalPages }}</span>
+          @if (s.page.page < s.page.totalPages - 1) {
+            <a routerLink="/admin/products" [queryParams]="pageParams(s.page.page + 1)" queryParamsHandling="merge">Next →</a>
+          }
+        </nav>
+      }
+    }
+  }
+}
