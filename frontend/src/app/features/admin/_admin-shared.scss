@@ -12,6 +12,9 @@
   font-size: 0.9rem;
   font-weight: 600;
   text-decoration: none;
+  // also used on <button>s (period choices)
+  cursor: pointer;
+  font-family: inherit;
   transition: border-color 0.15s, color 0.15s;
 
   &:hover,
@@ -179,5 +182,38 @@
   h3 {
     margin: 0 0 12px;
     font-size: 1.05rem;
+  }
+}
+
+// a ranked or plain list of products / orders: name on the left (cut with ...), numbers on the right
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--ft-border);
+
+    > a {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--ft-text);
+      font-weight: 600;
+      text-decoration: none;
+
+      &:hover {
+        color: var(--ft-primary);
+      }
+    }
+    > strong {
+      white-space: nowrap;
+    }
   }
 }

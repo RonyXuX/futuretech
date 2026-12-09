@@ -5,7 +5,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { finalize } from 'rxjs';
 import { AdminService, ExportKind } from '../../core/api/admin.service';
-import { saveFile } from '../../core/download/save-file';
 
 /** What the open admin page passes in: the kind to pre-select and that page's filters (from its URL). */
 export interface ExportData {
@@ -157,13 +156,10 @@ export class ExportDialogComponent {
     const range = this.usesPeriod() ? periodRange(days, new Date()) : { from: null, to: null };
     this.busy.set(true);
     this.error.set(null);
-    this.admin.exportCsv(this.kind(), { ...this.filters(), ...range })
+    this.admin.downloadCsv(this.kind(), { ...this.filters(), ...range })
       .pipe(finalize(() => this.busy.set(false)))
       .subscribe({
-        next: ({ blob, filename }) => {
-          saveFile(blob, filename);
-          this.dialogRef.close();
-        },
+        next: () => this.dialogRef.close(),
         error: () => this.error.set("Couldn't create the file. Please try again."),
       });
   }

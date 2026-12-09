@@ -73,7 +73,7 @@
 
     <section class="block" aria-labelledby="trend-title">
       <h3 id="trend-title">Revenue and profit per {{ r.trendBucket === 'DAY' ? 'day' : 'week' }}</h3>
-      @if (hasSales(cur)) {
+      @if (cur.orders > 0) {
         <app-trend-chart [points]="r.trend" [bucket]="r.trendBucket" />
       } @else {
         <p class="muted">No sales in this period.</p>

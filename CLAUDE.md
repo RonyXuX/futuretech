@@ -677,3 +677,6 @@ Its main feature is **ForgeAI**, a PC-building engine.
   separation in both modes), money flow, losses, categories with share bars, top / thin-margin products, unsold stock.
   "Print / Save as PDF" = `window.print()` (global `@media print`: no top bar, footer, tabs or `.no-print`; light store colors
   on white). "Download CSV" = sales-report.csv for the period. Export pop-up: "Sales report" kind (no All time). Tests: frontend 314.
+- 2026-12-09: cleanup of this session's code (user: "clean code"). Backend (exports, cost prices, report) had nothing to change.
+  Frontend: `AdminService.downloadCsv` fetches AND saves a CSV (was copied in the Export pop-up and the Reports page);
+  `.rows` list styles and button pills shared in `_admin-shared.scss`; simpler KPI list. Tests: frontend 314.

@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
+import { saveFile } from '../download/save-file';
 import { showErrorsMyself } from '../errors/error.interceptor';
 import { AdminProduct, AdminProductSummary, ProductRequest } from '../models/admin-product';
 import {
@@ -12,7 +13,7 @@ import { SalesReport } from '../models/admin-report';
 
 export const ADMIN_PAGE_SIZE = 20;
 
-/** The four CSV downloads (backend AdminExportController). */
+/** The CSV downloads (backend AdminExportController). */
 export type ExportKind = 'orders' | 'sales' | 'products' | 'customers' | 'sales-report';
 
 /** The admin API (/api/admin/**, ADMIN role only). Every admin page shows its errors in place. */
@@ -116,10 +117,11 @@ export class AdminService {
   }
 
   /**
-   * A CSV download (admin only): every row matching the filters, not a page. Empty filters are left out.
-   * The file name comes from the server's Content-Disposition header (futuretech-orders-2026-12-09.csv).
+   * Downloads a CSV (admin only) and saves it: every row matching the filters, not a page. Empty filters are left out.
+   * Fetched with HttpClient because the token is a header (a plain link couldn't send it). The file name comes from
+   * the server's Content-Disposition header (futuretech-orders-2026-12-09.csv).
    */
-  exportCsv(kind: ExportKind, filters: Record<string, string | null>): Observable<{ blob: Blob; filename: string }> {
+  downloadCsv(kind: ExportKind, filters: Record<string, string | null>): Observable<void> {
     let params = new HttpParams();
     for (const [key, value] of Object.entries(filters)) {
       if (value) {
@@ -128,10 +130,10 @@ export class AdminService {
     }
     return this.http.get(`/api/admin/export/${kind}.csv`, {
       params, observe: 'response', responseType: 'blob', context: showErrorsMyself(),
-    }).pipe(map((response) => ({
-      blob: response.body ?? new Blob(),
-      filename: /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1] ?? `futuretech-${kind}.csv`,
-    })));
+    }).pipe(map((response) => saveFile(
+      response.body ?? new Blob(),
+      /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1] ?? `futuretech-${kind}.csv`,
+    )));
   }
 
   // ---------- staff accounts (admin only) ----------

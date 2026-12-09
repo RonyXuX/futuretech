@@ -7,9 +7,8 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, finalize, map, of, scan, startWith, switchMap } from 'rxjs';
 import { AdminService } from '../../core/api/admin.service';
-import { saveFile } from '../../core/download/save-file';
 import { isApiError } from '../../core/errors/api-error';
-import { ReportSummary, SalesReport } from '../../core/models/admin-report';
+import { SalesReport } from '../../core/models/admin-report';
 import { KEEP_SCROLL } from '../../core/scroll/scroll-handling';
 import { SkeletonComponent } from '../../shared/skeleton.component';
 import { PERIODS, periodRange } from './export-dialog.component';
@@ -98,24 +97,21 @@ export class AdminReportsComponent {
     }
     const c = r.current;
     const p = r.previous;
-    const money = (v: number) => ({ kind: 'money' as const, value: v });
-    const count = (v: number) => ({ kind: 'count' as const, value: v });
+    const kpi = (label: string, hint: string, kind: 'money' | 'count', key: 'netRevenue' | 'grossProfit' | 'orders' | 'averageOrderValue' | 'unitsSold') =>
+      ({ label, hint, kind, value: c[key] as number | null, change: percentChange(c[key], p[key]) });
     return [
-      { label: 'Net revenue', hint: 'What customers paid', ...money(c.netRevenue), change: percentChange(c.netRevenue, p.netRevenue) },
-      { label: 'Gross profit', hint: 'Revenue minus the cost of the goods', ...money(c.grossProfit), change: percentChange(c.grossProfit, p.grossProfit) },
-      { label: 'Margin', hint: 'Profit out of every $100 of revenue', kind: 'percent' as const, value: c.marginPercent, change: pointsChange(c.marginPercent, p.marginPercent) },
-      { label: 'Orders', hint: 'Cancelled ones not counted', ...count(c.orders), change: percentChange(c.orders, p.orders) },
-      { label: 'Average order', hint: 'Net revenue per order', ...money(c.averageOrderValue), change: percentChange(c.averageOrderValue, p.averageOrderValue) },
-      { label: 'Units sold', hint: 'Pieces shipped out', ...count(c.unitsSold), change: percentChange(c.unitsSold, p.unitsSold) },
+      kpi('Net revenue', 'What customers paid', 'money', 'netRevenue'),
+      kpi('Gross profit', 'Revenue minus the cost of the goods', 'money', 'grossProfit'),
+      { label: 'Margin', hint: 'Profit out of every $100 of revenue', kind: 'percent' as const, value: c.marginPercent,
+        change: pointsChange(c.marginPercent, p.marginPercent) },
+      kpi('Orders', 'Cancelled ones not counted', 'count', 'orders'),
+      kpi('Average order', 'Net revenue per order', 'money', 'averageOrderValue'),
+      kpi('Units sold', 'Pieces shipped out', 'count', 'unitsSold'),
     ];
   });
 
   /** Widest category bar = 100%, so small shares stay visible. */
   readonly maxShare = computed(() => Math.max(1, ...(this.state().report?.categories.map((c) => c.revenueShare) ?? [])));
-
-  hasSales(s: ReportSummary): boolean {
-    return s.orders > 0;
-  }
 
   choose(id: string): void {
     void this.router.navigate(['/admin/reports'], {
@@ -131,10 +127,9 @@ export class AdminReportsComponent {
   downloadCsv(): void {
     this.downloading.set(true);
     this.downloadError.set(null);
-    this.admin.exportCsv('sales-report', this.rangeOf(this.period()))
+    this.admin.downloadCsv('sales-report', this.rangeOf(this.period()))
       .pipe(finalize(() => this.downloading.set(false)))
       .subscribe({
-        next: ({ blob, filename }) => saveFile(blob, filename),
         error: () => this.downloadError.set("Couldn't create the file. Please try again."),
       });
   }

@@ -21,11 +21,6 @@
   gap: 8px;
 }
 
-.pill {
-  cursor: pointer;
-  font-family: inherit;
-}
-
 .actions button mat-spinner {
   display: inline-block;
   margin-right: 6px;
@@ -256,37 +251,8 @@
   align-items: start;
 }
 
-.rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-
-  li {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--ft-border);
-
-    > a {
-      flex: 1;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      color: var(--ft-text);
-      font-weight: 600;
-      text-decoration: none;
-
-      &:hover {
-        color: var(--ft-primary);
-      }
-    }
-    > strong,
-    > .muted {
-      white-space: nowrap;
-    }
-  }
+.rows li > .muted {
+  white-space: nowrap;
 }
 
 @media (max-width: 800px) {
