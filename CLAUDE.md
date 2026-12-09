@@ -643,3 +643,9 @@ Its main feature is **ForgeAI**, a PC-building engine.
   `@EntityGraph` on `findAll(spec, Sort)`, sales lines one JOIN FETCH query per 1000 orders, customers' totals one GROUP BY
   (`sumPerCustomer`, cancelled left out). Never exported: passwords, tokens, cards, addresses. Live: all 4 on the real DB,
   staff 403. Tests: backend 483.
+- 2026-12-09: exports, frontend. "Export" button in the admin header (admin only, every tab) -> `export-dialog` pop-up: what
+  (Orders / Sales lines / Products & stock / Customers, pre-selected from the open tab; Overview = sales lines), period for
+  orders/sales (7 / 30 (default) / 90 days, this year, all time; LOCAL days, `periodRange`), and the open list's URL filters
+  carried over and shown ("Only what this page shows: ...", `exportDataFor`). `AdminService.exportCsv` fetches a blob (the token
+  is a header, so no plain link) and `core/download/save-file` saves it under the server's file name. Also removed 3 leftover
+  `color-scheme: dark` on admin inputs (wrong in light mode). Tests: frontend 300.

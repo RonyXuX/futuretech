@@ -76,7 +76,7 @@ export function restock(dialog: MatDialog, data: RestockData): Observable<AdminP
     .pill:hover, .pill:focus-visible { border-color: var(--ft-primary); color: var(--ft-primary); }
     label { display: block; margin-bottom: 6px; font-weight: 600; }
     input { box-sizing: border-box; width: 100%; padding: 9px 12px; margin-bottom: 10px; border: 1px solid var(--ft-border);
-      border-radius: 10px; background: var(--ft-bg); color: var(--ft-text); font: inherit; color-scheme: dark; }
+      border-radius: 10px; background: var(--ft-bg); color: var(--ft-text); font: inherit; }
     input:focus { outline: 0; border-color: var(--ft-primary); }
     .error { margin: 0 0 8px; color: var(--ft-error-text); font-size: 0.85rem; }
   `,
