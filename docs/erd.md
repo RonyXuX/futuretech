@@ -17,6 +17,7 @@ GitHub and VS Code (with a Mermaid extension) render this diagram.
 | V10 | `users.enabled` (staff accounts can be disabled) |
 | V11 | New description for the Desktops category |
 | V12 | Spending points: `orders.subtotal_amount`, `points_used`, `points_discount`, `delivered_at`; `point_transactions.available_at` |
+| V13 | Cost prices for the sales report: `products.cost_price` (admin only), `order_items.unit_cost` (copied at checkout, like `unit_price`); demo values estimated from category margins |
 
 Enum-like columns are `VARCHAR` holding the Java enum name:
 
@@ -99,6 +100,7 @@ erDiagram
         text description
         varchar image_url
         numeric price
+        numeric cost_price
         int stock_quantity
         bigint category_id FK
         varchar product_type
@@ -201,6 +203,7 @@ erDiagram
         bigint product_id FK
         int quantity
         numeric unit_price
+        numeric unit_cost
     }
     warranties {
         bigint id PK

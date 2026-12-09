@@ -34,6 +34,10 @@ public record ProductRequest(
         @NotNull @DecimalMin("0.00") @Digits(integer = 8, fraction = 2)
         BigDecimal price,
 
+        // what the store pays; may be above the price (a clearance sale), the report then shows a loss
+        @NotNull @DecimalMin("0.00") @Digits(integer = 8, fraction = 2)
+        BigDecimal costPrice,
+
         @NotNull @PositiveOrZero
         Integer stockQuantity,
 

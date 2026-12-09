@@ -16,7 +16,7 @@ const RYZEN: AdminProduct = {
   id: 5, sku: 'FT-CPU-005', name: 'AMD Ryzen 7 7800X3D', brand: 'AMD', description: 'Gaming CPU', price: 449.99,
   inStock: true, stockQuantity: 12, productType: 'CPU',
   category: { id: 1, name: 'Processors', slug: 'processors', description: null },
-  warrantyMonths: 36, performanceScore: 88, imageUrl: null, active: true,
+  warrantyMonths: 36, performanceScore: 88, imageUrl: null, active: true, costPrice: 400,
   specs: { socket: 'AM5', cores: 8, threads: 16, baseClockGhz: 4.2, boostClockGhz: 5, tdpWatts: 120, integratedGraphics: true },
 };
 
@@ -141,11 +141,25 @@ describe('AdminProductFormComponent (/admin/products/new, /:id)', () => {
     expect(call.request.method).toBe('PUT');
     expect(call.request.body).toEqual({
       sku: 'FT-CPU-005', name: 'AMD Ryzen 7 7800X3D', brand: 'AMD', description: 'Gaming CPU', imageUrl: null,
-      price: 399.99, stockQuantity: 12, categorySlug: 'processors', productType: 'CPU', warrantyMonths: 36,
+      price: 399.99, costPrice: 400, stockQuantity: 12, categorySlug: 'processors', productType: 'CPU', warrantyMonths: 36,
       performanceScore: 88,
       specs: { kind: 'CPU', socket: 'AM5', cores: 8, threads: 16, baseClockGhz: 4.2, boostClockGhz: 5, tdpWatts: 120,
         integratedGraphics: true },
     });
+  });
+
+  it('the cost price shows the margin as you type, and a cost above the price says it is a loss', () => {
+    fixture.componentRef.setInput('id', '5');
+    fixture.detectChanges();
+    backend.expectOne('/api/admin/products/5').flush({ ...RYZEN, price: 450, costPrice: 405 });
+    fixture.detectChanges();
+
+    expect(el(fixture).querySelector<HTMLInputElement>('#costPrice')!.value).toBe('405');
+    expect(el(fixture).textContent).toContain('Margin 10.0% ($45.00 a piece)');
+
+    fixture.componentInstance.form.controls.costPrice.setValue(470);
+    fixture.detectChanges();
+    expect(el(fixture).textContent).toContain('Sold at a loss: $20.00 a piece below cost.');
   });
 
   it('new: the spec fields follow the chosen type; accessories have none', () => {
@@ -185,7 +199,7 @@ describe('AdminProductFormComponent (/admin/products/new, /:id)', () => {
   it("the backend's field errors land on the field, specs too; a new product opens its edit page", () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     fixture.detectChanges();
-    fixture.componentInstance.form.patchValue({ sku: 'FT-CPU-099', name: 'Test CPU', brand: 'AMD', price: 100 });
+    fixture.componentInstance.form.patchValue({ sku: 'FT-CPU-099', name: 'Test CPU', brand: 'AMD', price: 100, costPrice: 80 });
     fixture.componentInstance.form.controls.specs.patchValue({ socket: 'AM5', cores: 8, threads: 4, baseClockGhz: 4,
       tdpWatts: 65 });
     submit();
@@ -231,6 +245,8 @@ describe('products as STAFF', () => {
     expect(el(fixture).querySelector<HTMLInputElement>('#spec-socket')!.disabled).toBe(true);
     expect(fixture.componentInstance.form.disabled).toBe(true);
     expect(el(fixture).querySelector('button[type=submit]')).toBeNull();
+    // the store's margin is admin only
+    expect(el(fixture).querySelector('#costPrice')).toBeNull();
     const buttons = Array.from(el(fixture).querySelectorAll('.head button')).map((b) => b.textContent!.trim());
     expect(buttons).toEqual([expect.stringContaining('Restock')]);
   });

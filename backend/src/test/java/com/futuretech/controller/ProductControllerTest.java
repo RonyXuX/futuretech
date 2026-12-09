@@ -85,7 +85,9 @@ class ProductControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.category.slug").value("graphics-cards"))
                 .andExpect(jsonPath("$.specs.lengthMm").value(280))
-                .andExpect(jsonPath("$.specs.tdpWatts").value(180));
+                .andExpect(jsonPath("$.specs.tdpWatts").value(180))
+                // the shop never sees what the store pays
+                .andExpect(jsonPath("$.costPrice").doesNotExist());
     }
 
     @Test
@@ -139,6 +141,6 @@ class ProductControllerTest {
         return new ProductDetailDto(7L, "FT-GPU-001", "NVIDIA GeForce RTX 5060 Ti 16GB", "NVIDIA",
                 "GeForce RTX 5060 Ti, 16 GB VRAM.", new BigDecimal("499.99"), true, 12, ProductType.GPU,
                 new CategoryDto(4L, "Graphics Cards", "graphics-cards", null), 36, 62, null, true,
-                new ProductSpecsDto.Gpu("GeForce RTX 5060 Ti", 16, 280, 180));
+                new ProductSpecsDto.Gpu("GeForce RTX 5060 Ti", 16, 280, 180), null);
     }
 }

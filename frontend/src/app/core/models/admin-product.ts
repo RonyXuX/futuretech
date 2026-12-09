@@ -22,7 +22,8 @@ export function typeInfo(type: ProductType) {
 }
 
 export type AdminProductSummary = ProductSummary & { active: boolean };
-export type AdminProduct = ProductDetail & { active: boolean };
+/** costPrice: what the store pays; only sent to the admin (missing for staff). */
+export type AdminProduct = ProductDetail & { active: boolean; costPrice?: number };
 
 /** The backend's spec record names (SpecsRequest "kind"); laptops and desktops share COMPUTER. */
 export type SpecKind = 'CPU' | 'MOTHERBOARD' | 'RAM' | 'GPU' | 'STORAGE' | 'PSU' | 'CASE' | 'COOLER' | 'COMPUTER';
@@ -129,6 +130,7 @@ export interface ProductRequest {
   description: string | null;
   imageUrl: string | null;
   price: number;
+  costPrice: number;
   stockQuantity: number;
   categorySlug: string;
   productType: ProductType;

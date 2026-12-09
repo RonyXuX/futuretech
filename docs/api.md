@@ -129,8 +129,8 @@ the items, only available points (400 on `pointsToUse` otherwise). Earned points
 | GET | `/api/admin/customers/{id}` | S | contact, orders, points history |
 | POST | `/api/admin/customers/{id}/points` | A | `{amount}` (+/-, never below 0) |
 | GET | `/api/admin/products?search=&category=&active=` | S | includes hidden products |
-| GET | `/api/admin/products/{id}` | S | |
-| POST | `/api/admin/products` | A | create with `specs: {kind, ...}` -> 201 |
+| GET | `/api/admin/products/{id}` | S | includes `costPrice` for the admin only (left out for staff and in the shop) |
+| POST | `/api/admin/products` | A | create with `specs: {kind, ...}` and `costPrice` (required) -> 201 |
 | PUT | `/api/admin/products/{id}` | A | full update |
 | PATCH | `/api/admin/products/{id}/active` | A | `{active}`: hide/show (products are never deleted) |
 | POST | `/api/admin/products/{id}/stock` | S | `{amount}` added to the stock (negative removes; never below 0) |

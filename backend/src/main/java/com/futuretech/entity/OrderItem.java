@@ -33,6 +33,14 @@ public class OrderItem {
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal unitPrice;
 
+    // Copied from product.costPrice at checkout, for the same reason: the report shows the profit actually made
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal unitCost;
+
+    public BigDecimal getLineCost() {
+        return unitCost.multiply(BigDecimal.valueOf(quantity));
+    }
+
     public BigDecimal getLineTotal() {
         return unitPrice.multiply(BigDecimal.valueOf(quantity));
     }

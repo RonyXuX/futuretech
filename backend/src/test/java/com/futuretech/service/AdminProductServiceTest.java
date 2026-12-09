@@ -339,7 +339,7 @@ class AdminProductServiceTest {
 
     private static ProductRequest request(ProductType type, SpecsRequest specs, String categorySlug) {
         return new ProductRequest(" FT-CPU-099 ", "  AMD Ryzen 7 9700X ", "AMD", "8 cores, 16 threads.", "  ",
-                new BigDecimal("359.99"), 15, categorySlug, type, 36, 74, specs);
+                new BigDecimal("359.99"), new BigDecimal("320.00"), 15, categorySlug, type, 36, 74, specs);
     }
 
     private static Category category() {

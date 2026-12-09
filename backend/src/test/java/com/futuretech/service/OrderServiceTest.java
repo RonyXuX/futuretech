@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -23,6 +24,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -108,6 +110,21 @@ class OrderServiceTest {
         // one warranty per line, from today + the product's months
         assertThat(result.items()).extracting(OrderDto.Line::warrantyExpiresOn)
                 .containsExactly(TODAY.plusMonths(36), TODAY.plusMonths(24));
+    }
+
+    @Test
+    void placeOrder_copiesTheCostPrice_soTheProfitOfThisOrderNeverChanges() {
+        when(productRepository.findAllByIdForUpdate(any())).thenReturn(List.of(cpu, mouse));
+        ArgumentCaptor<Order> saved = ArgumentCaptor.forClass(Order.class);
+
+        orderService.placeOrder(USER_ID, request(new CartItem(1L, 1), new CartItem(2L, 2)));
+        cpu.setCostPrice(new BigDecimal("1.00"));   // a later change of the supplier price
+
+        verify(orderRepository).save(saved.capture());
+        assertThat(saved.getValue().getItems()).extracting(OrderItem::getUnitCost)
+                .containsExactly(new BigDecimal("406.79"), new BigDecimal("71.99"));
+        // 2 x 71.99
+        assertThat(saved.getValue().getItems().get(1).getLineCost()).isEqualByComparingTo("143.98");
     }
 
     @Test
@@ -246,6 +263,7 @@ class OrderServiceTest {
         p.setSku("FT-TEST-" + id);
         p.setName(name);
         p.setPrice(new BigDecimal(price));
+        p.setCostPrice(new BigDecimal(price).multiply(new BigDecimal("0.90")).setScale(2, RoundingMode.HALF_UP));
         p.setStockQuantity(stock);
         p.setWarrantyMonths(warrantyMonths);
         p.setProductType(ProductType.CPU);

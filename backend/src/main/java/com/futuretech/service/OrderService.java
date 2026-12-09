@@ -87,6 +87,7 @@ public class OrderService {
             item.setProduct(product);
             item.setQuantity(quantity);
             item.setUnitPrice(product.getPrice());   // snapshot
+            item.setUnitCost(product.getCostPrice());
             order.addItem(item);
 
             product.setStockQuantity(product.getStockQuantity() - quantity);

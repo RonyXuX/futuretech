@@ -50,7 +50,7 @@ class AdminProductControllerTest {
     private static final String CPU_JSON = """
             {
               "sku": "FT-CPU-099", "name": "AMD Ryzen 7 9700X", "brand": "AMD",
-              "price": 359.99, "stockQuantity": 15, "categorySlug": "processors",
+              "price": 359.99, "costPrice": 320.00, "stockQuantity": 15, "categorySlug": "processors",
               "productType": "CPU", "warrantyMonths": 36, "performanceScore": 74,
               "specs": {
                 "kind": "CPU", "socket": "AM5", "cores": 8, "threads": 16,
@@ -172,6 +172,34 @@ class AdminProductControllerTest {
                 .andExpect(jsonPath("$.errors.amount").exists());
     }
 
+    @Test
+    void theCostPrice_isShownToTheAdmin_butNotToStaff() throws Exception {
+        when(adminProductService.getProduct(42L)).thenReturn(detail());
+        when(adminProductService.addStock(42L, 5)).thenReturn(detail());
+
+        mockMvc.perform(get("/api/admin/products/42").with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.costPrice").value(320.00));
+
+        RequestPostProcessor staff = jwt().jwt(j -> j.subject("8")).authorities(new SimpleGrantedAuthority("ROLE_STAFF"));
+        mockMvc.perform(get("/api/admin/products/42").with(staff))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.price").value(359.99))
+                .andExpect(jsonPath("$.costPrice").doesNotExist());
+        mockMvc.perform(post("/api/admin/products/42/stock").with(staff)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"amount\": 5}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.costPrice").doesNotExist());
+    }
+
+    @Test
+    void create_withoutACostPrice_returns400() throws Exception {
+        mockMvc.perform(post("/api/admin/products").with(admin()).contentType(MediaType.APPLICATION_JSON)
+                        .content(CPU_JSON.replace("\"costPrice\": 320.00, ", "")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.costPrice").exists());
+    }
+
     // ---------- helpers ----------
 
     private static RequestPostProcessor admin() {
@@ -186,6 +214,6 @@ class AdminProductControllerTest {
         return new ProductDetailDto(42L, "FT-CPU-099", "AMD Ryzen 7 9700X", "AMD", null,
                 new BigDecimal("359.99"), true, 15, ProductType.CPU,
                 new CategoryDto(1L, "Processors", "processors", null), 36, 74, null, true,
-                new ProductSpecsDto.Cpu("AM5", 8, 16, 3.8, 5.5, 65, true));
+                new ProductSpecsDto.Cpu("AM5", 8, 16, 3.8, 5.5, 65, true), new BigDecimal("320.00"));
     }
 }

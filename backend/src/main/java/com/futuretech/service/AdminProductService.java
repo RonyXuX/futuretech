@@ -202,6 +202,7 @@ public class AdminProductService {
         product.setDescription(Text.trimToNull(request.description()));
         product.setImageUrl(Text.trimToNull(request.imageUrl()));
         product.setPrice(request.price());
+        product.setCostPrice(request.costPrice());
         product.setStockQuantity(request.stockQuantity());
         product.setCategory(category);
         product.setWarrantyMonths(request.warrantyMonths());
@@ -220,7 +221,7 @@ public class AdminProductService {
     }
 
     private ProductDetailDto toDto(Product product) {
-        return ProductDetailDto.from(product, productSpecsService.findSpecs(product));
+        return ProductDetailDto.forAdmin(product, productSpecsService.findSpecs(product));
     }
 
     private static ConflictException skuTaken(String sku) {

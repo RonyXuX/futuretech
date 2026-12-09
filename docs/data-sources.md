@@ -106,6 +106,25 @@ Dell, Alienware, HP, Lenovo, ASUS, MSI, Acer, Apple, Corsair and CyberPowerPC. C
 makers' current line-ups; specs and prices are **realistic demo values** (approximate US prices), not
 copied from one source. Performance score = average of the CPU and GPU scores, as for the house desktops.
 
+## V13 values (cost prices) - ESTIMATED
+
+`V13__cost_prices.sql` gives every product a `cost_price` (what the store pays the supplier) so the sales
+report can show profit. These are **estimates**, not supplier invoices: price x (1 - a typical retail margin for
+the category), +-2 points per product so they differ.
+
+| Category | Margin | Category | Margin |
+|---|---|---|---|
+| Processors | 10% | Storage | 17% |
+| Graphics cards | 11% | Memory | 18% |
+| Laptops | 12% | Power supplies | 20% |
+| Desktops | 13% | Cases, CPU coolers | 25% |
+| Motherboards | 14% | Peripherals | 32% |
+| | | Accessories | 45% |
+
+Thin margins on CPUs and graphics cards and wide ones on accessories match how real PC shops earn money.
+Past demo orders got `unit_cost` the same way from the price they were sold at. A real store would import its
+purchase prices instead; the admin can change any cost in the product form.
+
 ## V3 values (PSU size and radiator fit)
 
 `V3__psu_size_and_radiator_fit.sql` adds these values by hand:

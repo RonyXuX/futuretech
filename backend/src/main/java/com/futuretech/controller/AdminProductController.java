@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.net.URI;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,7 +28,7 @@ import com.futuretech.service.AdminProductService;
 
 import jakarta.validation.Valid;
 
-// Only admins get here: SecurityConfig requires ROLE_ADMIN for /api/admin/**
+// Admin and staff (SecurityConfig): staff may list, open and restock; creating, editing and hiding are admin only
 @RestController
 @RequestMapping("/api/admin/products")
 public class AdminProductController {
@@ -57,8 +58,8 @@ public class AdminProductController {
     }
 
     @GetMapping("/{id}")
-    public ProductDetailDto getProduct(@PathVariable Long id) {
-        return adminProductService.getProduct(id);
+    public ProductDetailDto getProduct(@PathVariable Long id, Authentication auth) {
+        return forRole(adminProductService.getProduct(id), auth);
     }
 
     @PostMapping
@@ -79,7 +80,14 @@ public class AdminProductController {
 
     // POST, not PUT: each call adds to the stock instead of setting it
     @PostMapping("/{id}/stock")
-    public ProductDetailDto addStock(@PathVariable Long id, @Valid @RequestBody StockAdjustmentRequest request) {
-        return adminProductService.addStock(id, request.amount());
+    public ProductDetailDto addStock(@PathVariable Long id, @Valid @RequestBody StockAdjustmentRequest request,
+                                     Authentication auth) {
+        return forRole(adminProductService.addStock(id, request.amount()), auth);
+    }
+
+    // staff may open products and restock them, but the cost price (the store's margin) stays with the admin;
+    // create, update and hide/show are admin-only in SecurityConfig
+    private static ProductDetailDto forRole(ProductDetailDto product, Authentication auth) {
+        return Roles.isAdmin(auth) ? product : product.withoutCost();
     }
 }

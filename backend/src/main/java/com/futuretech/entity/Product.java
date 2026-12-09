@@ -38,6 +38,10 @@ public class Product {
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal price;
 
+    // What the store pays the supplier (admin only, never shown in the shop); the sales report uses it for profit
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal costPrice;
+
     @Column(nullable = false)
     private Integer stockQuantity = 0;
 

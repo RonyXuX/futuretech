@@ -1,5 +1,5 @@
 import { Component, computed, DestroyRef, inject, input, numberAttribute, OnInit, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -8,7 +8,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
-import { finalize, Subscription } from 'rxjs';
+import { finalize, map, startWith, Subscription } from 'rxjs';
 import { AdminService } from '../../core/api/admin.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { isApiError } from '../../core/errors/api-error';
@@ -61,6 +61,7 @@ export class AdminProductFormComponent implements OnInit {
     description: new FormControl('', { nonNullable: true }),
     imageUrl: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(500)] }),
     price: new FormControl<number | null>(null, [Validators.required, Validators.min(0), Validators.pattern(PRICE)]),
+    costPrice: new FormControl<number | null>(null, [Validators.required, Validators.min(0), Validators.pattern(PRICE)]),
     stockQuantity: new FormControl<number | null>(0, [Validators.required, Validators.min(0), Validators.pattern(WHOLE)]),
     warrantyMonths: new FormControl<number | null>(12, [Validators.required, Validators.min(0), Validators.pattern(WHOLE)]),
     performanceScore: new FormControl<number | null>(null, [Validators.min(0), Validators.max(100), Validators.pattern(WHOLE)]),
@@ -75,6 +76,24 @@ export class AdminProductFormComponent implements OnInit {
   readonly specFields = computed<SpecField[]>(() => {
     const kind = this.kind();
     return kind ? SPEC_FIELDS[kind] : [];
+  });
+
+  private readonly prices = toSignal(this.form.valueChanges.pipe(
+    startWith(null),
+    map(() => ({ price: this.form.controls.price.value, cost: this.form.controls.costPrice.value })),
+  ), { requireSync: true });
+
+  /** "Margin 12.0% ($24.00 a piece)" under the cost field, so a typo (cost above price) shows at once. */
+  readonly marginText = computed(() => {
+    const { price, cost } = this.prices();
+    if (typeof price !== 'number' || typeof cost !== 'number' || price <= 0) {
+      return 'What the store pays the supplier. Never shown in the shop.';
+    }
+    const profit = price - cost;
+    const percent = (profit / price * 100).toFixed(1);
+    return profit < 0
+      ? 'Sold at a loss: $' + (-profit).toFixed(2) + ' a piece below cost.'
+      : `Margin ${percent}% ($` + profit.toFixed(2) + ' a piece). Never shown in the shop.';
   });
 
   readonly saving = signal(false);
@@ -185,7 +204,8 @@ export class AdminProductFormComponent implements OnInit {
     this.form.controls.productType.disable({ emitEvent: false });
     this.form.patchValue({
       sku: product.sku, name: product.name, brand: product.brand, description: product.description ?? '',
-      imageUrl: product.imageUrl ?? '', price: product.price, stockQuantity: product.stockQuantity,
+      imageUrl: product.imageUrl ?? '', price: product.price, costPrice: product.costPrice ?? null,
+      stockQuantity: product.stockQuantity,
       warrantyMonths: product.warrantyMonths, performanceScore: product.performanceScore,
     });
     this.useSpecsFor(product.productType, product);
@@ -225,6 +245,7 @@ export class AdminProductFormComponent implements OnInit {
       description: blankToNull(v.description),
       imageUrl: blankToNull(v.imageUrl),
       price: v.price!,
+      costPrice: v.costPrice!,
       stockQuantity: v.stockQuantity!,
       categorySlug: typeInfo(v.productType).category,
       productType: v.productType,

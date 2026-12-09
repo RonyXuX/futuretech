@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 import org.junit.jupiter.api.Test;
@@ -25,7 +26,9 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import com.futuretech.config.SecurityConfig;
+import com.futuretech.dto.ProductDetailDto;
 import com.futuretech.dto.admin.StaffDto;
+import com.futuretech.entity.enums.ProductType;
 import com.futuretech.service.AdminCustomerService;
 import com.futuretech.service.AdminOrderService;
 import com.futuretech.service.AdminProductService;
@@ -68,6 +71,8 @@ class StaffPermissionsTest {
 
     @Test
     void staff_canRestock() throws Exception {
+        when(adminProductService.addStock(5L, 10)).thenReturn(new ProductDetailDto(5L, "FT-CPU-005", "Core i5", "Intel", null,
+                new BigDecimal("189.99"), true, 47, ProductType.CPU, null, 36, 69, null, true, null, new BigDecimal("170.00")));
         mockMvc.perform(json(post("/api/admin/products/5/stock"), "{\"amount\": 10}").with(staff()))
                 .andExpect(status().isOk());
     }

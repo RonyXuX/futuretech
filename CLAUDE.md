@@ -649,3 +649,12 @@ Its main feature is **ForgeAI**, a PC-building engine.
   carried over and shown ("Only what this page shows: ...", `exportDataFor`). `AdminService.exportCsv` fetches a blob (the token
   is a header, so no plain link) and `core/download/save-file` saves it under the server's file name. Also removed 3 leftover
   `color-scheme: dark` on admin inputs (wrong in light mode). Tests: frontend 300.
+- Decided 2026-12-09 (user): sales report with profit, in 3 commits: (1) cost prices, (2) report API, (3) Reports tab.
+  Costs seeded from category margins (estimated); report download = browser Print / Save as PDF + CSV (no Apache POI).
+- 2026-12-09: report step 1, cost prices. V13: `products.cost_price` + `order_items.unit_cost` (copied at checkout in
+  `OrderService`, like unit_price; old items backfilled), NOT NULL, >= 0. Demo margins per category (CPU 10% ... accessories
+  45%, +-2 by id; table in docs/data-sources.md). `ProductRequest.costPrice` required (may exceed the price = a loss).
+  `ProductDetailDto.costPrice` is `@JsonInclude(NON_NULL)`: `from` (shop) leaves it out, `forAdmin` fills it, the controller
+  strips it for staff (`withoutCost`, GET + restock). Admin form: "Cost price" field (admin only) with a live "Margin 10.0%
+  ($45.00 a piece)" / "Sold at a loss" hint. Live: margins per category as planned; staff and shop JSON have no costPrice.
+  Tests: backend 486, frontend 301.
