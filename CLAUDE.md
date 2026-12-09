@@ -633,3 +633,13 @@ Its main feature is **ForgeAI**, a PC-building engine.
   sun/moon button (top bar; in the menu under 480 px), then remembered in localStorage `futuretech.theme-mode`. A small script
   in index.html applies it before Angular starts (no dark flash). Screenshots: headless Edge copies the Windows setting; force
   light with `--blink-settings=preferredColorScheme=1`. Tests: frontend 290.
+- Decided 2026-12-09 (user): admin CSV exports (orders, sales lines, products & stock, customers), ADMIN only, CSV not xlsx
+  (no Apache POI). Backend commit, then frontend.
+- 2026-12-09: exports, backend. `GET /api/admin/export/{orders,sales,products,customers}.csv` (`AdminExportController`,
+  `AdminExportService`; SecurityConfig `/api/admin/export/**` = ADMIN). Same filters as the admin lists (orders/sales: status,
+  search, `from`/`to` days placed, both included; from > to = 400 on `from`), but every row. `CsvWriter`: UTF-8 BOM (Excel
+  accents), RFC 4180 quoting, CSV-injection guard (text starting with = + - @ tab CR gets a ', numbers untouched; so phones
+  show as '+961...). `Cache-Control: no-store`; file `futuretech-<kind>-<date>.csv`. Queries: orders with the customer via
+  `@EntityGraph` on `findAll(spec, Sort)`, sales lines one JOIN FETCH query per 1000 orders, customers' totals one GROUP BY
+  (`sumPerCustomer`, cancelled left out). Never exported: passwords, tokens, cards, addresses. Live: all 4 on the real DB,
+  staff 403. Tests: backend 483.

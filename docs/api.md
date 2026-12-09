@@ -137,3 +137,11 @@ the items, only available points (400 on `pointsToUse` otherwise). Earned points
 | GET | `/api/admin/staff` | A | staff accounts |
 | POST | `/api/admin/staff` | A | `{email, password, firstName, lastName}` -> 201 |
 | PATCH | `/api/admin/staff/{id}/enabled` | A | `{enabled}`; disabling logs the account out |
+| GET | `/api/admin/export/orders.csv?status=&search=&from=&to=` | A | CSV download, one row per order (from/to = days placed, `YYYY-MM-DD`, both included; from after to = 400 on `from`) |
+| GET | `/api/admin/export/sales.csv?status=&search=&from=&to=` | A | CSV, one row per product line of those orders |
+| GET | `/api/admin/export/products.csv?search=&category=&active=` | A | CSV, products with stock and visibility (hidden ones too) |
+| GET | `/api/admin/export/customers.csv?search=` | A | CSV, customers with points, orders and total spent (cancelled orders left out) |
+
+Exports return `text/csv` (UTF-8 with a byte order mark, so Excel shows accents) as an attachment named
+`futuretech-<kind>-<date>.csv`, with `Cache-Control: no-store`. Text starting with `= + - @` gets a `'` in front
+(CSV injection: Excel would run it as a formula). Never exported: passwords, tokens, card details, shipping addresses.

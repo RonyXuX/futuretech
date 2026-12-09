@@ -541,8 +541,20 @@ Content-Type: application/json
 
 { "email": "staff.demo@example.com", "password": "Staff@2026" }
 
+### CSV export: sales lines of the delivered orders since 1 Nov (admin only)
+GET {{baseUrl}}/admin/export/sales.csv?status=DELIVERED&from=2026-11-01
+Authorization: Bearer {{adminToken}}
+
+### CSV export: customers
+GET {{baseUrl}}/admin/export/customers.csv
+Authorization: Bearer {{adminToken}}
+
 ### Staff dashboard: same counts, but sales and best-seller revenue are null
 GET {{baseUrl}}/admin/dashboard
+Authorization: Bearer {{staffLogin.response.body.accessToken}}
+
+### Staff may not export (expect 403)
+GET {{baseUrl}}/admin/export/orders.csv
 Authorization: Bearer {{staffLogin.response.body.accessToken}}
 
 ### Staff may not adjust points (expect 403)

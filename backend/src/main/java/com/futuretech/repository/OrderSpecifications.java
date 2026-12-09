@@ -1,5 +1,6 @@
 package com.futuretech.repository;
 
+import java.time.LocalDate;
 import java.util.Locale;
 
 import jakarta.persistence.criteria.Join;
@@ -14,6 +15,19 @@ import com.futuretech.entity.enums.OrderStatus;
 public final class OrderSpecifications {
 
     private OrderSpecifications() {
+    }
+
+    /** Orders placed on the days from..to (both included); a null end is open. */
+    public static Specification<Order> placedBetween(LocalDate from, LocalDate to) {
+        Specification<Order> spec = (root, query, cb) -> cb.conjunction();
+        if (from != null) {
+            spec = spec.and((root, query, cb) -> cb.greaterThanOrEqualTo(root.get("createdAt"), from.atStartOfDay()));
+        }
+        if (to != null) {
+            // before the start of the next day, so the whole "to" day counts
+            spec = spec.and((root, query, cb) -> cb.lessThan(root.get("createdAt"), to.plusDays(1).atStartOfDay()));
+        }
+        return spec;
     }
 
     /**

@@ -57,6 +57,7 @@ public class SecurityConfig {
                 // Admin only: accounts, money and prices. Staff do orders, stock and customer support. Two more
                 // admin-only actions live inside shared endpoints: cancelling an order, and the sales figures.
                 .requestMatchers("/api/admin/staff/**").hasRole("ADMIN")
+                .requestMatchers("/api/admin/export/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/admin/customers/*/points").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/admin/products").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/admin/products/*").hasRole("ADMIN")

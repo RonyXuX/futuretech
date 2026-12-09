@@ -2,6 +2,7 @@ package com.futuretech.repository;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -9,6 +10,7 @@ import jakarta.persistence.LockModeType;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -18,6 +20,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.futuretech.entity.Order;
+import com.futuretech.entity.OrderItem;
 import com.futuretech.entity.enums.OrderStatus;
 
 public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecificationExecutor<Order> {
@@ -48,6 +51,33 @@ public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecific
     @Override
     @EntityGraph(attributePaths = "user")
     Page<Order> findAll(Specification<Order> spec, Pageable pageable);
+
+    // the CSV export: every matching order, not a page, with the customer in the same query
+    @Override
+    @EntityGraph(attributePaths = "user")
+    List<Order> findAll(Specification<Order> spec, Sort sort);
+
+    /** Sales lines export: the items of these orders with order, customer, product and category in one query. */
+    @Query("""
+            SELECT i FROM OrderItem i
+            JOIN FETCH i.order o JOIN FETCH o.user JOIN FETCH i.product p JOIN FETCH p.category
+            WHERE o.id IN :orderIds
+            ORDER BY o.createdAt DESC, o.id DESC, i.id""")
+    List<OrderItem> findItemsWithProducts(@Param("orderIds") Collection<Long> orderIds);
+
+    interface CustomerTotals {
+        Long getUserId();
+
+        long getOrders();
+
+        BigDecimal getSpent();
+    }
+
+    /** Orders and money paid per customer, leaving out one status (cancelled). Customers without orders are absent. */
+    @Query("""
+            SELECT o.user.id AS userId, COUNT(o) AS orders, SUM(o.totalAmount) AS spent
+            FROM Order o WHERE o.status <> :excluded GROUP BY o.user.id""")
+    List<CustomerTotals> sumPerCustomer(@Param("excluded") OrderStatus excluded);
 
     @EntityGraph(attributePaths = {"user", "items", "items.product"})
     Optional<Order> findDetailedById(Long id);

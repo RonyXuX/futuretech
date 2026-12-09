@@ -1133,6 +1133,58 @@
               }
             }
           }
+        },
+        {
+          "name": "Export - orders (CSV)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/export/orders.csv"
+          }
+        },
+        {
+          "name": "Export - sales lines since 1 Nov (CSV)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/export/sales.csv?from=2026-11-01"
+          }
+        },
+        {
+          "name": "Export - products and stock (CSV)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/export/products.csv"
+          }
+        },
+        {
+          "name": "Export - customers (CSV)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/export/customers.csv"
+          }
         }
       ]
     },
