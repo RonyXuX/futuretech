@@ -112,7 +112,27 @@
             </li>
           }
         </ul>
-        <div class="row total"><span>Total</span><span>{{ cart.total() | currency }}</span></div>
+        @if (usable(); as u) {
+          <div class="use-points">
+            @if (u.maxUsable > 0) {
+              <mat-checkbox [checked]="usePoints()" (change)="usePoints.set($event.checked)">
+                Use {{ u.maxUsable }} points ({{ u.maxDiscount | currency }} off)
+              </mat-checkbox>
+              <p class="muted small">You have {{ u.available }} points to use. Points can pay up to {{ u.maxPercent }}% of an order.</p>
+            } @else if (u.available >= u.minimumToUse) {
+              <p class="muted small"><mat-icon>stars</mat-icon> You have {{ u.available }} points. Points can pay up to
+                {{ u.maxPercent }}% of an order, and this one is too small to use the minimum of {{ u.minimumToUse }}.</p>
+            } @else if (u.available > 0) {
+              <p class="muted small"><mat-icon>stars</mat-icon> You have {{ u.available }} points. You can use them from
+                {{ u.minimumToUse }} ({{ u.minimumToUse / u.pointsPerDollar | currency }} off).</p>
+            }
+          </div>
+        }
+        @if (discount() > 0) {
+          <div class="row"><span>Subtotal</span><span>{{ cart.total() | currency }}</span></div>
+          <div class="row discount"><span>Points</span><span>−{{ discount() | currency }}</span></div>
+        }
+        <div class="row total"><span>Total</span><span>{{ total() | currency }}</span></div>
         <p class="points"><mat-icon>stars</mat-icon> You'll earn {{ points() }} points</p>
         <button mat-flat-button type="button" class="place" [disabled]="busy()" (click)="placeOrder()">
           @if (busy()) {

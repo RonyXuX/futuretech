@@ -3,7 +3,7 @@ import { Component, inject } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { AccountService } from '../../core/api/account.service';
-import { pointText } from '../../core/models/account';
+import { PointEntry, pointText } from '../../core/models/account';
 import { loadState } from './load-state';
 import { SkeletonComponent } from '../../shared/skeleton.component';
 import { EmptyStateComponent } from '../../shared/empty-state.component';
@@ -20,8 +20,15 @@ import { EmptyStateComponent } from '../../shared/empty-state.component';
         <div class="balance">
           <mat-icon>stars</mat-icon>
           <div>
-            <strong>{{ s.value.balance }} points</strong>
-            <p class="muted">You earn 1 point for every whole dollar you spend.</p>
+            <strong>{{ s.value.available }} points to use</strong>
+            @if (s.value.pending > 0) {
+              <p class="pending">+ {{ s.value.pending }} pending
+                @if (s.value.nextAvailableAt) { (the next ones from {{ s.value.nextAvailableAt | date: 'mediumDate' }}) }
+                @else { (usable 30 days after delivery) }
+              </p>
+            }
+            <p class="muted">1 point for every whole dollar you pay. At checkout, 100 points = $1 off
+              (from 500 points, up to 20% of an order).</p>
           </div>
         </div>
 
@@ -41,6 +48,7 @@ import { EmptyStateComponent } from '../../shared/empty-state.component';
                   }
                   <span class="muted">{{ e.createdAt | date: 'mediumDate' }}</span>
                 </span>
+                @if (e.points > 0 && isPending(e)) { <span class="tag">Pending</span> }
                 <span class="amount" [class.minus]="e.points < 0">{{ e.points > 0 ? '+' : '' }}{{ e.points }}</span>
               </li>
             }
@@ -62,11 +70,17 @@ import { EmptyStateComponent } from '../../shared/empty-state.component';
       strong { font-size: 1.5rem; }
       > mat-icon { font-size: 36px; width: 36px; height: 36px; color: var(--ft-primary); }
     }
+    .pending { margin: 2px 0; color: var(--ft-accent); font-weight: 600; }
+    .tag { padding: 1px 8px; border: 1px solid var(--ft-accent); border-radius: 999px; color: var(--ft-accent); font-size: 0.75rem; }
     .amount { color: var(--ft-success); }
     .amount.minus { color: var(--ft-error-text); }
   `,
 })
 export class AccountPointsComponent {
   readonly pointText = pointText;
+
+  isPending(entry: PointEntry): boolean {
+    return entry.availableAt === null || new Date(entry.availableAt) > new Date();
+  }
   readonly state = loadState(inject(AccountService).getPoints(), "Couldn't load your points.");
 }

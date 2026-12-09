@@ -21,7 +21,9 @@
           <mat-icon>check_circle</mat-icon>
           <div>
             <h1>Thank you, your order is placed!</h1>
-            <p>Order #{{ o.id }} · You earned <strong>{{ o.pointsEarned }} points</strong>.</p>
+            <p>Order #{{ o.id }} · You earned <strong>{{ o.pointsEarned }} points</strong>@if (o.pointsUsed > 0) {
+              and saved {{ o.pointsDiscount | currency }} with {{ o.pointsUsed }} points}.
+              They can be used 30 days after delivery.</p>
           </div>
         </section>
       } @else {
@@ -50,6 +52,10 @@
               </li>
             }
           </ul>
+          @if (o.pointsUsed > 0) {
+            <div class="subline"><span>Subtotal</span><span>{{ o.subtotalAmount | currency }}</span></div>
+            <div class="subline discount"><span>{{ o.pointsUsed }} points</span><span>−{{ o.pointsDiscount | currency }}</span></div>
+          }
           <div class="total"><span>Total</span><span>{{ o.totalAmount | currency }}</span></div>
         </section>
 

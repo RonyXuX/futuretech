@@ -619,3 +619,9 @@ Its main feature is **ForgeAI**, a PC-building engine.
     -> available, maxUsable, maxDiscount, minimumToUse, maxPercent, pointsPerDollar (the checkout shows it; rules stay on the server).
   - Live 2026-12-08: 3292 points on a $699.99 order -> $667.07, earned 667 pending; cancel gave all back; delivery -> usable 30 days
     later. Smoke test 80/80 (new: pending, usable, 499 = 400). Tests: backend 468.
+- 2026-12-09: F10 done (spend points, frontend). Checkout: "Use N points ($X off)" checkbox from `GET /api/me/points/usable`
+  (uses the max allowed; under the minimum or too small an order = a short explanation, no box); Subtotal / Points / Total;
+  "You'll earn" counts only what is paid; 400 on pointsToUse = message, box unticked, usable asked again.
+  Order page + admin order page: subtotal and "N points -$X" lines when points were used. Account Points tab: "N points to use",
+  "+M pending (the next ones from <date>)", "Pending" tag on undelivered earnings, new history lines ("Spent on order #",
+  "Given back: order # cancelled"). Cart: "Use them at checkout: 100 points = $1 off". Tests: frontend 284. Build clean.

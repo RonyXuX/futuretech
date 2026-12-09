@@ -2,13 +2,16 @@ import { CurrencyPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
+import { AccountService } from '../../core/api/account.service';
 import { OrderService } from '../../core/api/order.service';
+import { UsablePoints } from '../../core/models/account';
 import { AuthService } from '../../core/auth/auth.service';
 import { CartService } from '../../core/cart/cart.service';
 import { isApiError } from '../../core/errors/api-error';
@@ -21,7 +24,7 @@ const CARD_FIELDS: Record<string, 'number' | 'expiry' | 'cvc'> = { cardNumber: '
 @Component({
   selector: 'app-checkout',
   imports: [CurrencyPipe, RouterLink, ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatButtonModule,
-    MatIconModule, MatProgressSpinnerModule],
+    MatIconModule, MatProgressSpinnerModule, MatCheckboxModule],
   templateUrl: './checkout.component.html',
   styleUrl: './checkout.component.scss',
 })
@@ -29,9 +32,31 @@ export class CheckoutComponent {
   private readonly orderService = inject(OrderService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly accountService = inject(AccountService);
   readonly cart = inject(CartService);
 
-  readonly points = computed(() => Math.floor(this.cart.total()));
+  /** What the server says this order may use; null while loading or if it failed (the box is then hidden). */
+  readonly usable = signal<UsablePoints | null>(null);
+  readonly usePoints = signal(false);
+  readonly pointsUsed = computed(() => (this.usePoints() ? this.usable()?.maxUsable ?? 0 : 0));
+  readonly discount = computed(() => (this.usePoints() ? this.usable()?.maxDiscount ?? 0 : 0));
+  readonly total = computed(() => this.cart.total() - this.discount());
+  /** Points are earned only on what is paid, not on the part paid with points. */
+  readonly points = computed(() => Math.floor(this.total()));
+
+  constructor() {
+    this.loadUsablePoints();
+  }
+
+  private loadUsablePoints(): void {
+    if (this.cart.items().length === 0) {
+      return;
+    }
+    this.accountService.getUsablePoints(this.cart.total()).subscribe({
+      next: (usable) => this.usable.set(usable),
+      error: () => this.usable.set(null),
+    });
+  }
 
   // Limits as in the backend's PlaceOrderRequest.Shipping
   readonly shipping = new FormGroup({
@@ -75,12 +100,13 @@ export class CheckoutComponent {
     // No prices: the server uses its own
     const card = this.card.getRawValue();
     const payment = { cardNumber: card.number.trim(), expiry: card.expiry.trim(), cvc: card.cvc.trim() };
-    this.orderService.placeOrder({ items, shipping: this.trimmed(), payment })
+    const pointsToUse = this.pointsUsed() > 0 ? this.pointsUsed() : undefined;
+    this.orderService.placeOrder({ items, shipping: this.trimmed(), payment, pointsToUse })
       .pipe(finalize(() => this.busy.set(false)))
       .subscribe({
         next: (order) => {
           this.cart.clear();
-          this.auth.reloadUser();   // the new points show in the top bar
+          this.auth.reloadUser();   // the new balance shows in the top bar
           void this.router.navigate(['/orders', order.id], { queryParams: { placed: true }, replaceUrl: true });
         },
         error: (error: unknown) => this.showError(error),
@@ -100,6 +126,14 @@ export class CheckoutComponent {
     if (error.status === 409) {
       this.error.set(error.message);
       this.problems.set(error.problems);
+      return;
+    }
+    // the points changed meanwhile (spent in another tab, or the prices changed): ask again, let the customer decide
+    const pointsError = error.fieldErrors['pointsToUse'];
+    if (pointsError) {
+      this.error.set('Your points could not be used: ' + pointsError + '. Please check and place the order again.');
+      this.usePoints.set(false);
+      this.loadUsablePoints();
       return;
     }
     // 400: field errors come back as "shipping.city" or "payment.cardNumber" -> show them next to the field

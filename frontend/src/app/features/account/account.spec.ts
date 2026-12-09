@@ -102,20 +102,26 @@ describe('My account tabs', () => {
   describe('Points', () => {
     it('shows the balance and says where each change came from', () => {
       const fixture = render(AccountPointsComponent);
-      backend.expectOne('/api/me/points').flush({ balance: 2514, history: [
-        { points: 651, reason: 'EARNED_PURCHASE', orderId: 41, createdAt: '2026-12-07T21:00:00' },
-        { points: -89, reason: 'ORDER_CANCELLED', orderId: 12, createdAt: '2026-11-03T10:00:00' },
-        { points: 50, reason: 'ADMIN_ADJUSTMENT', orderId: null, createdAt: '2026-11-01T10:00:00' },
-      ] });
+      backend.expectOne('/api/me/points').flush({ balance: 2514, available: 1863, pending: 651,
+        nextAvailableAt: '2027-01-08T10:00:00', history: [
+          { points: 651, reason: 'EARNED_PURCHASE', orderId: 41, createdAt: '2026-12-07T21:00:00', availableAt: null },
+          { points: -500, reason: 'REDEEMED', orderId: 41, createdAt: '2026-12-07T21:00:00', availableAt: '2026-12-07T21:00:00' },
+          { points: -89, reason: 'ORDER_CANCELLED', orderId: 12, createdAt: '2026-11-03T10:00:00', availableAt: '2026-11-03T10:00:00' },
+          { points: 50, reason: 'ADMIN_ADJUSTMENT', orderId: null, createdAt: '2026-11-01T10:00:00', availableAt: '2026-11-01T10:00:00' },
+        ] });
       fixture.detectChanges();
 
       const page = text(fixture);
-      expect(page).toContain('2514 points');
+      expect(page).toContain('1863 points to use');
+      expect(page).toContain('651 pending');
+      expect(page).toContain('Spent on order #41');
+      // only the undelivered order's points are pending
+      expect((fixture.nativeElement as HTMLElement).querySelectorAll('.tag')).toHaveLength(1);
       expect(page).toContain('Earned from order #41');
       expect(page).toContain('Order #12 cancelled');
       expect(page).toContain('Adjusted by the store');
       const amounts = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.amount')).map((a) => a.textContent?.trim());
-      expect(amounts).toEqual(['+651', '-89', '+50']);
+      expect(amounts).toEqual(['+651', '-500', '-89', '+50']);
     });
   });
 

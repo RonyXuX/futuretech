@@ -69,6 +69,7 @@
         <div class="row"><span>Items</span><span>{{ cart.count() }}</span></div>
         <div class="row total"><span>Total</span><span>{{ cart.total() | currency }}</span></div>
         <p class="points"><mat-icon>stars</mat-icon> You'll earn {{ points() }} points</p>
+        <p class="muted small">Already have points? Use them at checkout: 100 points = $1 off.</p>
 
         @if (isStoreTeam()) {
           <p class="note bad">Store accounts (admin and staff) can't place orders. Log in as a customer to try checkout.</p>

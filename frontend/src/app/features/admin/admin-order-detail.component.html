@@ -34,6 +34,10 @@
             </li>
           }
         </ul>
+        @if (o.pointsUsed > 0) {
+          <div class="subline"><span>Subtotal</span><span>{{ o.subtotalAmount | currency }}</span></div>
+          <div class="subline discount"><span>{{ o.pointsUsed }} points</span><span>−{{ o.pointsDiscount | currency }}</span></div>
+        }
         <div class="total"><span>Total</span><span>{{ o.totalAmount | currency }}</span></div>
         <p class="muted">{{ o.pointsEarned }} points earned</p>
       </section>

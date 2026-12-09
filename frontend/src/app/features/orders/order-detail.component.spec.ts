@@ -11,7 +11,7 @@ import { Order } from '../../core/models/order';
 import { OrderDetailComponent } from './order-detail.component';
 
 const ORDER: Order = {
-  id: 41, status: 'PLACED', totalAmount: 651.99, pointsEarned: 651, createdAt: '2026-12-07T21:00:00',
+  id: 41, status: 'PLACED', totalAmount: 651.99, subtotalAmount: 651.99, pointsUsed: 0, pointsDiscount: 0, pointsEarned: 651, createdAt: '2026-12-07T21:00:00',
   shipping: { fullName: 'Sara Mansour', address: '12 Hamra Street', city: 'Beirut', phone: '+961 70 123 456' },
   items: [
     { productId: 3, sku: 'FT-CPU-003', name: 'Ryzen 7', quantity: 1, unitPrice: 451.99, lineTotal: 451.99,
@@ -71,6 +71,25 @@ describe('OrderDetailComponent (/orders/:id)', () => {
 
     expect(page().querySelector('.thanks')).toBeNull();
     expect(page().querySelector('h1')?.textContent).toContain('Order #41');
+  });
+
+  it('paid partly with points: shows the subtotal, the points discount and what was paid', () => {
+    open('41');
+    backend.expectOne('/api/orders/41').flush({ ...ORDER, subtotalAmount: 651.99, pointsUsed: 1850, pointsDiscount: 18.5,
+      totalAmount: 633.49 });
+    fixture.detectChanges();
+
+    expect(page().querySelector('.discount')?.textContent).toContain('1850 points');
+    expect(page().querySelector('.discount')?.textContent).toContain('$18.50');
+    expect(page().querySelector('.total')?.textContent).toContain('$633.49');
+  });
+
+  it('without points: no subtotal or discount lines', () => {
+    open('41');
+    backend.expectOne('/api/orders/41').flush(ORDER);
+    fixture.detectChanges();
+
+    expect(page().querySelector('.discount')).toBeNull();
   });
 
   it('someone else\'s order or a missing one: "not found"', () => {

@@ -20,8 +20,8 @@ const LINA_DETAIL: AdminCustomer = {
   ...LINA,
   orders: [{ id: 7, status: 'DELIVERED', totalAmount: 120.5, itemCount: 2, createdAt: '2026-11-02T10:00:00' }],
   pointsHistory: [
-    { points: -5, reason: 'ADMIN_ADJUSTMENT', orderId: null, createdAt: '2026-11-05T10:00:00' },
-    { points: 125, reason: 'EARNED_PURCHASE', orderId: 7, createdAt: '2026-11-02T10:00:00' },
+    { points: -5, reason: 'ADMIN_ADJUSTMENT', orderId: null, createdAt: '2026-11-05T10:00:00', availableAt: '2026-11-05T10:00:00' },
+    { points: 125, reason: 'EARNED_PURCHASE', orderId: 7, createdAt: '2026-11-02T10:00:00', availableAt: '2026-11-02T10:00:00' },
   ],
 };
 

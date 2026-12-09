@@ -100,6 +100,57 @@ describe('CheckoutComponent (/checkout)', () => {
     expect(navigate).toHaveBeenCalledWith(['/orders', 41], { queryParams: { placed: true }, replaceUrl: true });
   });
 
+  function usable(available: number, maxUsable: number): void {
+    backend.expectOne((r) => r.url === '/api/me/points/usable').flush({ available, maxUsable,
+      maxDiscount: maxUsable / 100, minimumToUse: 500, maxPercent: 20, pointsPerDollar: 100 });
+    fixture.detectChanges();
+  }
+
+  it('asks the server what this order may use, for the cart total', () => {
+    const request = backend.expectOne((r) => r.url === '/api/me/points/usable');
+    expect(request.request.params.get('subtotal')).toBe('651.99');
+  });
+
+  it('points: ticking the box takes them off the total, earns points only on the rest, and sends pointsToUse', () => {
+    usable(1850, 1850);
+    expect(page().querySelector('.use-points')?.textContent).toContain('Use 1850 points ($18.50 off)');
+
+    component.usePoints.set(true);
+    fixture.detectChanges();
+    expect(page().querySelector('.discount')?.textContent).toContain('$18.50');
+    expect(page().querySelector('.row.total')?.textContent).toContain('$633.49');
+    expect(page().querySelector('.points')?.textContent).toContain('633 points');
+
+    fillAddress();
+    fillCard();
+    component.placeOrder();
+    expect(backend.expectOne('/api/orders').request.body.pointsToUse).toBe(1850);
+  });
+
+  it('points: under the minimum, explains it and offers no box', () => {
+    usable(320, 0);
+
+    expect(page().querySelector('mat-checkbox')).toBeNull();
+    expect(page().querySelector('.use-points')?.textContent).toContain('from 500');
+  });
+
+  it('400 on pointsToUse: says why, unticks the box and asks again', () => {
+    usable(1850, 1850);
+    component.usePoints.set(true);
+    fillAddress();
+    fillCard();
+
+    component.placeOrder();
+    backend.expectOne('/api/orders').flush(
+      { status: 400, detail: 'Some fields are invalid.', errors: { pointsToUse: 'you have 900 points you can use now' } },
+      { status: 400, statusText: 'Bad Request' });
+    fixture.detectChanges();
+
+    expect(page().querySelector('.form-error')?.textContent).toContain('you have 900 points you can use now');
+    expect(component.usePoints()).toBe(false);
+    usable(900, 900);   // asked again
+  });
+
   it('409: keeps the cart and lists what can\'t be ordered', () => {
     fillAddress();
     fillCard();

@@ -109,3 +109,14 @@
     grid-template-columns: 1fr;
   }
 }
+
+.subline {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 8px;
+  color: var(--ft-text-muted);
+}
+
+.discount {
+  color: var(--ft-success);
+}

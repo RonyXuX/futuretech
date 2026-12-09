@@ -183,3 +183,36 @@
     grid-template-columns: 1fr;
   }
 }
+
+.use-points {
+  padding: 10px 0;
+  border-top: 1px solid var(--ft-border);
+
+  p {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 4px 0 0;
+  }
+  mat-icon {
+    flex-shrink: 0;
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: var(--ft-primary);
+  }
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+}
+
+.discount {
+  color: var(--ft-success);
+  font-weight: 600;
+}
+
+.small {
+  font-size: 0.85rem;
+}

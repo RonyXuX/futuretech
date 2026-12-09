@@ -19,6 +19,8 @@ export interface PlaceOrderRequest {
   shipping: Shipping;
   /** Fake card: the server checks the format (Luhn, MM/YY, CVC) and drops it, never saved. */
   payment: { cardNumber: string; expiry: string; cvc: string };
+  /** optional; the server checks the rules (from 500, at most 20% of the order, only available points) */
+  pointsToUse?: number;
 }
 
 export interface OrderLine {
@@ -35,7 +37,11 @@ export interface OrderLine {
 export interface Order {
   id: number;
   status: OrderStatus;
+  /** what was paid: subtotalAmount (the items) minus pointsDiscount */
   totalAmount: number;
+  subtotalAmount: number;
+  pointsUsed: number;
+  pointsDiscount: number;
   pointsEarned: number;
   createdAt: string;
   shipping: Shipping;

@@ -20,7 +20,7 @@ const SARA = { id: 3, email: 'sara.mansour@example.com', firstName: 'Sara', last
 const ORDER: AdminOrder = {
   customer: SARA,
   order: {
-    id: 41, status: 'PLACED', totalAmount: 651.99, pointsEarned: 651, createdAt: '2026-12-07T21:00:00',
+    id: 41, status: 'PLACED', totalAmount: 651.99, subtotalAmount: 651.99, pointsUsed: 0, pointsDiscount: 0, pointsEarned: 651, createdAt: '2026-12-07T21:00:00',
     shipping: { fullName: 'Sara Mansour', address: '12 Hamra Street', city: 'Beirut', phone: '+961 70 123 456' },
     items: [{ productId: 3, sku: 'FT-CPU-003', name: 'Ryzen 7', quantity: 1, unitPrice: 651.99, lineTotal: 651.99,
       warrantyExpiresOn: '2029-12-07' }],
