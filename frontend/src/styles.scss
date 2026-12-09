@@ -183,6 +183,9 @@ html {
   --ft-brand-forge-font: 'Cinzel', Georgia, serif;
   --ft-font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --ft-radius: 10px;
+  // sales report chart: checked for colour-blind separation and contrast on the dark and light surfaces
+  --ft-chart-revenue: #3fb021;
+  --ft-chart-profit: #338ced;
 
   @include mat.theme((
     color: (theme-type: dark, primary: mat.$green-palette, tertiary: mat.$chartreuse-palette),
@@ -204,6 +207,8 @@ html {
     --ft-brand-store: #2a7a0e;
     --ft-brand-forge: #b4440a;
     --ft-on-brand-forge: #ffffff;
+    --ft-chart-revenue: #2a7a0e;
+    --ft-chart-profit: #257de0;
     @include mat.theme((color: (theme-type: light, primary: mat.$green-palette, tertiary: mat.$chartreuse-palette)));
     @include store-light-colors;
   }
@@ -352,4 +357,30 @@ a:hover {
   --mat-snack-bar-supporting-text-color: var(--ft-text);
   --mat-snack-bar-button-color: var(--ft-accent);
   border-left: 4px solid var(--ft-success);
+}
+
+/*
+ * Printing (the sales report's "Print / Save as PDF"): only the page content, always in the light
+ * store colors on white paper, whatever the screen mode.
+ */
+@media print {
+  html,
+  html.theme-light,
+  html.theme-forge {
+    @include store-light-colors;
+    --ft-bg: #ffffff;
+    --ft-chart-revenue: #2a7a0e;
+    --ft-chart-profit: #257de0;
+    color-scheme: light;
+  }
+  .topbar,
+  .footer,
+  .skip-link,
+  .tabs,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    transition: none;
+  }
 }

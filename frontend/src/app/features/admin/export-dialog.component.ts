@@ -12,10 +12,13 @@ export interface ExportData {
   kind: ExportKind;
   /** Filters of the open list, by kind they apply to (orders filters also apply to sales lines). */
   filters: Partial<Record<ExportKind, Record<string, string>>>;
+  /** A PERIODS id to pre-select (the Reports page passes its own). */
+  period?: string;
 }
 
 export const EXPORT_KINDS: { kind: ExportKind; label: string; icon: string; hint: string }[] = [
   { kind: 'orders', label: 'Orders', icon: 'receipt_long', hint: 'One row per order: customer, status, subtotal, points, total paid' },
+  { kind: 'sales-report', label: 'Sales report', icon: 'analytics', hint: 'Profit, losses, categories, products, trend and insights' },
   { kind: 'sales', label: 'Sales lines', icon: 'point_of_sale', hint: 'One row per product sold: SKU, category, quantity, price' },
   { kind: 'products', label: 'Products & stock', icon: 'inventory_2', hint: 'Every product: price, stock, visible or hidden' },
   { kind: 'customers', label: 'Customers', icon: 'group', hint: 'Contact details, points, orders and total spent' },
@@ -77,8 +80,8 @@ export function openExport(dialog: MatDialog, data: ExportData): void {
         <fieldset>
           <legend>Orders placed</legend>
           <div class="pills">
-            @for (p of periods; track p.id) {
-              <button type="button" class="pill" [class.active]="period() === p.id" [attr.aria-pressed]="period() === p.id"
+            @for (p of periods(); track p.id) {
+              <button type="button" class="pill" [class.active]="activePeriod() === p.id" [attr.aria-pressed]="activePeriod() === p.id"
                       (click)="period.set(p.id)">{{ p.label }}</button>
             }
           </div>
@@ -130,13 +133,16 @@ export class ExportDialogComponent {
   private readonly data = inject<ExportData>(MAT_DIALOG_DATA);
 
   readonly kinds = EXPORT_KINDS;
-  readonly periods = PERIODS;
+  /** The sales report has no "All time": it compares with the period before and stops at 10 years. */
+  readonly periods = computed(() => this.kind() === 'sales-report' ? PERIODS.filter((p) => p.days !== null) : PERIODS);
+  /** "All time" picked, then Sales report: show and use the default instead. */
+  readonly activePeriod = computed(() => this.periods().some((p) => p.id === this.period()) ? this.period() : '30');
   readonly kind = signal<ExportKind>(this.data.kind);
-  readonly period = signal('30');
+  readonly period = signal(PERIODS.some((p) => p.id === this.data.period) ? this.data.period! : '30');
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
 
-  readonly usesPeriod = computed(() => this.kind() === 'orders' || this.kind() === 'sales');
+  readonly usesPeriod = computed(() => this.kind() !== 'products' && this.kind() !== 'customers');
   private readonly filters = computed(() => this.data.filters[this.kind()] ?? {});
 
   /** "Status: PLACED · Search: lina", or null when the open page has no filter for this kind. */
@@ -147,7 +153,7 @@ export class ExportDialogComponent {
   });
 
   download(): void {
-    const days = PERIODS.find((p) => p.id === this.period())?.days ?? null;
+    const days = this.periods().find((p) => p.id === this.activePeriod())!.days;
     const range = this.usesPeriod() ? periodRange(days, new Date()) : { from: null, to: null };
     this.busy.set(true);
     this.error.set(null);

@@ -36,9 +36,9 @@ describe('AdminLayoutComponent tabs', () => {
     return Array.from(el(fixture).querySelectorAll('nav.tabs a')).map((a) => a.textContent!.replace(/\s+/g, ' ').trim());
   }
 
-  it('the admin has a Staff tab', () => {
+  it('the admin has the Reports and Staff tabs', () => {
     expect(tabs('ADMIN')).toEqual(['dashboard Overview', 'receipt_long Orders', 'group Customers', 'inventory_2 Products',
-      'badge Staff']);
+      'analytics Reports', 'badge Staff']);
   });
 
   it('staff do not', () => {

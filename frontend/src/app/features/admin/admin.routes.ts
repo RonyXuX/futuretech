@@ -54,6 +54,12 @@ export const ADMIN_ROUTES: Routes = [
         title: 'Product | Admin | FutureTech',
       },
       {
+        path: 'reports',
+        canActivate: [adminOnlyGuard],
+        loadComponent: () => import('./admin-reports.component').then((m) => m.AdminReportsComponent),
+        title: 'Sales report | Admin | FutureTech',
+      },
+      {
         path: 'staff',
         canActivate: [adminOnlyGuard],
         loadComponent: () => import('./admin-staff.component').then((m) => m.AdminStaffComponent),

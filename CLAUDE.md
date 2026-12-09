@@ -669,3 +669,11 @@ Its main feature is **ForgeAI**, a PC-building engine.
   best margin, best earner, discounts, cancellations, below cost, unsold stock, points owed). CSV: `GET /api/admin/export/
   sales-report.csv` (sections in one sheet). Live: 30 days 0.1 s (15.0% margin, 12 orders), year 33 ms; staff 403.
   Tests: backend 497.
+- 2026-12-09: report step 3, Reports tab (admin only, `adminOnlyGuard`). `/admin/reports?period=` (7 / 30 default / 90 days /
+  this year; no All time: the report compares with the period before and stops at 10 years). KPI tiles (net revenue, gross
+  profit, margin in points, orders, average order, units) with the change vs the previous period (arrow + signed text, color
+  only repeats it), insights, `trend-chart.component` (inline SVG, one dollar axis, thin revenue + profit columns rounded at the
+  data end, losses grow down, legend, hover/arrow-key tooltip, table view; `--ft-chart-revenue/profit` validated for colour-blind
+  separation in both modes), money flow, losses, categories with share bars, top / thin-margin products, unsold stock.
+  "Print / Save as PDF" = `window.print()` (global `@media print`: no top bar, footer, tabs or `.no-print`; light store colors
+  on white). "Download CSV" = sales-report.csv for the period. Export pop-up: "Sales report" kind (no All time). Tests: frontend 314.

@@ -49,6 +49,7 @@ export class AdminLayoutComponent {
     { path: '/admin/orders', label: 'Orders', icon: 'receipt_long', exact: false },
     { path: '/admin/customers', label: 'Customers', icon: 'group', exact: false },
     { path: '/admin/products', label: 'Products', icon: 'inventory_2', exact: false },
+    { path: '/admin/reports', label: 'Reports', icon: 'analytics', exact: false, adminOnly: true },
     { path: '/admin/staff', label: 'Staff', icon: 'badge', exact: false, adminOnly: true },
   ];
 
@@ -74,6 +75,11 @@ export function exportDataFor(url: string, router: Router): ExportData {
   }
   if (path === '/admin/products') {
     return { kind: 'products', filters: { products: pick(['search', 'category', 'active']) } };
+  }
+  if (path === '/admin/reports') {
+    // the report page's period carries over to its CSV
+    const period = tree.queryParams['period'];
+    return { kind: 'sales-report', filters: {}, period: typeof period === 'string' ? period : undefined };
   }
   // Overview, Staff and the detail pages: no list filters; sales is what an owner usually wants
   return { kind: 'sales', filters: {} };

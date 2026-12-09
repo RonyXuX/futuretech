@@ -1,0 +1,218 @@
+@let s = state();
+
+<div class="toolbar no-print">
+  <div class="pills" role="group" aria-label="Period">
+    @for (p of periods; track p.id) {
+      <button type="button" class="pill" [class.active]="period() === p.id" [attr.aria-pressed]="period() === p.id"
+              (click)="choose(p.id)">{{ p.label }}</button>
+    }
+  </div>
+  <div class="actions">
+    <button mat-stroked-button type="button" (click)="print()" [disabled]="!s.report">
+      <mat-icon>print</mat-icon> Print / Save as PDF
+    </button>
+    <button mat-stroked-button type="button" (click)="downloadCsv()" [disabled]="!s.report || downloading()">
+      @if (downloading()) { <mat-spinner diameter="18"></mat-spinner> } @else { <mat-icon>download</mat-icon> }
+      Download CSV
+    </button>
+  </div>
+</div>
+@if (downloadError(); as e) {
+  <p class="error no-print" role="alert">{{ e }}</p>
+}
+@if (s.error) {
+  <p class="error" role="alert">{{ s.error }}</p>
+}
+
+@if (s.report; as r) {
+  @let cur = r.current;
+  <article class="report" [class.refreshing]="s.loading" [attr.aria-busy]="s.loading">
+    <header class="title">
+      <h2>Sales report <span class="muted">· {{ periodLabel() }}</span></h2>
+      <p class="muted">
+        {{ r.from | date: 'd MMM y' }} – {{ r.to | date: 'd MMM y' }}, compared with
+        {{ r.previousFrom | date: 'd MMM y' }} – {{ r.previousTo | date: 'd MMM y' }}.
+        Cancelled orders are never counted as sales.
+      </p>
+    </header>
+
+    <section class="kpis" aria-label="Key numbers">
+      @for (k of kpis(); track k.label) {
+        <div class="kpi">
+          <span class="label">{{ k.label }}</span>
+          <strong class="value">
+            @switch (k.kind) {
+              @case ('money') { {{ k.value | currency: 'USD' : 'symbol' : '1.0-0' }} }
+              @case ('percent') { {{ k.value === null ? '–' : (k.value | number: '1.1-1') + '%' }} }
+              @default { {{ k.value | number }} }
+            }
+          </strong>
+          @if (k.change; as ch) {
+            <span class="change" [attr.data-direction]="ch.direction">
+              <mat-icon aria-hidden="true">{{ ch.direction === 'up' ? 'trending_up' : ch.direction === 'down' ? 'trending_down' : 'trending_flat' }}</mat-icon>
+              {{ ch.text }} <span class="muted">vs previous</span>
+            </span>
+          } @else {
+            <span class="change muted">Nothing to compare with</span>
+          }
+          <span class="hint">{{ k.hint }}</span>
+        </div>
+      }
+    </section>
+
+    @if (r.insights.length > 0) {
+      <section class="block" aria-labelledby="insights-title">
+        <h3 id="insights-title"><mat-icon aria-hidden="true">lightbulb</mat-icon> What the numbers say</h3>
+        <ul class="insights">
+          @for (line of r.insights; track line) {
+            <li>{{ line }}</li>
+          }
+        </ul>
+      </section>
+    }
+
+    <section class="block" aria-labelledby="trend-title">
+      <h3 id="trend-title">Revenue and profit per {{ r.trendBucket === 'DAY' ? 'day' : 'week' }}</h3>
+      @if (hasSales(cur)) {
+        <app-trend-chart [points]="r.trend" [bucket]="r.trendBucket" />
+      } @else {
+        <p class="muted">No sales in this period.</p>
+      }
+    </section>
+
+    <section class="block" aria-labelledby="money-title">
+      <h3 id="money-title">Where the money went</h3>
+      <dl class="flow">
+        <div><dt>Sales at shelf price</dt><dd>{{ cur.salesRevenue | currency }}</dd></div>
+        <div><dt>Paid with points</dt><dd class="minus">−{{ cur.pointsDiscounts | currency }}</dd></div>
+        <div class="total"><dt>Net revenue (paid)</dt><dd>{{ cur.netRevenue | currency }}</dd></div>
+        <div><dt>Cost of the goods sold</dt><dd class="minus">−{{ cur.costOfGoods | currency }}</dd></div>
+        <div class="total"><dt>Gross profit</dt><dd [class.loss]="cur.grossProfit < 0">{{ cur.grossProfit | currency }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="block" aria-labelledby="losses-title">
+      <h3 id="losses-title">Losses and money at risk</h3>
+      <div class="losses">
+        <div class="loss-card">
+          <mat-icon aria-hidden="true">cancel</mat-icon>
+          <strong>{{ r.losses.cancelledRevenue | currency }}</strong>
+          <span>{{ r.losses.cancelledOrders }} cancelled {{ r.losses.cancelledOrders === 1 ? 'order' : 'orders' }}</span>
+          <span class="hint">Sales that didn't happen</span>
+        </div>
+        <div class="loss-card">
+          <mat-icon aria-hidden="true">loyalty</mat-icon>
+          <strong>{{ r.losses.pointsDiscounts | currency }}</strong>
+          <span>Paid with points</span>
+          <span class="hint">Discounts given through rewards</span>
+        </div>
+        <div class="loss-card" [class.warn]="r.losses.belowCostProducts > 0">
+          <mat-icon aria-hidden="true">trending_down</mat-icon>
+          <strong>{{ r.losses.belowCostLoss | currency }}</strong>
+          <span>{{ r.losses.belowCostProducts }} {{ r.losses.belowCostProducts === 1 ? 'product' : 'products' }} sold below cost</span>
+          <span class="hint">Lost on each of those sales</span>
+        </div>
+        <div class="loss-card">
+          <mat-icon aria-hidden="true">account_balance_wallet</mat-icon>
+          <strong>{{ r.losses.pointsOwedValue | currency }}</strong>
+          <span>{{ r.losses.pointsOwed | number }} points owed</span>
+          <span class="hint">Customers' balances today, if all spent</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="cat-title">
+      <h3 id="cat-title">By category</h3>
+      @if (r.categories.length === 0) {
+        <p class="muted">No sales in this period.</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>Category</th><th>Units</th><th>Revenue</th><th class="share-col">Share of revenue</th><th>Profit</th><th>Margin</th></tr>
+            </thead>
+            <tbody>
+              @for (c of r.categories; track c.category) {
+                <tr>
+                  <td>{{ c.category }}</td>
+                  <td>{{ c.unitsSold }}</td>
+                  <td>{{ c.revenue | currency }}</td>
+                  <td class="share-col">
+                    <span class="share"><span class="bar" [style.width.%]="c.revenueShare / maxShare() * 100"></span></span>
+                    {{ c.revenueShare | number: '1.1-1' }}%
+                  </td>
+                  <td [class.loss]="c.profit < 0">{{ c.profit | currency }}</td>
+                  <td>{{ c.marginPercent === null ? '–' : (c.marginPercent | number: '1.1-1') + '%' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="muted note">Category and product profit is before points discounts.</p>
+      }
+    </section>
+
+    <div class="columns">
+      <section class="block" aria-labelledby="top-title">
+        <h3 id="top-title">Most profitable products</h3>
+        @if (r.topProducts.length === 0) {
+          <p class="muted">No sales in this period.</p>
+        } @else {
+          <ol class="rows">
+            @for (p of r.topProducts; track p.productId) {
+              <li>
+                <a [routerLink]="['/admin/products', p.productId]">{{ p.name }}</a>
+                <span class="muted">{{ p.unitsSold }} sold · {{ p.marginPercent | number: '1.1-1' }}%</span>
+                <strong [class.loss]="p.profit < 0">{{ p.profit | currency }}</strong>
+              </li>
+            }
+          </ol>
+        }
+      </section>
+
+      <section class="block" aria-labelledby="low-title">
+        <h3 id="low-title">Best sellers with a thin margin</h3>
+        @if (r.lowMarginBestSellers.length === 0) {
+          <p class="muted">None: every best seller earns at least the average margin.</p>
+        } @else {
+          <p class="muted">They sell well but earn less than the average ({{ cur.marginPercent | number: '1.1-1' }}%): check their price or cost.</p>
+          <ul class="rows">
+            @for (p of r.lowMarginBestSellers; track p.productId) {
+              <li>
+                <a [routerLink]="['/admin/products', p.productId]">{{ p.name }}</a>
+                <span class="muted">{{ p.unitsSold }} sold</span>
+                <strong>{{ p.marginPercent | number: '1.1-1' }}%</strong>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+
+    <section class="block" aria-labelledby="unsold-title">
+      <h3 id="unsold-title">In stock but not sold in this period</h3>
+      @if (r.unsold.length === 0) {
+        <p class="muted">Every product in stock sold at least once.</p>
+      } @else {
+        <p class="muted">{{ r.unsoldStockValue | currency }} at cost waiting on the shelves. The ones tying up the most money:</p>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Product</th><th>SKU</th><th>In stock</th><th>Value at cost</th></tr></thead>
+            <tbody>
+              @for (u of r.unsold; track u.productId) {
+                <tr>
+                  <td><a [routerLink]="['/admin/products', u.productId]">{{ u.name }}</a></td>
+                  <td class="muted">{{ u.sku }}</td>
+                  <td>{{ u.stock }}</td>
+                  <td>{{ u.stockValue | currency }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  </article>
+} @else if (s.loading) {
+  <app-skeleton kind="detail" label="Loading the sales report…" />
+}

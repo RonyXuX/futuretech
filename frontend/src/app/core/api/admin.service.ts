@@ -8,11 +8,12 @@ import {
 } from '../models/admin';
 import { OrderStatus } from '../models/order';
 import { PageResponse } from '../models/page';
+import { SalesReport } from '../models/admin-report';
 
 export const ADMIN_PAGE_SIZE = 20;
 
 /** The four CSV downloads (backend AdminExportController). */
-export type ExportKind = 'orders' | 'sales' | 'products' | 'customers';
+export type ExportKind = 'orders' | 'sales' | 'products' | 'customers' | 'sales-report';
 
 /** The admin API (/api/admin/**, ADMIN role only). Every admin page shows its errors in place. */
 @Injectable({ providedIn: 'root' })
@@ -95,6 +96,18 @@ export class AdminService {
   /** Adds pieces to the stock (negative removes); 409 if it would go below 0. Answers with the updated product. */
   addStock(id: number, amount: number): Observable<AdminProduct> {
     return this.http.post<AdminProduct>(`/api/admin/products/${id}/stock`, { amount }, { context: showErrorsMyself() });
+  }
+
+  /** Admin only. from/to = YYYY-MM-DD, both included; null = the backend default (the last 30 days, or no start). */
+  getSalesReport(from: string | null, to: string | null): Observable<SalesReport> {
+    let params = new HttpParams();
+    if (from) {
+      params = params.set('from', from);
+    }
+    if (to) {
+      params = params.set('to', to);
+    }
+    return this.http.get<SalesReport>('/api/admin/reports/sales', { params, context: showErrorsMyself() });
   }
 
   /** Everything on the Overview in one call. */
