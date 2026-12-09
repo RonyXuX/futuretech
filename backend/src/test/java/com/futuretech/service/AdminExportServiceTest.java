@@ -40,14 +40,14 @@ class AdminExportServiceTest {
     private final ProductRepository productRepository = mock(ProductRepository.class);
     private final UserRepository userRepository = mock(UserRepository.class);
     private final AdminExportService service =
-            new AdminExportService(orderRepository, productRepository, userRepository, clock);
+            new AdminExportService(orderRepository, productRepository, userRepository, mock(SalesReportService.class), clock);
 
     private static <T> Specification<T> anySpec() {
         return any();
     }
 
     private static String[] lines(CsvFile file) {
-        return new String(file.content(), StandardCharsets.UTF_8).replace("﻿", "").split("\r\n");
+        return new String(file.content(), StandardCharsets.UTF_8).replace("\uFEFF", "").split("\r\n");
     }
 
     private static User sara() {

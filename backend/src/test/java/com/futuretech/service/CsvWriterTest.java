@@ -21,14 +21,14 @@ class CsvWriterTest {
         assertThat(bytes[0]).isEqualTo((byte) 0xEF);
         assertThat(bytes[1]).isEqualTo((byte) 0xBB);
         assertThat(bytes[2]).isEqualTo((byte) 0xBF);
-        assertThat(text(new CsvWriter().row("José"))).isEqualTo("﻿José\r\n");
+        assertThat(text(new CsvWriter().row("José"))).isEqualTo("\uFEFFJosé\r\n");
     }
 
     @Test
     void plainValues_areWrittenAsTheyAre_separatedByCommas() {
         String csv = text(new CsvWriter().row("Dell", 3, new BigDecimal("1499.90"), true, false, null,
                 LocalDate.parse("2026-12-09"), LocalDateTime.parse("2026-12-09T14:05:33")));
-        assertThat(csv).isEqualTo("﻿Dell,3,1499.90,Yes,No,,2026-12-09,2026-12-09 14:05\r\n");
+        assertThat(csv).isEqualTo("\uFEFFDell,3,1499.90,Yes,No,,2026-12-09,2026-12-09 14:05\r\n");
     }
 
     @Test

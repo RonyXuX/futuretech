@@ -65,6 +65,65 @@ public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecific
             ORDER BY o.createdAt DESC, o.id DESC, i.id""")
     List<OrderItem> findItemsWithProducts(@Param("orderIds") Collection<Long> orderIds);
 
+    // ---------- sales report (SalesReportService) ----------
+
+    /** One order of the report: what was sold, the points discount, what was paid, and what the goods cost. */
+    interface ReportOrderRow {
+        LocalDateTime getCreatedAt();
+
+        BigDecimal getSubtotal();
+
+        BigDecimal getPointsDiscount();
+
+        BigDecimal getPaid();
+
+        BigDecimal getCost();
+
+        long getUnits();
+    }
+
+    @Query("""
+            SELECT o.createdAt AS createdAt, o.subtotalAmount AS subtotal, o.pointsDiscount AS pointsDiscount,
+                   o.totalAmount AS paid, SUM(i.unitCost * i.quantity) AS cost, SUM(i.quantity) AS units
+            FROM Order o JOIN o.items i
+            WHERE o.createdAt >= :from AND o.createdAt < :before AND o.status <> :excluded
+            GROUP BY o.id, o.createdAt, o.subtotalAmount, o.pointsDiscount, o.totalAmount""")
+    List<ReportOrderRow> findReportOrders(@Param("from") LocalDateTime from, @Param("before") LocalDateTime before,
+                                          @Param("excluded") OrderStatus excluded);
+
+    /** One product of the report: pieces sold, sales and cost (at the prices of each sale). */
+    interface ReportProductRow {
+        Long getProductId();
+
+        String getSku();
+
+        String getName();
+
+        String getCategory();
+
+        long getUnits();
+
+        BigDecimal getRevenue();
+
+        BigDecimal getCost();
+    }
+
+    @Query("""
+            SELECT p.id AS productId, p.sku AS sku, p.name AS name, c.name AS category, SUM(i.quantity) AS units,
+                   SUM(i.unitPrice * i.quantity) AS revenue, SUM(i.unitCost * i.quantity) AS cost
+            FROM OrderItem i JOIN i.order o JOIN i.product p JOIN p.category c
+            WHERE o.createdAt >= :from AND o.createdAt < :before AND o.status <> :excluded
+            GROUP BY p.id, p.sku, p.name, c.name""")
+    List<ReportProductRow> findReportProducts(@Param("from") LocalDateTime from, @Param("before") LocalDateTime before,
+                                              @Param("excluded") OrderStatus excluded);
+
+    /** Cancelled orders placed in the period: how many, and the money they would have brought. */
+    @Query("""
+            SELECT COUNT(o) AS orders, COALESCE(SUM(o.totalAmount), 0) AS revenue
+            FROM Order o WHERE o.createdAt >= :from AND o.createdAt < :before AND o.status = :status""")
+    SalesTotals sumByStatus(@Param("from") LocalDateTime from, @Param("before") LocalDateTime before,
+                            @Param("status") OrderStatus status);
+
     interface CustomerTotals {
         Long getUserId();
 

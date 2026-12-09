@@ -658,3 +658,14 @@ Its main feature is **ForgeAI**, a PC-building engine.
   strips it for staff (`withoutCost`, GET + restock). Admin form: "Cost price" field (admin only) with a live "Margin 10.0%
   ($45.00 a piece)" / "Sold at a loss" hint. Live: margins per category as planned; staff and shop JSON have no costPrice.
   Tests: backend 486, frontend 301.
+- 2026-12-09: report step 2, API. `GET /api/admin/reports/sales?from=&to=` (`AdminReportController`, `SalesReportService`,
+  `SalesReportDto`; ADMIN only in SecurityConfig). Default last 30 days, max 10 years, from > to = 400. Compared with the
+  previous period of the same length. Cancelled orders are never sales. netRevenue = paid (items - points discounts),
+  grossProfit = netRevenue - cost of goods (unit_cost); category/product profit is before points discounts.
+  Sums in SQL (`OrderRepository.findReportOrders` per order, `findReportProducts` per product, `sumByStatus` for cancelled;
+  `UserRepository.sumPointsBalance`); Java combines: categories (shares of sales and profit), top 10 by profit, low-margin
+  best sellers (of the 10 best sellers, below the average margin, max 5), unsold in-stock products (value at cost), trend
+  (DAY up to 62 days, else WEEK from Monday, empty buckets kept), insights (rules: growth, category share gap >= 10 points,
+  best margin, best earner, discounts, cancellations, below cost, unsold stock, points owed). CSV: `GET /api/admin/export/
+  sales-report.csv` (sections in one sheet). Live: 30 days 0.1 s (15.0% margin, 12 orders), year 33 ms; staff 403.
+  Tests: backend 497.

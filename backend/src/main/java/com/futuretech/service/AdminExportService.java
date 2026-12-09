@@ -14,6 +14,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.futuretech.dto.ProductFilter;
 import com.futuretech.dto.admin.CsvFile;
+import com.futuretech.dto.admin.SalesReportDto;
+import com.futuretech.dto.admin.SalesReportDto.CategoryRow;
+import com.futuretech.dto.admin.SalesReportDto.Losses;
+import com.futuretech.dto.admin.SalesReportDto.ProductRow;
+import com.futuretech.dto.admin.SalesReportDto.Summary;
+import com.futuretech.dto.admin.SalesReportDto.TrendPoint;
+import com.futuretech.dto.admin.SalesReportDto.UnsoldProduct;
 import com.futuretech.entity.Order;
 import com.futuretech.entity.OrderItem;
 import com.futuretech.entity.Product;
@@ -41,13 +48,15 @@ public class AdminExportService {
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
+    private final SalesReportService salesReportService;
     private final Clock clock;
 
     public AdminExportService(OrderRepository orderRepository, ProductRepository productRepository,
-                              UserRepository userRepository, Clock clock) {
+                              UserRepository userRepository, SalesReportService salesReportService, Clock clock) {
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
         this.userRepository = userRepository;
+        this.salesReportService = salesReportService;
         this.clock = clock;
     }
 
@@ -111,6 +120,65 @@ public class AdminExportService {
                     user.getPointsBalance(), t == null ? 0 : t.getOrders(), t == null ? BigDecimal.ZERO : t.getSpent());
         }
         return file("customers", csv);
+    }
+
+    /** The sales report as one sheet: a titled section per table, an empty row between them. */
+    @Transactional(readOnly = true)
+    public CsvFile salesReport(LocalDate from, LocalDate to) {
+        SalesReportDto r = salesReportService.report(from, to);
+        CsvWriter csv = new CsvWriter()
+                .row("FutureTech sales report", r.from() + " to " + r.to(), "compared with " + r.previousFrom() + " to " + r.previousTo())
+                .row()
+                .row("Summary", "This period", "Previous period");
+        Summary c = r.current();
+        Summary p = r.previous();
+        csv.row("Orders", c.orders(), p.orders())
+                .row("Units sold", c.unitsSold(), p.unitsSold())
+                .row("Sales (items at checkout prices)", c.salesRevenue(), p.salesRevenue())
+                .row("Points discounts", c.pointsDiscounts(), p.pointsDiscounts())
+                .row("Net revenue (paid)", c.netRevenue(), p.netRevenue())
+                .row("Cost of goods", c.costOfGoods(), p.costOfGoods())
+                .row("Gross profit", c.grossProfit(), p.grossProfit())
+                .row("Margin %", c.marginPercent(), p.marginPercent())
+                .row("Average order value", c.averageOrderValue(), p.averageOrderValue())
+                .row();
+        Losses l = r.losses();
+        csv.row("Losses and costs", "Amount")
+                .row("Points discounts given", l.pointsDiscounts())
+                .row("Cancelled orders", l.cancelledOrders())
+                .row("Sales lost to cancellations", l.cancelledRevenue())
+                .row("Products sold below cost", l.belowCostProducts())
+                .row("Lost selling below cost", l.belowCostLoss())
+                .row("Points customers hold", l.pointsOwed())
+                .row("Value of those points (owed)", l.pointsOwedValue())
+                .row()
+                .row("By category", "Units", "Sales", "Profit", "Margin %", "Share of sales %", "Share of profit %");
+        for (CategoryRow row : r.categories()) {
+            csv.row(row.category(), row.unitsSold(), row.revenue(), row.profit(), row.marginPercent(), row.revenueShare(),
+                    row.profitShare());
+        }
+        csv.row().row("Top products by profit", "SKU", "Category", "Units", "Sales", "Profit", "Margin %");
+        productRows(csv, r.topProducts());
+        csv.row().row("Best sellers with a low margin", "SKU", "Category", "Units", "Sales", "Profit", "Margin %");
+        productRows(csv, r.lowMarginBestSellers());
+        csv.row().row("In stock but not sold", "SKU", "Stock", "Stock value at cost");
+        for (UnsoldProduct u : r.unsold()) {
+            csv.row(u.name(), u.sku(), u.stock(), u.stockValue());
+        }
+        csv.row("All unsold stock", "", "", r.unsoldStockValue())
+                .row().row(r.trendBucket().equals("DAY") ? "Day" : "Week starting", "Orders", "Net revenue", "Profit");
+        for (TrendPoint t : r.trend()) {
+            csv.row(t.start(), t.orders(), t.revenue(), t.profit());
+        }
+        csv.row().row("Insights");
+        r.insights().forEach(csv::row);
+        return file("sales-report", csv);
+    }
+
+    private static void productRows(CsvWriter csv, List<ProductRow> rows) {
+        for (ProductRow p : rows) {
+            csv.row(p.name(), p.sku(), p.category(), p.unitsSold(), p.revenue(), p.profit(), p.marginPercent());
+        }
     }
 
     private List<Order> findOrders(OrderStatus status, String search, LocalDate from, LocalDate to) {

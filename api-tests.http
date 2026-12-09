@@ -550,6 +550,14 @@ Content-Type: application/json
 GET {{baseUrl}}/admin/export/sales.csv?status=DELIVERED&from=2026-11-01
 Authorization: Bearer {{adminToken}}
 
+### Sales report: the last 30 days vs the 30 before (admin only)
+GET {{baseUrl}}/admin/reports/sales
+Authorization: Bearer {{adminToken}}
+
+### Sales report for this year, as CSV
+GET {{baseUrl}}/admin/export/sales-report.csv?from=2026-01-01
+Authorization: Bearer {{adminToken}}
+
 ### CSV export: customers
 GET {{baseUrl}}/admin/export/customers.csv
 Authorization: Bearer {{adminToken}}

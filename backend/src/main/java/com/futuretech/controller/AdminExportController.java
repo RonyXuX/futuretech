@@ -49,6 +49,14 @@ public class AdminExportController {
         return download(exportService.salesLines(status, search, from, to));
     }
 
+    /** The sales report (profit, losses, categories, products, trend, insights) as one CSV sheet. */
+    @GetMapping("/sales-report.csv")
+    public ResponseEntity<byte[]> salesReport(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return download(exportService.salesReport(from, to));
+    }
+
     @GetMapping("/products.csv")
     public ResponseEntity<byte[]> products(
             @RequestParam(required = false) String search,

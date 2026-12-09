@@ -60,6 +60,9 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 
     List<Product> findByActiveTrueAndStockQuantityLessThanEqual(int maxStock, Pageable limit);
 
+    /** The report's "didn't sell" list starts from every visible product that has stock. */
+    List<Product> findByActiveTrueAndStockQuantityGreaterThan(int minStock);
+
     // ---------- admin restock ----------
 
     /**

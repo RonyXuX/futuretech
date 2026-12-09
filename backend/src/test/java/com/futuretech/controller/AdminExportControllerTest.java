@@ -39,7 +39,7 @@ class AdminExportControllerTest {
     @MockitoBean
     private AdminExportService exportService;
 
-    private static final byte[] CSV = "﻿Order\r\n41\r\n".getBytes(StandardCharsets.UTF_8);
+    private static final byte[] CSV = "\uFEFFOrder\r\n41\r\n".getBytes(StandardCharsets.UTF_8);
 
     @Test
     void asAdmin_downloadsACsvFile_withTheFiltersPassedOn() throws Exception {
@@ -60,7 +60,7 @@ class AdminExportControllerTest {
 
     @Test
     void staffCantExport() throws Exception {
-        for (String path : new String[] {"orders.csv", "sales.csv", "products.csv", "customers.csv"}) {
+        for (String path : new String[] {"orders.csv", "sales.csv", "products.csv", "customers.csv", "sales-report.csv"}) {
             mockMvc.perform(get("/api/admin/export/" + path)
                             .with(jwt().jwt(j -> j.subject("8")).authorities(new SimpleGrantedAuthority("ROLE_STAFF"))))
                     .andExpect(status().isForbidden());

@@ -74,6 +74,7 @@ Rules live in `SecurityConfig`, most specific first:
 | `POST /api/forge/check`, `/api/forge/optimize` | Everyone (plain Java, no AI cost) |
 | `/api/admin/staff/**`, adjusting points, creating/editing/hiding products | `ADMIN` only |
 | `/api/admin/export/**` (CSV downloads: money and customers' contact details) | `ADMIN` only |
+| `/api/admin/reports/**` (sales report: costs and profit) | `ADMIN` only; product cost prices are also left out of every staff and shop response |
 | Cancelling an order from the admin area | `ADMIN` only (checked inside `AdminOrderController`) |
 | Everything else under `/api/admin/**` | `ADMIN` or `STAFF` (staff see the dashboard without money figures) |
 | `POST /api/orders` (checkout) | `CUSTOMER` only: store accounts don't shop |

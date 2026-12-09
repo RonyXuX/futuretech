@@ -141,7 +141,16 @@ the items, only available points (400 on `pointsToUse` otherwise). Earned points
 | GET | `/api/admin/export/sales.csv?status=&search=&from=&to=` | A | CSV, one row per product line of those orders |
 | GET | `/api/admin/export/products.csv?search=&category=&active=` | A | CSV, products with stock and visibility (hidden ones too) |
 | GET | `/api/admin/export/customers.csv?search=` | A | CSV, customers with points, orders and total spent (cancelled orders left out) |
+| GET | `/api/admin/export/sales-report.csv?from=&to=` | A | the sales report below as one CSV sheet (a titled section per table) |
+| GET | `/api/admin/reports/sales?from=&to=` | A | sales report: summary vs the previous period of the same length, losses, categories, top / low-margin products, unsold stock, trend, insights |
 
 Exports return `text/csv` (UTF-8 with a byte order mark, so Excel shows accents) as an attachment named
 `futuretech-<kind>-<date>.csv`, with `Cache-Control: no-store`. Text starting with `= + - @` gets a `'` in front
 (CSV injection: Excel would run it as a formula). Never exported: passwords, tokens, card details, shipping addresses.
+
+Sales report (`from`/`to` = days placed, both included; default the last 30 days; at most 10 years; from after to = 400
+on `from`). Cancelled orders are never sales. `netRevenue` = what customers paid (items minus points discounts),
+`grossProfit` = netRevenue - cost of goods (`order_items.unit_cost`, copied at checkout). Category and product profit
+is before points discounts. Trend: days up to 62 days, else weeks starting on Monday. `insights` are sentences written
+by plain Java rules (growth, where profit comes from, best margin, best earner, discounts, cancellations, below-cost
+sales, unsold stock, points owed).

@@ -1185,6 +1185,32 @@
             ],
             "url": "{{baseUrl}}/api/admin/export/customers.csv"
           }
+        },
+        {
+          "name": "Report - sales, last 30 days",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/reports/sales"
+          }
+        },
+        {
+          "name": "Export - sales report this year (CSV)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/export/sales-report.csv?from=2026-01-01"
+          }
         }
       ]
     },

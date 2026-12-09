@@ -42,6 +42,10 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     long countByRole(Role role);
 
+    /** Points customers hold right now (earned, not yet spent): money the store still owes them (100 points = $1). */
+    @Query("SELECT COALESCE(SUM(u.pointsBalance), 0) FROM User u WHERE u.role = :role")
+    long sumPointsBalance(@Param("role") Role role);
+
     /** The staff list: a store has a handful of employees, so it isn't paged. */
     List<User> findByRoleOrderByCreatedAtDescIdDesc(Role role);
 }

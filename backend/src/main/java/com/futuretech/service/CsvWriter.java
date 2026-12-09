@@ -15,11 +15,12 @@ import java.time.format.DateTimeFormatter;
  */
 public class CsvWriter {
 
-    private static final char BYTE_ORDER_MARK = '﻿';
+    private static final char BYTE_ORDER_MARK = '\uFEFF';
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     private final StringBuilder out = new StringBuilder().append(BYTE_ORDER_MARK);
 
+    /** An empty values list writes an empty line (a gap between sections). */
     public CsvWriter row(Object... values) {
         for (int i = 0; i < values.length; i++) {
             if (i > 0) {
