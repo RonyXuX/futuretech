@@ -10,6 +10,15 @@
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <link rel="icon" type="image/png" sizes="48x48" href="images/favicon-48.png">
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+  <!-- Light or dark before Angular starts (same rule as ThemeService), so the page never flashes the wrong one -->
+  <script>
+    try {
+      var mode = localStorage.getItem('futuretech.theme-mode');
+      if (mode === 'light' || (!mode && matchMedia('(prefers-color-scheme: light)').matches)) {
+        document.documentElement.classList.add('theme-light');
+      }
+    } catch (e) { /* storage blocked: keep the default dark look */ }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- Orbitron: the FutureTech logo's sci-fi capitals. Cinzel: the ForgeAI logo's chiselled ones. Inter: body text. -->

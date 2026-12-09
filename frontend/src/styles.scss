@@ -90,12 +90,96 @@
   ));
 }
 
+/*
+ * Light mode (.theme-light on <html>, chosen with the sun/moon button). Same greens and oranges,
+ * but deeper shades: neon #5ce62e on white is only 1.6:1, so text and buttons use #2a7a0e (5.4:1)
+ * and the ForgeAI orange becomes #b4440a. Every text color here is >= 4.5:1 on every surface.
+ */
+@mixin store-light-colors {
+  --ft-bg: #f3f6f1;
+  --ft-surface: #ffffff;
+  --ft-surface-raised: #e8eee4;
+  --ft-border: #cdd8c8;
+  --ft-primary: #2a7a0e;
+  --ft-primary-hover: #1f6309;
+  --ft-on-primary: #ffffff;
+  --ft-accent: #5b7300;
+  --ft-danger: #d92d20;
+  --ft-error-text: #b3261e;
+  --ft-success: #2a7a0e;
+  --ft-text: #16201a;
+  --ft-text-muted: #4f5c4b;
+  --ft-glow: 0 0 0 1px rgba(42, 122, 14, 0.4), 0 4px 14px rgba(42, 122, 14, 0.15);
+
+  @include mat.theme-overrides((
+    primary: #2a7a0e,
+    on-primary: #ffffff,
+    primary-container: #c9f2b4,
+    on-primary-container: #0d2e02,
+    tertiary: #5b7300,
+    on-tertiary: #ffffff,
+    error: #b3261e,
+    background: #f3f6f1,
+    on-background: #16201a,
+    surface: #f3f6f1,
+    on-surface: #16201a,
+    on-surface-variant: #4f5c4b,
+    surface-container-lowest: #ffffff,
+    surface-container-low: #f8faf6,
+    surface-container: #ffffff,
+    surface-container-high: #eef3eb,
+    surface-container-highest: #e8eee4,
+    outline: #9aa894,
+    outline-variant: #cdd8c8,
+  ));
+}
+
+@mixin forge-light-colors {
+  --ft-bg: #f7f1ea;
+  --ft-surface: #fffaf5;
+  --ft-surface-raised: #f3eadf;
+  --ft-border: #dccbb9;
+  --ft-primary: #b4440a;
+  --ft-primary-hover: #943707;
+  --ft-on-primary: #ffffff;
+  --ft-accent: #8a5300;
+  --ft-danger: #c2321a;
+  --ft-error-text: #a8281a;
+  --ft-success: #3d6a2a;
+  --ft-text: #2a1d14;
+  --ft-text-muted: #665343;
+  --ft-glow: 0 0 0 1px rgba(180, 68, 10, 0.4), 0 4px 14px rgba(180, 68, 10, 0.15);
+
+  @include mat.theme-overrides((
+    primary: #b4440a,
+    on-primary: #ffffff,
+    primary-container: #ffdbcb,
+    on-primary-container: #3a1400,
+    tertiary: #8a5300,
+    on-tertiary: #ffffff,
+    error: #a8281a,
+    background: #f7f1ea,
+    on-background: #2a1d14,
+    surface: #f7f1ea,
+    on-surface: #2a1d14,
+    on-surface-variant: #665343,
+    surface-container-lowest: #ffffff,
+    surface-container-low: #fbf6f0,
+    surface-container: #fffaf5,
+    surface-container-high: #f6eee5,
+    surface-container-highest: #f3eadf,
+    outline: #b09a85,
+    outline-variant: #dccbb9,
+  ));
+}
+
 html {
   color-scheme: dark;
-  // The two logos keep their own colors and fonts on every page, whatever the theme
+  // The two brand colors and fonts are the same on store and ForgeAI pages (light mode deepens them)
   --ft-brand-store: #5ce62e;
   --ft-brand-store-font: 'Orbitron', 'Segoe UI', sans-serif;
   --ft-brand-forge: #ff6a1f;
+  --ft-on-brand-forge: #1a0a02;
   --ft-brand-forge-font: 'Cinzel', Georgia, serif;
   --ft-font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --ft-radius: 10px;
@@ -111,6 +195,22 @@ html {
     // the whole generated palette (secondary, fixed colors...) switches too, not only the pinned ones
     @include mat.theme((color: (theme-type: dark, primary: mat.$orange-palette, tertiary: mat.$red-palette)));
     @include forge-colors;
+  }
+
+  // light mode: the same two looks with deeper shades (see store-light-colors).
+  // .theme-light.theme-forge is more specific than either class alone, so ForgeAI light always wins there.
+  &.theme-light {
+    color-scheme: light;
+    --ft-brand-store: #2a7a0e;
+    --ft-brand-forge: #b4440a;
+    --ft-on-brand-forge: #ffffff;
+    @include mat.theme((color: (theme-type: light, primary: mat.$green-palette, tertiary: mat.$chartreuse-palette)));
+    @include store-light-colors;
+  }
+
+  &.theme-light.theme-forge {
+    @include mat.theme((color: (theme-type: light, primary: mat.$orange-palette, tertiary: mat.$red-palette)));
+    @include forge-light-colors;
   }
 }
 
@@ -241,14 +341,14 @@ a:hover {
 
 /* Snackbar messages from NotifyService */
 .ft-snack-error {
-  --mat-snack-bar-container-color: color-mix(in srgb, var(--ft-danger) 22%, #0b0b0b);
+  --mat-snack-bar-container-color: color-mix(in srgb, var(--ft-danger) 22%, var(--ft-surface));
   --mat-snack-bar-supporting-text-color: var(--ft-text);
   --mat-snack-bar-button-color: var(--ft-accent);
   border-left: 4px solid var(--ft-danger);
 }
 
 .ft-snack-success {
-  --mat-snack-bar-container-color: color-mix(in srgb, var(--ft-success) 18%, #0b0b0b);
+  --mat-snack-bar-container-color: color-mix(in srgb, var(--ft-success) 18%, var(--ft-surface));
   --mat-snack-bar-supporting-text-color: var(--ft-text);
   --mat-snack-bar-button-color: var(--ft-accent);
   border-left: 4px solid var(--ft-success);

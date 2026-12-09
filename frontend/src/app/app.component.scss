@@ -98,6 +98,14 @@
   display: none;
 }
 
+.mode-toggle {
+  color: var(--ft-text-muted);
+
+  &:hover {
+    color: var(--ft-text);
+  }
+}
+
 .cart-link {
   margin: 0 4px;
   color: var(--ft-text);
@@ -239,8 +247,9 @@
   .cart-link {
     margin: 0;
   }
-  // the menu button has the same account entries (orders, account, admin, log out)
-  .account {
+  // the menu button has the same entries (orders, account, admin, log out, light/dark)
+  .account,
+  .mode-toggle {
     display: none;
   }
 }

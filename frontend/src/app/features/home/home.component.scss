@@ -107,7 +107,7 @@ h2 {
 
   a[mat-flat-button] {
     --mat-button-filled-container-color: var(--forge);
-    --mat-button-filled-label-text-color: #1a0a02;
+    --mat-button-filled-label-text-color: var(--ft-on-brand-forge);
   }
 }
 
@@ -211,7 +211,7 @@ h2 {
 
 .forge-button {
   --mat-button-filled-container-color: var(--ft-brand-forge);
-  --mat-button-filled-label-text-color: #1a0a02;
+  --mat-button-filled-label-text-color: var(--ft-on-brand-forge);
   font-family: var(--ft-brand-forge-font);
 
   img {

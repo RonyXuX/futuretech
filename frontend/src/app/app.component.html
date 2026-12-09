@@ -24,6 +24,12 @@
     <span>Forge<strong>AI</strong></span>
   </a>
 
+  <button mat-icon-button type="button" class="mode-toggle" (click)="theme.toggleMode()"
+          [attr.aria-label]="theme.mode() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+          [title]="theme.mode() === 'dark' ? 'Light mode' : 'Dark mode'">
+    <mat-icon aria-hidden="true">{{ theme.mode() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
+  </button>
+
   <a mat-icon-button routerLink="/cart" class="cart-link" routerLinkActive="active"
      [attr.aria-label]="cart.count() === 1 ? 'Cart, 1 item' : 'Cart, ' + cart.count() + ' items'">
     <mat-icon aria-hidden="true" [matBadge]="cart.count()" [matBadgeHidden]="cart.count() === 0" matBadgeSize="small"
@@ -88,6 +94,10 @@
   } @else {
     <a mat-menu-item routerLink="/login" [queryParams]="{ returnUrl: router.url }"><mat-icon>login</mat-icon> Log in</a>
   }
+  <button mat-menu-item (click)="theme.toggleMode()">
+    <mat-icon>{{ theme.mode() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
+    {{ theme.mode() === 'dark' ? 'Light mode' : 'Dark mode' }}
+  </button>
 </mat-menu>
 
 <main class="page" #main tabindex="-1">

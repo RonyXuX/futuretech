@@ -625,3 +625,11 @@ Its main feature is **ForgeAI**, a PC-building engine.
   Order page + admin order page: subtotal and "N points -$X" lines when points were used. Account Points tab: "N points to use",
   "+M pending (the next ones from <date>)", "Pending" tag on undelivered earnings, new history lines ("Spent on order #",
   "Given back: order # cancelled"). Cart: "Use them at checkout: 100 points = $1 off". Tests: frontend 284. Build clean.
+- 2026-12-09: light / dark mode (user: keep the green and orange). `.theme-light` on <html> next to `.theme-forge` (4 looks:
+  `store-light-colors` / `forge-light-colors` mixins in styles.scss + Material `theme-type: light`). Light uses deeper shades
+  (green #2a7a0e, orange #b4440a, white text on buttons): neon green on white is only 1.6:1; every light text color >= 4.5:1.
+  `--ft-brand-store/forge` deepen in light mode too; `--ft-on-brand-forge` = text on an orange fill (was hard-coded).
+  `ThemeService.mode` + `toggleMode()`: follows the device (prefers-color-scheme, also when it changes) until the user clicks the
+  sun/moon button (top bar; in the menu under 480 px), then remembered in localStorage `futuretech.theme-mode`. A small script
+  in index.html applies it before Angular starts (no dark flash). Screenshots: headless Edge copies the Windows setting; force
+  light with `--blink-settings=preferredColorScheme=1`. Tests: frontend 290.
